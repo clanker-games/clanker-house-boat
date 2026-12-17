@@ -119,7 +119,10 @@ fn the_dog_barks_at_some_gulls_and_not_before_there_is_a_dog() {
         }
         assert!(gulls >= 3, "only {gulls} gulls");
         if with_dog {
-            assert!(barks >= 1 && barks < gulls, "{barks} barks at {gulls} gulls");
+            assert!(
+                barks >= 1 && barks < gulls,
+                "{barks} barks at {gulls} gulls"
+            );
         }
         // No bark before a dog is aboard (one may be found in the river).
         if !with_dog {

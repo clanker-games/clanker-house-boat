@@ -81,3 +81,19 @@ fn the_lesson_waits_while_the_screen_is_for_watching() {
     w.step(&steer, &mut events);
     assert!(shows_hint(&w));
 }
+
+#[test]
+fn the_name_of_the_game_shows_as_a_voyage_begins_then_fades() {
+    let mut w = World::new(3, Tuning::default());
+    let mut events = Vec::new();
+    let shown = |w: &World| {
+        let mut d = DrawList::default();
+        w.draw(&mut d);
+        d.tagged("title").count()
+    };
+    assert!(shown(&w) > 0, "no title at the start");
+    for _ in 0..house_boat::draw::TITLE {
+        w.step(&Input::NONE, &mut events);
+    }
+    assert_eq!(shown(&w), 0, "the title is still up");
+}

@@ -1162,6 +1162,7 @@ fn hooks(w: &World, d: &mut DrawList) {
 /// and the stores against their caps.
 pub fn hud(w: &World, d: &mut DrawList) {
     d.camera(Vec2::ZERO);
+    title(w, d);
     let region = w.river.region(w.boat.center().x);
     let mile = format!("MILE {:.1}  {}", w.mile(), region.name().to_uppercase());
     d.rect(Rect::new(0.0, 0.0, crate::VIEW_W, 12.0), PANEL)
@@ -1645,6 +1646,31 @@ fn crew_card(w: &World, d: &mut DrawList) {
         d.text(vec2(x + 4.0, y + 44.0 + 10.0 * i as f32), line, color)
             .tag("crew_card", m.id);
     }
+}
+
+/// Steps the name of the game shows at the start of a voyage, fading over the
+/// last of them.
+pub const TITLE: u64 = 330;
+
+/// The name of the game over the river as a voyage begins.
+fn title(w: &World, d: &mut DrawList) {
+    if w.tick >= TITLE {
+        return;
+    }
+    let left = TITLE - w.tick;
+    let a = (left.min(90) as f32 / 90.0 * 255.0) as u8;
+    let fade = |c: Color| Color::rgba(c.r, c.g, c.b, a);
+    let name = "HOUSE BOAT";
+    let x = (crate::VIEW_W - 8.0 * 3.0 * name.len() as f32) * 0.5;
+    d.text_scaled(vec2(x + 2.0, 52.0), name, 3, Color::rgba(0, 0, 0, a / 2))
+        .tag("title", 0);
+    d.text_scaled(vec2(x, 50.0), name, 3, fade(WHITE))
+        .tag("title", 0);
+    let line = "THE RIVER ONLY GOES ONE WAY";
+    let x = (crate::VIEW_W - 8.0 * line.len() as f32) * 0.5;
+    d.text(vec2(x + 1.0, 83.0), line, Color::rgba(0, 0, 0, a / 2))
+        .tag("title", 1);
+    d.text(vec2(x, 82.0), line, fade(FIRE1)).tag("title", 1);
 }
 
 /// The name of the floating thing under the pointer, over it, when a hook can
