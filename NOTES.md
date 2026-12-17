@@ -12,6 +12,7 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - Snow lies on the open deck and roofs in winter: a white rim on each cell and drifted flecks that thicken through the season. The flower boxes on the hull lose their blooms till spring.
+- On winter days there are frozen ponds a little way in from the bank, with skaters going round on them.
 - Lily pads float in the marsh, some with flowers in summer, and frogs on them jump off as the boat comes near. None in winter.
 - Children swim by the bank in the farmland and town on clear summer afternoons.
 - The crew on deck wave to the paddle steamer as it goes by alongside.

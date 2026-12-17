@@ -40,6 +40,7 @@ pub fn low(w: &World, d: &mut DrawList) {
     mist(w, d);
     lily_pads(w, d);
     swimmers(w, d);
+    skaters(w, d);
     leaves(w, d);
     dragonflies(w, d);
     ducks(w, d);
@@ -130,6 +131,84 @@ fn lily_pads(w: &World, d: &mut DrawList) {
                     .tag("frog_ring", hk);
                 }
             }
+        }
+    }
+}
+
+/// A frozen pond a little way in from the bank on winter days, with two or
+/// three skaters going round on it.
+fn skaters(w: &World, d: &mut DrawList) {
+    use crate::weather::Season;
+    let hour = w.clock().1;
+    if w.season() != Season::Winter || !(10.0..16.0).contains(&hour) {
+        return;
+    }
+    let t = w.tick as f32;
+    for (x, h) in stretches(w, 700.0, 0x5CA7) {
+        let region = w.river.region(x + 350.0);
+        if !matches!(region, Region::Farmland | Region::Pines | Region::Town) || unit(h) >= 0.45 {
+            continue;
+        }
+        let side = if hash(h, 1).is_multiple_of(2) {
+            1.0
+        } else {
+            -1.0
+        };
+        let cx = x + 120.0 + unit(hash(h, 2)) * 420.0;
+        let bank = w.river.center(cx) + side * w.river.half_width(cx);
+        let c = fl(vec2(cx, bank + side * 44.0));
+        let (rx, ry): (f32, f32) = (26.0, 11.0);
+        if !seen(w, c) {
+            continue;
+        }
+        // The pond: a rim of snow, the ice, and a few scratched lines.
+        for (grow, color) in [
+            (2.0, Color::rgb(236, 240, 246)),
+            (0.0, Color::rgb(176, 208, 226)),
+        ] {
+            let (ax, ay) = (rx + grow, ry + grow);
+            let mut yy = -ay;
+            while yy <= ay {
+                let k = 1.0 - (yy / ay) * (yy / ay);
+                let half = ax * k.max(0.0).sqrt();
+                d.rect(
+                    Rect::new(
+                        (c.x - half).floor(),
+                        (c.y + yy).floor(),
+                        (half * 2.0).floor(),
+                        1.0,
+                    ),
+                    color,
+                )
+                .tag("pond", h);
+                yy += 1.0;
+            }
+        }
+        for k in 0..3u32 {
+            let hk = hash(h, 20 + k);
+            let sx = c.x - 14.0 + unit(hk) * 26.0;
+            let sy = c.y - 5.0 + unit(hash(hk, 1)) * 10.0;
+            d.rect(
+                Rect::new(sx.floor(), sy.floor(), 5.0, 1.0),
+                Color::rgb(214, 232, 242),
+            )
+            .tag("pond", h);
+        }
+        // The skaters, round and round, each at their own pace.
+        let count = 2 + hash(h, 3) % 2;
+        for k in 0..count {
+            let hk = hash(h, 10 + k);
+            let speed = 0.008 + unit(hk) * 0.006;
+            let a = t * speed + k as f32 * 2.1;
+            let p = fl(c + vec2(trig::cos(a) * (rx - 7.0), trig::sin(a) * (ry - 4.0) - 3.0));
+            person(d, p, hk, None, 0.0, "skater", hk);
+            const SCARVES: [(u8, u8, u8); 3] = [(200, 60, 60), (60, 120, 190), (230, 180, 60)];
+            let (r, g, b) = SCARVES[(hash(hk, 4) % 3) as usize];
+            d.rect(
+                Rect::new(p.x - 3.0, p.y + 1.0, 6.0, 1.0),
+                Color::rgb(r, g, b),
+            )
+            .tag("skater", hk);
         }
     }
 }

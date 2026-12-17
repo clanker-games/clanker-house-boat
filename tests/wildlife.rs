@@ -647,3 +647,30 @@ fn lily_pads_float_in_the_marsh_and_frogs_jump_off_as_the_boat_comes() {
     let winter = marsh_tags(8.0 * 24.0 + 11.0, &["lily", "frog"]);
     assert_eq!(winter, vec![0, 0], "lily pads in winter");
 }
+
+fn skaters_seen(start_hour: f32) -> usize {
+    let mut t = Tuning {
+        start: "near2".into(),
+        ..Tuning::default()
+    };
+    t.day.start_hour = start_hour;
+    let mut w = World::new(3, t);
+    let mut events = Vec::new();
+    let mut seen = 0;
+    for i in 0..3000 {
+        w.step(&Input::NONE, &mut events);
+        if i % 50 == 0 {
+            let mut d = DrawList::default();
+            w.draw(&mut d);
+            seen += d.tagged("skater").count();
+        }
+    }
+    seen
+}
+
+#[test]
+fn skaters_go_round_frozen_ponds_on_winter_days_only() {
+    assert!(skaters_seen(8.0 * 24.0 + 11.0) > 0, "no skaters in winter");
+    assert_eq!(skaters_seen(8.0 * 24.0 + 20.0), 0, "skating after dark");
+    assert_eq!(skaters_seen(11.0), 0, "skating in summer");
+}
