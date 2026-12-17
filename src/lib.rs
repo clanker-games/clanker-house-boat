@@ -10,6 +10,7 @@ pub mod colors;
 pub mod crew;
 pub mod draw;
 pub mod flotsam;
+pub mod gull;
 pub mod ice;
 pub mod landmarks;
 pub mod landmarks_draw;
@@ -278,6 +279,9 @@ pub struct World {
     /// Notes found in bottles so far, read in turn.
     #[serde(default)]
     pub notes: u32,
+    /// A gull sitting on the boat, or coming or going.
+    #[serde(default)]
+    pub gull: Option<gull::Gull>,
 }
 
 fn one() -> u8 {
@@ -909,6 +913,7 @@ impl World {
         if let Some(p) = &mut self.pet {
             p.step(&self.boat, &mut self.rng, night);
         }
+        gull::step(self);
         let mile = self.mile().floor() as u32;
         if mile > self.miles {
             self.miles = mile;
@@ -1423,6 +1428,7 @@ impl Game for World {
             dressed: 0,
             speed: 1,
             notes: 0,
+            gull: None,
             steamer: None,
             steamer_mile: traffic::FIRST_MILE,
             lessons: Lessons::default(),

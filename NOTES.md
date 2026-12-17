@@ -39,6 +39,8 @@ v0.3, dated today, and commits nothing. -->
 - Now and then on a fine day out of winter, a striped hot air balloon drifts slowly over the river, its shadow sliding along below it.
 - When the stores are full to spare, the crew dress the boat at dawn, a step at a time: bunting round the top floor, then flower boxes over the side, then a red stripe painted along the hull. Each costs some cloth and wood.
 - Rainy days in spring flood the river: it runs high, fast and muddy brown, and more driftwood comes down with it.
+- Now and then by day a gull glides in and sits on the rail of the top floor for a while, then flies off downstream, sooner if someone walks too close.
+- The crew panel shows how many things have been hauled aboard this voyage.
 - Point at something afloat within a hook's reach and its name shows over it.
 - Point at one of the crew to see a card with their name, what they are doing, and bars for food, water and rest.
 - Folk on the banks by day: anglers sitting with a line in the water, people by the farms and the old town who wave as the boat goes by, and town children who run along the bank beside it. They stay in when it rains.

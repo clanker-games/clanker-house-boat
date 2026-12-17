@@ -82,6 +82,7 @@ pub fn world(w: &World, d: &mut DrawList) {
     );
     crate::traffic::draw(w, d);
     crate::boat_draw::boat(w, d);
+    crate::gull::draw(w, d);
     trees(w, d);
     crate::landmarks_draw::high(w, d);
     crate::wildlife::high(w, d);
@@ -260,6 +261,11 @@ fn crew_panel(w: &World, d: &mut DrawList) {
         .tag("crew", 0);
     d.text(vec2(left + 4.0, top + 2.0), "ABOARD", FIELD3)
         .tag("crew", 0);
+    // How the voyage stands, on the right of the heading.
+    let tally = format!("{} HAULED", w.hauled);
+    let x = left + wide - 4.0 - 8.0 * tally.len() as f32;
+    d.text(vec2(x, top + 2.0), tally, FIELD3)
+        .tag("voyage", w.hauled);
     for (k, m) in rows.iter().enumerate() {
         let y = top + 13.0 + 11.0 * k as f32;
         let mood = m.mood();
