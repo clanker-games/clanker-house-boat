@@ -7,7 +7,7 @@ use engine::prelude::*;
 use house_boat::{Tuning, World};
 
 #[test]
-fn a_voyage_shows_ducks_deer_sheep_fish_birds_fireflies_the_moon_and_folk() {
+fn a_voyage_shows_ducks_deer_sheep_fish_birds_fireflies_the_moon_folk_otters_and_kingfishers() {
     let mut w = World::new(3, Tuning::default());
     let mut events = Vec::new();
     let kinds = [
@@ -22,8 +22,12 @@ fn a_voyage_shows_ducks_deer_sheep_fish_birds_fireflies_the_moon_and_folk() {
         "angler",
         "waver",
         "child",
+        "otter",
+        "otter_rings",
+        "kingfisher",
+        "branch",
     ];
-    let mut seen = [0u32; 11];
+    let mut seen = [0u32; 15];
     for step in 0..40_000u32 {
         w.step(&Input::default(), &mut events);
         events.clear();

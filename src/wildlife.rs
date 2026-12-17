@@ -1,6 +1,7 @@
 //! Life along the river, drawn from the seed and the clock and kept nowhere:
 //! ducks paddling by the banks, fish that jump, deer drinking in the hills,
-//! sheep in the fields, birds crossing high up, fireflies by the banks on
+//! sheep in the fields, otters diving by the banks, kingfishers on their
+//! branches, birds crossing high up, fireflies by the banks on
 //! a dry night and the moon on the water when the sky is clear. It changes
 //! nothing.
 
@@ -37,6 +38,8 @@ fn seen(w: &World, p: Vec2) -> bool {
 /// Everything on the water and the banks, under the boat.
 pub fn low(w: &World, d: &mut DrawList) {
     ducks(w, d);
+    otters(w, d);
+    kingfishers(w, d);
     jumping_fish(w, d);
     deer(w, d);
     sheep(w, d);
@@ -679,4 +682,138 @@ fn shooting_star(w: &World, d: &mut DrawList) {
     let p = fl(head);
     d.rect(Rect::new(p.x - 1.0, p.y - 1.0, 2.0, 2.0), WHITE)
         .tag("shooting_star", n);
+}
+
+/// Steps an otter takes to swim along, dive and come up again.
+const OTTER_CYCLE: u64 = 260;
+
+/// Otters by the banks of the woods, the marsh and the delta: a head
+/// swimming along, a back rolling over as it dives, rings where it went down.
+fn otters(w: &World, d: &mut DrawList) {
+    for (x, h) in stretches(w, 520.0, 0x077E) {
+        let chance = match w.river.region(x) {
+            Region::Pines | Region::Marsh => 0.45,
+            Region::Delta => 0.3,
+            _ => 0.0,
+        };
+        if unit(h) >= chance {
+            continue;
+        }
+        let side = if hash(h, 3).is_multiple_of(2) {
+            1.0
+        } else {
+            -1.0
+        };
+        let count = 1 + hash(h, 4) % 3;
+        for k in 0..count {
+            let id = hash(h, 20 + k);
+            let offset = u64::from(hash(id, 1)) % OTTER_CYCLE;
+            let phase = (w.tick + offset) % OTTER_CYCLE;
+            let lap = (w.tick + offset) / OTTER_CYCLE;
+            // Each time up it is a little further along, against the stream.
+            let along = (lap % 6) as f32 * 9.0 - phase as f32 * 0.05;
+            let px = x + 120.0 + unit(hash(id, 2)) * 260.0 + along;
+            let half = w.river.half_width(px);
+            let py = w.river.center(px) + side * (half - 14.0 - unit(hash(id, 3)) * 12.0);
+            let p = fl(vec2(px, py));
+            if !seen(w, p) {
+                continue;
+            }
+            match phase {
+                0..170 => {
+                    // Swimming: a V of wake behind a brown head.
+                    d.line(p + vec2(2.0, -2.0), p + vec2(7.0, -4.0), FOAM)
+                        .tag("otter", id);
+                    d.line(p + vec2(2.0, 2.0), p + vec2(7.0, 4.0), FOAM)
+                        .tag("otter", id);
+                    d.circle(p, 2.5, WOOD1).tag("otter", id);
+                    d.rect(Rect::new(p.x - 2.0, p.y - 1.0, 1.0, 1.0), INK)
+                        .tag("otter", id);
+                }
+                170..200 => {
+                    // Rolling over: the back, then the tail, going under.
+                    let k = (phase - 170) as f32 / 30.0;
+                    let r = Rect::new(p.x - 3.0 + k * 4.0, p.y - 1.5, 7.0 - k * 4.0, 3.0);
+                    d.rect(r, WOOD2).tag("otter", id);
+                    d.rect(Rect::new(r.right(), p.y - 0.5, 3.0, 1.0), WOOD1)
+                        .tag("otter", id);
+                }
+                _ => {
+                    // Rings on the water where it went down.
+                    let k = (phase - 200) as f32;
+                    let r = 2.0 + k * 0.12;
+                    let fade = (1.0 - k / 60.0).clamp(0.0, 1.0);
+                    let c = Color::rgba(168, 208, 204, (150.0 * fade) as u8);
+                    d.rect_outline(Rect::new(p.x - r + 4.0, p.y - r * 0.6, r * 2.0, r * 1.2), c)
+                        .tag("otter_rings", id);
+                }
+            }
+        }
+    }
+}
+
+/// Steps a kingfisher sits between dives, and how long a dive takes.
+const KINGFISHER_CYCLE: u64 = 420;
+const DIVE: u64 = 50;
+
+/// Kingfishers on branches over the water in the woods and the marsh, that
+/// drop into the river now and then and fly back up to their perch.
+fn kingfishers(w: &World, d: &mut DrawList) {
+    if w.night() {
+        return;
+    }
+    for (x, h) in stretches(w, 700.0, 0xF15E) {
+        let chance = match w.river.region(x) {
+            Region::Pines | Region::Marsh | Region::Highland => 0.4,
+            _ => 0.0,
+        };
+        if unit(h) >= chance {
+            continue;
+        }
+        let bx = x + 100.0 + unit(hash(h, 1)) * 400.0;
+        let top = hash(h, 2).is_multiple_of(2);
+        let bank = if top {
+            w.river.top(bx)
+        } else {
+            w.river.bottom(bx)
+        };
+        let reach = if top { 1.0 } else { -1.0 };
+        // The branch: from the bank out over the water.
+        let root = vec2(bx - 10.0, bank - reach * 6.0);
+        let tip = vec2(bx + 6.0, bank + reach * 10.0);
+        if !seen(w, tip) {
+            continue;
+        }
+        d.line(fl(root), fl(tip), WOOD0).tag("branch", h);
+        d.line(
+            fl(root + vec2(6.0, reach * 6.0)),
+            fl(root + vec2(9.0, reach * 2.0)),
+            WOOD0,
+        )
+        .tag("branch", h);
+        let perch = fl(tip - vec2(4.0, reach * 2.5) - vec2(0.0, 2.0));
+        let phase = (w.tick + u64::from(hash(h, 3))) % KINGFISHER_CYCLE;
+        let dive_at = KINGFISHER_CYCLE - DIVE;
+        let water = perch + vec2(10.0, reach * 16.0);
+        let p = if phase < dive_at {
+            perch
+        } else {
+            let k = (phase - dive_at) as f32 / DIVE as f32;
+            // Down to the water by half way, then back up.
+            let out = 1.0 - (k * 2.0 - 1.0).abs();
+            fl(perch + (water - perch) * out)
+        };
+        if phase >= dive_at && (phase - dive_at) * 2 / DIVE == 1 && (phase - dive_at) < DIVE / 2 + 6
+        {
+            d.circle(water, 3.0, FOAM).tag("kingfisher_splash", h);
+        }
+        d.rect(Rect::new(p.x - 2.0, p.y - 1.0, 4.0, 2.0), WATER4)
+            .tag("kingfisher", h);
+        d.rect(Rect::new(p.x - 2.0, p.y + 1.0, 3.0, 1.0), FIRE1)
+            .tag("kingfisher", h);
+        d.rect(Rect::new(p.x + 1.0, p.y - 2.0, 2.0, 1.0), FOAM)
+            .tag("kingfisher", h);
+        d.rect(Rect::new(p.x + 3.0, p.y - 1.0, 2.0, 1.0), INK)
+            .tag("kingfisher", h);
+    }
 }

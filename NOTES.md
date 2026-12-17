@@ -44,6 +44,7 @@ v0.3, dated today, and commits nothing. -->
 - On the first fine morning after a wet day, out of winter, a rainbow stands over the river from 7 till 11. On clear nights a shooting star streaks across the sky now and then.
 - The new day's line in the log reads "clear skies ahead" in place of "a clear morning", since it shows at midnight.
 - A voyage log opens on {a} or the LOG button: the day and mile, how much has been hauled, who is aboard, the landmarks passed and every note found in a bottle so far, latest first. {a} again or a click anywhere shuts it, and it shuts by itself when the game is left to watch.
+- Otters swim and dive by the banks of the woods, the marsh and the delta, and by day kingfishers sit on branches over the water and drop in after fish.
 - Point at something afloat within a hook's reach and its name shows over it.
 - Point at one of the crew to see a card with their name, what they are doing, and bars for food, water and rest.
 - Folk on the banks by day: anglers sitting with a line in the water, people by the farms and the old town who wave as the boat goes by, and town children who run along the bank beside it. They stay in when it rains.
