@@ -12,6 +12,7 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - Snow lies on the open deck and roofs in winter: a white rim on each cell and drifted flecks that thicken through the season. The flower boxes on the hull lose their blooms till spring.
+- Dragonflies dart over the shallows by the banks on summer days.
 - Fallen leaves float down the river in autumn, and blossom petals in spring.
 - A new voyage opens with the name of the game over the river for a few seconds: HOUSE BOAT, the river only goes one way.
 - Biscuit the dog barks at some of the gulls that land on the rail.

@@ -372,3 +372,36 @@ fn leaves_float_down_in_autumn_and_petals_in_spring() {
     assert_eq!(leaves_on(9.0), 0, "leaves in summer");
     assert_eq!(leaves_on(8.0 * 24.0 + 9.0), 0, "leaves in winter");
 }
+
+fn dragonflies_at(start_hour: f32, weather: &str) -> usize {
+    let mut t = Tuning::default();
+    t.day.start_hour = start_hour;
+    t.day.weather = weather.into();
+    let mut w = World::new(3, t);
+    let mut events = Vec::new();
+    let mut most = 0;
+    for i in 0..1800 {
+        w.step(&Input::NONE, &mut events);
+        if i % 300 == 0 {
+            let mut d = DrawList::default();
+            w.draw(&mut d);
+            most = most.max(d.tagged("dragonfly").count());
+        }
+    }
+    most
+}
+
+#[test]
+fn dragonflies_dart_by_the_banks_on_summer_days_only() {
+    assert!(
+        dragonflies_at(10.0, "clear") > 0,
+        "no dragonflies on a summer day"
+    );
+    assert_eq!(dragonflies_at(23.0, "clear"), 0, "dragonflies at night");
+    assert_eq!(dragonflies_at(10.0, "rain"), 0, "dragonflies in rain");
+    assert_eq!(
+        dragonflies_at(4.0 * 24.0 + 10.0, "clear"),
+        0,
+        "dragonflies in autumn"
+    );
+}

@@ -38,6 +38,7 @@ fn seen(w: &World, p: Vec2) -> bool {
 /// Everything on the water and the banks, under the boat.
 pub fn low(w: &World, d: &mut DrawList) {
     leaves(w, d);
+    dragonflies(w, d);
     ducks(w, d);
     otters(w, d);
     kingfishers(w, d);
@@ -98,6 +99,63 @@ fn leaves(w: &World, d: &mut DrawList) {
         } else {
             d.rect(Rect::new(p.x, p.y, 2.0, 2.0), c)
                 .tag("leaf", n as u32);
+        }
+    }
+}
+
+/// Dragonflies darting over the shallows near the banks on summer days, in
+/// twos and threes, now hovering, now gone off a few pixels at a dash.
+fn dragonflies(w: &World, d: &mut DrawList) {
+    if w.season() != crate::weather::Season::Summer
+        || w.night()
+        || !matches!(
+            w.weather(),
+            crate::weather::Weather::Clear | crate::weather::Weather::Cloudy
+        )
+    {
+        return;
+    }
+    const BODY: [Color; 3] = [
+        Color::rgb(70, 170, 220),
+        Color::rgb(90, 200, 150),
+        Color::rgb(220, 90, 70),
+    ];
+    for (x, h) in stretches(w, 300.0, 0xD7A6) {
+        if unit(h) >= 0.5 {
+            continue;
+        }
+        let top = hash(h, 1).is_multiple_of(2);
+        let count = 2 + hash(h, 2) % 2;
+        for k in 0..count {
+            let hk = hash(h, 10 + k);
+            // Each hovers about its own spot, and every so often dashes to
+            // another, held for a while.
+            let hop = (w.tick + u64::from(hk % 97)) / 70;
+            let spot = hash(hk, hop as u32);
+            let bx = x + 40.0 + unit(hk) * 220.0 + unit(spot) * 30.0 - 15.0;
+            let bank = if top {
+                w.river.top(bx)
+            } else {
+                w.river.bottom(bx)
+            };
+            let out = 6.0 + unit(hash(spot, 1)) * 14.0;
+            let jitter = trig::sin(w.tick as f32 * 0.9 + k as f32) * 0.6;
+            let p = vec2(bx, bank + if top { out } else { -out } + jitter);
+            if !seen(w, p) {
+                continue;
+            }
+            let p = fl(p);
+            let c = BODY[(hk % 3) as usize];
+            // Body, and a flicker of wings across it.
+            d.rect(Rect::new(p.x, p.y, 4.0, 1.0), c)
+                .tag("dragonfly", hk);
+            if (w.tick / 3 + u64::from(k)).is_multiple_of(2) {
+                d.rect(
+                    Rect::new(p.x + 1.0, p.y - 1.0, 1.0, 3.0),
+                    Color::rgba(230, 240, 255, 170),
+                )
+                .tag("dragonfly", hk);
+            }
         }
     }
 }
