@@ -118,3 +118,12 @@ fn the_first_milestones_come_on_an_idle_voyage() {
     assert!(got.contains(&"A bed aboard"), "{got:?}");
     assert!(got.contains(&"Ten miles down"), "{got:?}");
 }
+
+#[test]
+fn the_long_milestones_come_last_and_in_order_of_the_voyage() {
+    let names: Vec<&str> = house_boat::milestones::ALL.iter().map(|m| m.0).collect();
+    let at = |n: &str| names.iter().position(|x| *x == n).unwrap();
+    assert!(at("A hundred miles down") < at("Two hundred miles down"));
+    assert!(at("A whole year afloat") < at("Two whole years afloat"));
+    assert_eq!(names.last(), Some(&"Two whole years afloat"));
+}

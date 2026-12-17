@@ -29,6 +29,8 @@ pub const ALL: &[Milestone] = &[
     ("A hundred miles down", |w| w.miles >= 100),
     // New ones go on the end: a save keeps them by their place.
     ("A wedding on deck", |w| w.wedding.is_some()),
+    ("Two hundred miles down", |w| w.miles >= 200),
+    ("Two whole years afloat", |w| w.clock().0 > 32),
 ];
 
 /// The milestones reached, as bits of `ALL`.
