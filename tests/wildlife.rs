@@ -740,3 +740,42 @@ fn shoals_of_fish_show_under_the_water_on_fine_days() {
         "fish seen in winter"
     );
 }
+
+fn cloud_shadows_seen(start_hour: f32, weather: &str) -> usize {
+    let mut t = Tuning {
+        start: "homestead".into(),
+        ..Tuning::default()
+    };
+    t.day.start_hour = start_hour;
+    t.day.weather = weather.into();
+    let mut w = World::new(3, t);
+    let mut events = Vec::new();
+    let mut seen = 0;
+    for i in 0..1200 {
+        w.step(&Input::NONE, &mut events);
+        if i % 50 == 0 {
+            let mut d = DrawList::default();
+            w.draw(&mut d);
+            seen += d.tagged("cloud_shadow").count();
+        }
+    }
+    seen
+}
+
+#[test]
+fn cloud_shadows_slide_over_on_clear_days_only() {
+    assert!(
+        cloud_shadows_seen(11.0, "clear") > 0,
+        "no cloud shadows on a clear day"
+    );
+    assert_eq!(
+        cloud_shadows_seen(23.0, "clear"),
+        0,
+        "cloud shadows at night"
+    );
+    assert_eq!(
+        cloud_shadows_seen(11.0, "cloudy"),
+        0,
+        "shadows under a grey sky"
+    );
+}

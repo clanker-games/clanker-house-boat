@@ -517,6 +517,7 @@ fn dragonflies(w: &World, d: &mut DrawList) {
 
 /// What flies, over everything.
 pub fn high(w: &World, d: &mut DrawList) {
+    cloud_shadows(w, d);
     rainbow(w, d);
     kites(w, d);
     bats(w, d);
@@ -567,6 +568,52 @@ fn bats(w: &World, d: &mut DrawList) {
                 .tag("bat", hk);
             d.rect(Rect::new(p.x + 2.0, p.y + wy, 3.0, 1.0), ink)
                 .tag("bat", hk);
+        }
+    }
+}
+
+/// The shadows of a few fair-weather clouds sliding over land, water and boat
+/// alike on clear days, a little faster than the river.
+fn cloud_shadows(w: &World, d: &mut DrawList) {
+    use crate::weather::Weather;
+    if w.night() || w.weather() != Weather::Clear {
+        return;
+    }
+    const GAP: f32 = 380.0;
+    let drift = w.tick as f32 * 0.35;
+    let cam = w.camera;
+    let first = index_of(cam.x - drift - 200.0, GAP);
+    let last = index_of(cam.x + VIEW.x - drift + 200.0, GAP);
+    for n in first..=last {
+        let h = hash(w.river.seed ^ 0xC10D, n as u32);
+        if unit(h) >= 0.7 {
+            continue;
+        }
+        let cx = n as f32 * GAP + drift + unit(hash(h, 1)) * 200.0;
+        let c = vec2(cx, w.river.center(cx) + (unit(hash(h, 2)) - 0.5) * 260.0);
+        let rx = 50.0 + unit(hash(h, 3)) * 50.0;
+        let ry = 20.0 + unit(hash(h, 4)) * 16.0;
+        let shade = Color::rgba(128, 140, 170, 120);
+        let mut y = -ry;
+        while y <= ry {
+            let k = 1.0 - (y / ry) * (y / ry);
+            let lump = 0.8 + 0.2 * trig::sin(y * 0.35 + unit(h) * 6.0);
+            let half = rx * k.max(0.0).sqrt() * lump;
+            let skew = trig::sin(y * 0.12 + unit(hash(h, 5)) * 6.0) * 8.0;
+            if half >= 1.0 {
+                d.rect(
+                    Rect::new(
+                        (c.x - half + skew).floor(),
+                        (c.y + y).floor(),
+                        (half * 2.0).floor(),
+                        2.0,
+                    ),
+                    shade,
+                )
+                .blend(Blend::Multiply)
+                .tag("cloud_shadow", h);
+            }
+            y += 2.0;
         }
     }
 }
