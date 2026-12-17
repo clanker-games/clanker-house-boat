@@ -48,6 +48,9 @@ pub struct Kept {
     /// The milestones reached; an older save marks them on its first look.
     #[serde(default)]
     pub milestones: Option<u32>,
+    /// The wedding on deck, once it has been.
+    #[serde(default)]
+    pub wedding: Option<crate::wedding::Wedding>,
 }
 
 fn plain_pace() -> u8 {
@@ -84,6 +87,7 @@ impl Kept {
             notes: w.notes,
             speed: w.speed,
             milestones: w.milestones,
+            wedding: w.wedding.clone(),
         }
     }
 
@@ -106,6 +110,7 @@ impl Kept {
         w.dressed = self.dressed;
         w.notes = self.notes;
         w.milestones = self.milestones;
+        w.wedding = self.wedding;
         w.speed = self.speed.clamp(1, crate::MAX_SPEED);
         let x = w.boat.center().x;
         w.flotsam = crate::flotsam::Flotsam::new(x - 300.0);

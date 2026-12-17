@@ -83,6 +83,7 @@ pub fn world(w: &World, d: &mut DrawList) {
     crate::traffic::draw(w, d);
     crate::boat_draw::boat(w, d);
     crate::gull::draw(w, d);
+    crate::wedding::draw(w, d);
     trees(w, d);
     crate::landmarks_draw::high(w, d);
     crate::wildlife::high(w, d);
@@ -264,6 +265,15 @@ fn journal(w: &World, d: &mut DrawList) {
         .unwrap_or("nothing yet");
     for part in wrap(&format!("{passed} landmarks passed. Last: {last}."), most) {
         lines.push((part, WHITE));
+    }
+    if let Some(wed) = &w.wedding {
+        let line = format!(
+            "{} and {} were wed on deck on day {}.",
+            wed.names.0, wed.names.1, wed.day
+        );
+        for part in wrap(&line, most) {
+            lines.push((part, WHITE));
+        }
     }
     lines.push((String::new(), WHITE));
     let reached = crate::milestones::reached(w);

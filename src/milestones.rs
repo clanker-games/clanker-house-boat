@@ -27,6 +27,8 @@ pub const ALL: &[Milestone] = &[
         w.notes as usize >= crate::flotsam::NOTES.len()
     }),
     ("A hundred miles down", |w| w.miles >= 100),
+    // New ones go on the end: a save keeps them by their place.
+    ("A wedding on deck", |w| w.wedding.is_some()),
 ];
 
 /// The milestones reached, as bits of `ALL`.

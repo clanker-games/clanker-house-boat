@@ -11,11 +11,12 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- A wedding on deck: once a voyage, on a fine evening out of winter with six aboard and a second floor, two of the crew are wed. The log tells it, confetti flies over the boat, and the voyage log keeps it.
 - The first trip's hint and its arrow stay out of the way while the screen is for watching, and come back at a touch.
 - A regatta: now and then on a fine day out of winter, five little sailboats with bright sails race past along the far side of the river.
 - Northern lights: on about half the clear winter nights, green and pink curtains ripple across the top of the view, told once in the log when they rise.
 - The crew panel shows all eight of a full crew (it stopped at seven), and past eight counts the rest.
-- Fourteen milestones of the voyage, from a bed aboard to a hundred miles down: each is told in the log once, with a chime, and the voyage log lists them and the next one.
+- Fifteen milestones of the voyage, from a bed aboard to a hundred miles down: each is told in the log once, with a chime, and the voyage log lists them and the next one.
 - A houseboat drifts down an endless river through six regions; steer with up and down, or leave it and it steers itself.
 - Driftwood, crates, barrels, bundles and baskets float down with you: click one to throw a hook, or run the hull into it. The fishing rod brings in food on its own.
 - Build mode ({start} or the BUILD button): add hull, rooms, stairs and floors above from the bar at the bottom. Left alone, the crew build by their own plan.

@@ -24,6 +24,7 @@ pub mod shore;
 pub mod stores;
 pub mod traffic;
 pub mod weather;
+pub mod wedding;
 pub mod wildlife;
 
 use landmarks::Landmark;
@@ -137,6 +138,8 @@ pub struct LogLine {
 pub enum Event {
     /// A gull settled on the boat, crying once.
     Gull { x: f32, y: f32 },
+    /// Two of the crew were wed on deck.
+    Wedding,
     /// The voyage reached milestone `n` of `milestones::ALL`.
     Milestone { n: u32 },
     /// The boat reached landmark number `n`.
@@ -294,6 +297,9 @@ pub struct World {
     /// first look, which marks what is already so without a word.
     #[serde(default)]
     pub milestones: Option<u32>,
+    /// The wedding on deck, once it has been.
+    #[serde(default)]
+    pub wedding: Option<wedding::Wedding>,
 }
 
 fn one() -> u8 {
@@ -1064,6 +1070,7 @@ impl World {
             self.miles = mile;
             events.push(Event::Mile { mile });
         }
+        wedding::step(self, events);
         milestones::step(self, events);
         if self.aurora() > 0.0 {
             self.tick -= 1;
@@ -1601,6 +1608,7 @@ impl Game for World {
             notes: 0,
             gull: None,
             milestones: None,
+            wedding: None,
             journal: false,
             steamer: None,
             steamer_mile: traffic::FIRST_MILE,
@@ -1668,7 +1676,7 @@ impl Game for World {
             Event::Gift => "gift",
             Event::Landmark { .. } => "landmark",
             Event::LockOpened { .. } | Event::FerryCrossed { .. } => "lock",
-            Event::Festival | Event::Milestone { .. } => "gift",
+            Event::Festival | Event::Milestone { .. } | Event::Wedding => "gift",
             Event::Picked { .. } => "picked",
             Event::Thunder { near: true } => "thunder_near",
             Event::Thunder { near: false } => "thunder_far",
