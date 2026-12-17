@@ -29,6 +29,7 @@ v0.3, dated today, and commits nothing. -->
 - Seasons turn every four days: summer, then autumn with red and gold trees, winter with snow on the banks, bare trees and snow in place of rain, then spring with blossom. The season shows beside the day.
 - Around mile 6 a dog is paddling in the river: hook it and Biscuit, the ship's dog, trots about the deck from then on and curls up to sleep at night. Miss it and it shows up again a few miles on.
 - Berry bushes grow on the banks of the hills, woods and farmland, and reed beds in the marsh and delta. When the stores have room the helm steers close along the bank and the crew pick them as the hull brushes past: berries for food (bare in winter), reeds for cloth.
+- Of an evening, before dark, the crew put the rods away and gather by a lantern or the stove while one plays the fiddle; a tune plays while they sit. A tune rests them nearly as well as a sit down.
 - Each time round the landmarks change a little: the barge spills more, the keeper's parcel grows, more herons stand in the shallows, and the lantern festival comes in blue and silver, then green and gold.
 - In the old town, chimneys smoke in the mornings and evenings, and most of the day in winter.
 - Every six to ten miles from mile 4 a paddle steamer comes up from behind, whistles, and churns past close alongside with its passengers waving. The helm keeps to the far bank and the crew stop building until it is by.

@@ -428,8 +428,16 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
     {
         dog(w, d, pet, off);
     }
+    let gathered = |m: &crate::crew::Member| m.job == crate::crew::Job::Gather && m.path.is_empty();
+    let fiddler = w.crew.iter().filter(|m| gathered(m)).map(|m| m.id).min();
     for m in w.crew.iter().filter(|m| m.floor == f) {
-        let p = crate::draw::fl(m.world(&w.boat) + off);
+        // Those listening sway a little to the tune.
+        let sway = if gathered(m) && Some(m.id) != fiddler {
+            (trig::sin(w.tick as f32 * 0.1 + m.id as f32) * 1.2).round()
+        } else {
+            0.0
+        };
+        let p = crate::draw::fl(m.world(&w.boat) + off) + vec2(sway, 0.0);
         let skin = SKIN[(m.look % 4) as usize];
         let hair = HAIR[((m.look / 4) % 5) as usize];
         let shirt = SHIRT[((m.look / 20) % 6) as usize];
@@ -485,8 +493,41 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
             d.rect(Rect::new(p.x + 3.0, p.y - 3.0, 2.0, 2.0), STONE3)
                 .tag("hammer", id);
         }
+        if Some(id) == fiddler && gathered(m) {
+            fiddle(w, d, p, id);
+        }
         if m.food.min(m.water) < 0.12 {
             d.text(p + vec2(-3.0, -14.0), "!", FIRE2).tag("need", id);
+        }
+    }
+}
+
+/// A fiddle under the chin, the bow going, and notes rising off it.
+fn fiddle(w: &World, d: &mut DrawList, p: Vec2, id: u32) {
+    d.rect(Rect::new(p.x + 2.0, p.y - 1.0, 5.0, 3.0), WOOD3)
+        .tag("fiddle", id);
+    d.rect(Rect::new(p.x + 6.0, p.y, 3.0, 1.0), WOOD0)
+        .tag("fiddle", id);
+    let bow = trig::sin(w.tick as f32 * 0.2) * 3.0;
+    d.line(p + vec2(1.0 + bow, 4.0), p + vec2(7.0 + bow, -3.0), CLOTH2)
+        .tag("bow", id);
+    for k in 0..3u32 {
+        let phase = (w.tick as f32 / 90.0 + k as f32 / 3.0) % 1.0;
+        let n = crate::draw::fl(
+            p + vec2(
+                4.0 + phase * 6.0 + trig::sin(phase * 9.0 + k as f32) * 2.0,
+                -8.0 - phase * 16.0,
+            ),
+        );
+        let a = (230.0 * (1.0 - phase)) as u8;
+        let c = Color::rgba(242, 239, 230, a);
+        d.rect(Rect::new(n.x, n.y, 2.0, 2.0), c)
+            .tag("note", id * 4 + k);
+        d.rect(Rect::new(n.x + 1.0, n.y - 4.0, 1.0, 4.0), c)
+            .tag("note", id * 4 + k);
+        if k == 1 {
+            d.rect(Rect::new(n.x + 2.0, n.y - 4.0, 2.0, 1.0), c)
+                .tag("note", id * 4 + k);
         }
     }
 }

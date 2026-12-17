@@ -140,6 +140,8 @@ pub enum Event {
     LockOpened { n: u32 },
     /// The lighthouse keeper's gift came aboard.
     Gift,
+    /// Someone struck up a tune of an evening.
+    Tune { who: u32 },
     /// A dog came aboard.
     Dog,
     /// The anchor went down, or came up.
@@ -792,6 +794,7 @@ impl World {
         // The crew.
         let caps = stores::caps(&self.boat);
         let night = self.night();
+        let evening = (18.0..20.5).contains(&self.clock().1);
         let mut said: Vec<String> = Vec::new();
         // Among the herons the fish bite twice as often.
         let mut crew_t = self.tuning.crew.clone();
@@ -810,6 +813,7 @@ impl World {
                 stores: &mut self.stores,
                 caps,
                 night,
+                evening,
                 rng: &mut self.rng,
                 day_len: self.tuning.day.length,
                 tick: self.tick,
@@ -840,6 +844,10 @@ impl World {
                     said.push(format!("{name} turned in for the night."))
                 }
                 Some(Deed::Hungry) => said.push(format!("{name} is hungry and thirsty.")),
+                Some(Deed::StruckUp) => {
+                    events.push(Event::Tune { who });
+                    said.push(format!("{name} gets out the fiddle by the lantern."));
+                }
                 _ => {}
             }
         }
@@ -1295,7 +1303,10 @@ impl Game for World {
             Event::Dog => "joined",
             Event::Anchor { down: true } => "anchor_down",
             Event::Anchor { down: false } => "anchor_up",
-            Event::Mile { .. } | Event::Repaired { .. } | Event::Harvested { .. } => return None,
+            Event::Mile { .. }
+            | Event::Repaired { .. }
+            | Event::Harvested { .. }
+            | Event::Tune { .. } => return None,
         })
     }
 
@@ -1325,6 +1336,14 @@ impl Game for World {
         };
         if rain > 0.0 {
             voices.play("rain").level(rain);
+        }
+        // A tune by the lantern while the crew are gathered.
+        if self
+            .crew
+            .iter()
+            .any(|m| m.job == crew::Job::Gather && m.path.is_empty())
+        {
+            voices.play("fiddle").level(0.6);
         }
     }
 

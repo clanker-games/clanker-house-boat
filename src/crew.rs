@@ -32,6 +32,9 @@ pub enum Job {
     Repair,
     Harvest,
     Fish,
+    /// Evenings: gathered by a lantern or the stove, one of them playing the
+    /// fiddle.
+    Gather,
 }
 
 impl Job {
@@ -45,6 +48,7 @@ impl Job {
             Job::Repair => "fixing a leak",
             Job::Harvest => "picking the planter",
             Job::Fish => "fishing",
+            Job::Gather => "singing by the lantern",
         }
     }
 }
@@ -212,6 +216,8 @@ pub struct Ship<'a> {
     pub stores: &'a mut Stores,
     pub caps: Stores,
     pub night: bool,
+    /// The hours before dark, when the crew gather for a tune.
+    pub evening: bool,
     pub rng: &'a mut Rng,
     pub day_len: u32,
     pub tick: u64,
@@ -225,6 +231,8 @@ pub enum Deed {
     WentToBed,
     WokeUp,
     Hungry,
+    /// The first of the evening to sit down by the lantern.
+    StruckUp,
 }
 
 /// Steps one member.
@@ -250,7 +258,13 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
         };
         m.rest = (m.rest + gain / (t.sleep_days * day)).min(1.0);
     } else {
-        m.rest = (m.rest - 1.0 / (t.awake_days * day)).max(0.0);
+        // A tune by the lantern is nearly as good as a sit down.
+        let ease = if m.job == Job::Gather && m.arrived() {
+            3.0
+        } else {
+            1.0
+        };
+        m.rest = (m.rest - 1.0 / (ease * t.awake_days * day)).max(0.0);
     }
 
     // A job whose cell has gone (cleared, built over) is dropped.
@@ -259,7 +273,16 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
         m.path.clear();
     }
     // At nightfall, idle work stops so they can turn in.
-    if ship.night && matches!(m.job, Job::Wander | Job::Fish) && m.rest < 0.99 {
+    if ship.night && matches!(m.job, Job::Wander | Job::Fish | Job::Gather) && m.rest < 0.99 {
+        m.job = Job::Free;
+        m.path.clear();
+    }
+    // Of an evening, idle work stops for a tune where there is a lantern.
+    if ship.evening
+        && matches!(m.job, Job::Wander | Job::Fish)
+        && !others.is_empty()
+        && !gathering_spots(ship.boat).is_empty()
+    {
         m.job = Job::Free;
         m.path.clear();
     }
@@ -303,6 +326,11 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
         Job::Free => {}
         Job::Wander => {
             if m.work > 240 {
+                m.job = Job::Free;
+            }
+        }
+        Job::Gather => {
+            if m.work > 900 || !ship.evening {
                 m.job = Job::Free;
             }
         }
@@ -397,6 +425,40 @@ fn job_still_there(boat: &Boat, m: &Member) -> bool {
     }
 }
 
+/// Where the crew sit of an evening: open cells next to a lantern or a stove,
+/// those under the open sky first.
+pub fn gathering_spots(boat: &Boat) -> Vec<Spot> {
+    let mut out: Vec<Spot> = Vec::new();
+    for warm in boat
+        .cells
+        .iter()
+        .filter(|c| matches!(c.room, Room::Lantern | Room::Stove))
+    {
+        for (dc, dr) in [
+            (1, 0),
+            (-1, 0),
+            (0, 1),
+            (0, -1),
+            (1, 1),
+            (-1, 1),
+            (1, -1),
+            (-1, -1),
+        ] {
+            let (c, r) = (warm.col + dc, warm.row + dr);
+            if let Some(cell) = boat.cell(warm.floor, c, r)
+                && cell.room.walkable()
+                && !matches!(cell.room, Room::Stairs | Room::Lantern)
+                && !out.contains(&(warm.floor, c, r))
+            {
+                out.push((warm.floor, c, r));
+            }
+        }
+    }
+    // Under the open sky first, where they can be seen.
+    out.sort_by_key(|&(f, c, r)| boat.cell(f + 1, c, r).is_some());
+    out
+}
+
 /// The cells others have claimed.
 fn claimed(others: &[Member], job: Job, s: Spot) -> bool {
     others.iter().any(|o| o.job == job && o.target == s)
@@ -455,7 +517,9 @@ fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) ->
             tries.push((Job::Harvest, s));
         }
     }
-    if ship.stores.food < ship.caps.food {
+    // Of an evening the rods are put away for a tune, where there is a lantern.
+    let tune = ship.evening && !others.is_empty() && !gathering_spots(boat).is_empty();
+    if ship.stores.food < ship.caps.food && !tune {
         for s in near(Room::Fishing) {
             if !claimed(others, Job::Fish, s) {
                 tries.push((Job::Fish, s));
@@ -480,6 +544,25 @@ fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) ->
                 return Some(Deed::Hungry);
             }
             return None;
+        }
+    }
+    // Of an evening, with others aboard, they sit by a lantern or the stove.
+    if ship.evening && !others.is_empty() {
+        let spots = gathering_spots(boat);
+        let first = !others.iter().any(|o| o.job == Job::Gather);
+        let free = spots
+            .iter()
+            .copied()
+            .find(|&s| !claimed(others, Job::Gather, s))
+            .or_else(|| spots.get(m.id as usize % spots.len().max(1)).copied());
+        if let Some(pick) = free
+            && let Some(path) = walk_to(boat, from, |s| s == pick)
+        {
+            m.job = Job::Gather;
+            m.target = pick;
+            m.path = path;
+            m.work = 0;
+            return first.then_some(Deed::StruckUp);
         }
     }
     // Nothing to do: walk somewhere and look at the river.
