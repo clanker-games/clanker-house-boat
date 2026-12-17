@@ -5,42 +5,42 @@
 k ink          #1a1c2c
 W white        #f2efe6
 # water, deep to shallow, and foam
-a water0       #173550
-b water1       #1f4763
-c water2       #285b78
-d water3       #35718a
-e water4       #4f8f9e
-f foam         #a8d0cc
+a water0       #143357
+b water1       #1a4870
+c water2       #23638b
+d water3       #2e7b99
+e water4       #43a7b6
+f foam         #b1e7df
 # grass of the woods
-g grass0       #223a1f
-h grass1       #2f5129
-i grass2       #436b35
-j grass3       #5f8a43
+g grass0       #1c3f22
+h grass1       #2a5d28
+i grass2       #467b32
+j grass3       #6da43d
 # farm fields
-l field0       #5a5426
-m field1       #7a7333
-n field2       #9c9343
-o field3       #bdb25f
+l field0       #695821
+m field1       #917d2b
+n field2       #bfa836
+o field3       #d6c65c
 # sand and mud of the banks
-p sand0        #5e4630
-q sand1        #7d6040
-r sand2        #9c7d55
-s sand3        #bea074
+p sand0        #68462c
+q sand1        #8d633a
+r sand2        #b88947
+s sand3        #d1b175
 # marsh
-t marsh0       #26332a
-u marsh1       #374a36
-v marsh2       #4c6345
-w marsh3       #6c7f55
+t marsh0       #24382e
+u marsh1       #325237
+v marsh2       #496d40
+w marsh3       #75924f
 # stone
-x stone0       #34343e
-y stone1       #4d505c
-z stone2       #6e737e
-A stone3       #979ca4
+x stone0       #31313f
+y stone1       #4a4d5e
+z stone2       #6b7385
+A stone3       #98a1ae
 # wood of the boat
-B wood0        #3d2618
-C wood1        #5c3b22
-D wood2        #7d532e
-E wood3        #a2703f
+B wood0        #452617
+C wood1        #6a3d20
+D wood2        #92592a
+E wood3        #bf7d36
 ramp water a b c d e f
 ramp grass g h i j
 ramp field l m n o

@@ -767,11 +767,11 @@ pub const HAIR: [Color; 5] = [
     Color::hex(0x8a8a8a),
 ];
 pub const SHIRT: [Color; 6] = [
-    Color::hex(0x3a6ea5),
-    Color::hex(0xb8453a),
-    Color::hex(0x4f8a4a),
-    Color::hex(0xd8a640),
-    Color::hex(0x7a4f9a),
+    Color::hex(0x2f7fcf),
+    Color::hex(0xd84a3c),
+    Color::hex(0x4aa64c),
+    Color::hex(0xf0b63a),
+    Color::hex(0x9256c2),
     Color::hex(0xe0ddd0),
 ];
 
@@ -860,11 +860,11 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
         if winter {
             // A knitted scarf and woolly hat, each in its own colors.
             const WOOL: [Color; 5] = [
-                Color::rgb(196, 58, 52),
-                Color::rgb(60, 110, 170),
-                Color::rgb(222, 178, 60),
-                Color::rgb(80, 140, 90),
-                Color::rgb(150, 90, 160),
+                Color::rgb(220, 60, 52),
+                Color::rgb(50, 122, 204),
+                Color::rgb(240, 190, 50),
+                Color::rgb(70, 166, 92),
+                Color::rgb(172, 90, 192),
             ];
             let scarf = WOOL[(m.look % 5) as usize];
             let cap = WOOL[((m.look / 5 + 2) % 5) as usize];

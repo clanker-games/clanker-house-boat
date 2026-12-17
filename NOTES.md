@@ -19,6 +19,7 @@ v0.3, dated today, and commits nothing. -->
 - An arrow held in build mode walks the cursor on.
 - The build bar dims a piece that has no place on the floor shown and says why, such as a cabin on the deck or a new floor with no stairs under it.
 - A line over the build bar says what the buttons do.
+- Brighter, warmer colors all round: bluer water, greener grass, golden fields and sand, redder roofs, and livelier clothes on the crew.
 - Snow lies on the open deck and roofs in winter: a white rim on each cell and drifted flecks that thicken through the season. The flower boxes on the hull lose their blooms till spring.
 - The crew put on yellow oilskin hats in the rain, wide-brimmed and shining wet.
 - On autumn evenings folk sit round bonfires on the banks: a ring of stones, crackling flames and sparks, a warm glow in the dark, the smoke drifting downstream. The sheep keep their distance.

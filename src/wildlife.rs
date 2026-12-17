@@ -170,8 +170,8 @@ fn lily_pads(w: &World, d: &mut DrawList) {
     if season == Season::Winter {
         return;
     }
-    let pad = Color::rgb(70, 130, 70);
-    let pad_dark = Color::rgb(46, 96, 52);
+    let pad = Color::rgb(66, 150, 70);
+    let pad_dark = Color::rgb(40, 108, 54);
     let hull = w.boat.hull_rect();
     for (x, h) in stretches(w, 90.0, 0x1171) {
         if w.river.region(x + 45.0) != Region::Marsh || unit(h) >= 0.7 {
