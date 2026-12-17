@@ -1,0 +1,216 @@
+//! Things that grow at the water's edge: berry bushes and reed beds, picked by
+//! the crew when the boat brushes close along the bank.
+//!
+//! Where they grow comes from the seed alone, a slot every few dozen pixels along
+//! the river. The world keeps only which slots were picked lately.
+
+use crate::boat::Boat;
+use crate::river::{Region, River, hash, hash3, unit};
+use crate::stores::{Good, Stores};
+use crate::weather::Season;
+use engine::prelude::*;
+use serde::{Deserialize, Serialize};
+
+/// World pixels between slots along the river.
+pub const SPACING: f32 = 90.0;
+
+/// How close the hull's side comes to the water's edge for the crew to reach a patch.
+pub const REACH: f32 = 16.0;
+
+/// What grows in a patch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Growth {
+    /// Food for the crew. Bare in winter.
+    Berries,
+    /// Cut and woven into cloth.
+    Reeds,
+}
+
+impl Growth {
+    pub fn good(self) -> Good {
+        match self {
+            Growth::Berries => Good::Food,
+            Growth::Reeds => Good::Cloth,
+        }
+    }
+
+    pub fn amount(self) -> u32 {
+        match self {
+            Growth::Berries => 2,
+            Growth::Reeds => 1,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Growth::Berries => "berries",
+            Growth::Reeds => "reeds",
+        }
+    }
+}
+
+/// One patch at the water's edge.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Patch {
+    pub slot: i32,
+    pub growth: Growth,
+    /// On the far (top) bank, or the near (bottom) one.
+    pub top: bool,
+    /// Where it stands, on the bank's lip.
+    pub pos: Vec2,
+}
+
+/// How often a slot holds a patch, and of what, in a region.
+fn growth_of(region: Region) -> Option<(f32, Growth)> {
+    match region {
+        Region::Highland => Some((0.25, Growth::Berries)),
+        Region::Pines => Some((0.4, Growth::Berries)),
+        Region::Farmland => Some((0.3, Growth::Berries)),
+        Region::Town => None,
+        Region::Marsh => Some((0.5, Growth::Reeds)),
+        Region::Delta => Some((0.35, Growth::Reeds)),
+    }
+}
+
+/// The patch in slot `n`, if one grows there.
+pub fn patch(river: &River, n: i32) -> Option<Patch> {
+    if n < 2 {
+        return None;
+    }
+    let h = hash3(river.seed ^ 0x5B0E, n as u32, 7);
+    let x = n as f32 * SPACING + 10.0 + unit(hash(h, 1)) * (SPACING - 20.0);
+    let (chance, growth) = growth_of(river.region(x))?;
+    if unit(h) > chance {
+        return None;
+    }
+    let top = hash(h, 2) & 1 == 0;
+    let y = if top {
+        river.top(x) - 5.0
+    } else {
+        river.bottom(x) + 5.0
+    };
+    Some(Patch {
+        slot: n,
+        growth,
+        top,
+        pos: vec2(x.floor(), y.floor()),
+    })
+}
+
+/// The patches between two x places.
+pub fn patches_between(river: &River, from: f32, to: f32) -> impl Iterator<Item = Patch> + '_ {
+    let first = (from / SPACING).floor() as i32;
+    let last = (to / SPACING).floor() as i32;
+    (first..=last).filter_map(move |n| patch(river, n))
+}
+
+/// Whether a patch has anything on it to pick in a season.
+pub fn bears(growth: Growth, season: Season) -> bool {
+    !(growth == Growth::Berries && season == Season::Winter)
+}
+
+/// What the world keeps about the banks.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Shore {
+    /// Slots picked lately, oldest first.
+    pub picked: Vec<i32>,
+}
+
+impl Shore {
+    pub fn is_picked(&self, slot: i32) -> bool {
+        self.picked.contains(&slot)
+    }
+
+    pub fn pick(&mut self, slot: i32) {
+        self.picked.push(slot);
+        if self.picked.len() > 24 {
+            self.picked.remove(0);
+        }
+    }
+
+    /// The patch the boat can pick from now: one beside the hull, on the side
+    /// within `reach` of the bank, still bearing and not yet picked.
+    pub fn in_reach(
+        &self,
+        boat: &Boat,
+        river: &River,
+        season: Season,
+        reach: f32,
+    ) -> Option<Patch> {
+        let hull = boat.hull_rect();
+        patches_between(river, hull.x, hull.right()).find(|p| {
+            if self.is_picked(p.slot) || !bears(p.growth, season) {
+                return false;
+            }
+            if p.pos.x < hull.x || p.pos.x > hull.right() {
+                return false;
+            }
+            let gap = if p.top {
+                hull.y - river.top(p.pos.x)
+            } else {
+                river.bottom(p.pos.x) - hull.bottom()
+            };
+            gap <= reach
+        })
+    }
+
+    /// Where across the river the helm would steer for the next patch worth
+    /// picking ahead, if any: close along its bank.
+    pub fn wanted_ahead(
+        &self,
+        boat: &Boat,
+        river: &River,
+        season: Season,
+        stores: &Stores,
+        caps: &Stores,
+    ) -> Option<f32> {
+        let hull = boat.hull_rect();
+        patches_between(river, hull.right() + 20.0, hull.right() + 200.0)
+            .find(|p| {
+                !self.is_picked(p.slot)
+                    && bears(p.growth, season)
+                    && stores.get(p.growth.good()) + p.growth.amount() <= caps.get(p.growth.good())
+            })
+            .map(|p| {
+                let half = hull.h * 0.5;
+                if p.top {
+                    river.top(p.pos.x) + half
+                } else {
+                    river.bottom(p.pos.x) - half
+                }
+            })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn patches_grow_on_the_lip_of_the_bank_and_town_has_none() {
+        let river = River::new(5, 90.0, 1.0);
+        let mut seen = 0;
+        for n in 2..4000 {
+            if let Some(p) = patch(&river, n) {
+                seen += 1;
+                assert_ne!(river.region(p.pos.x), Region::Town);
+                let edge = if p.top {
+                    river.top(p.pos.x)
+                } else {
+                    river.bottom(p.pos.x)
+                };
+                assert!((p.pos.y - edge).abs() < 7.0, "patch {n} sits on its bank");
+                assert!(!river.in_water(p.pos), "patch {n} is on land");
+            }
+        }
+        assert!(seen > 300, "patches are common: {seen}");
+    }
+
+    #[test]
+    fn berries_are_bare_in_winter_and_reeds_are_not() {
+        assert!(!bears(Growth::Berries, Season::Winter));
+        assert!(bears(Growth::Berries, Season::Autumn));
+        assert!(bears(Growth::Reeds, Season::Winter));
+    }
+}

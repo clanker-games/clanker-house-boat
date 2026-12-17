@@ -17,6 +17,7 @@ pub mod pet;
 pub mod river;
 pub mod save;
 pub mod scenarios;
+pub mod shore;
 pub mod stores;
 pub mod weather;
 pub mod wildlife;
@@ -146,6 +147,12 @@ pub enum Event {
     FerryCrossed { n: u32 },
     /// The lantern festival cheered the crew.
     Festival,
+    /// The crew picked berries or cut reeds from the bank.
+    Picked {
+        growth: shore::Growth,
+        x: f32,
+        y: f32,
+    },
     /// The hull hit a bank or a rock and a cell sprang a leak.
     Knocked {
         col: i32,
@@ -238,6 +245,9 @@ pub struct World {
     pub pet: Option<pet::Pet>,
     /// The mile at which a dog next shows up in the river, while there is none.
     pub dog_mile: u32,
+    /// Which bushes and reeds along the banks were picked lately.
+    #[serde(default)]
+    pub shore: shore::Shore,
 }
 
 /// The anchor: down, it holds the boat still for a while; then it drags free and
@@ -260,7 +270,18 @@ impl World {
         }
         if self.helm_is_auto() {
             let caps = stores::caps(&self.boat);
-            let want = self.flotsam.wanted_ahead(&self.boat, &self.stores, &caps);
+            let want = self
+                .flotsam
+                .wanted_ahead(&self.boat, &self.stores, &caps)
+                .or_else(|| {
+                    self.shore.wanted_ahead(
+                        &self.boat,
+                        &self.river,
+                        self.season(),
+                        &self.stores,
+                        &caps,
+                    )
+                });
             boat::autopilot(&self.boat, &self.river, 220.0, want)
         } else {
             0.0
@@ -592,6 +613,43 @@ impl World {
     /// How many crew the boat has room for: one more than its beds.
     pub fn crew_room(&self) -> usize {
         self.boat.count(Room::Bed) + 1
+    }
+
+    /// Picks a bush or a reed bed the hull brushes past.
+    fn step_shore(&mut self, events: &mut Vec<Event>) {
+        if self.crew.is_empty() {
+            return;
+        }
+        let Some(p) = self
+            .shore
+            .in_reach(&self.boat, &self.river, self.season(), shore::REACH)
+        else {
+            return;
+        };
+        // With the stores full the crew leave it for whoever comes next.
+        let caps = stores::caps(&self.boat);
+        let good = p.growth.good();
+        if self.stores.get(good) >= caps.get(good) {
+            return;
+        }
+        self.shore.pick(p.slot);
+        let got = self.stores.add(good, p.growth.amount(), &caps);
+        self.flotsam.popups.push(flotsam::Popup {
+            pos: p.pos,
+            good,
+            amount: got,
+            age: 0,
+        });
+        let who = self.crew[p.slot.unsigned_abs() as usize % self.crew.len()].name();
+        self.say(match p.growth {
+            shore::Growth::Berries => format!("{who} picked berries off the bank."),
+            shore::Growth::Reeds => format!("{who} cut an armful of reeds."),
+        });
+        events.push(Event::Picked {
+            growth: p.growth,
+            x: p.pos.x,
+            y: p.pos.y,
+        });
     }
 
     pub fn say(&mut self, text: impl Into<String>) {
@@ -1043,6 +1101,7 @@ impl Game for World {
             anchor: Anchor::default(),
             pet: None,
             dog_mile: pet::FIRST_MILE,
+            shore: shore::Shore::default(),
             lessons: Lessons::default(),
             miles: 0,
             prev_input: Input::NONE,
@@ -1106,6 +1165,7 @@ impl Game for World {
             });
         }
         self.hold_at_lock(events);
+        self.step_shore(events);
         self.step_anchor(input, &pressed, events);
         self.step_build(input, &pressed, events);
         self.step_flotsam(input, &pressed, events);
@@ -1149,6 +1209,7 @@ impl Game for World {
             Event::Landmark { .. } => "landmark",
             Event::LockOpened { .. } | Event::FerryCrossed { .. } => "lock",
             Event::Festival => "gift",
+            Event::Picked { .. } => "picked",
             Event::Dog => "joined",
             Event::Anchor { down: true } => "anchor_down",
             Event::Anchor { down: false } => "anchor_up",
@@ -1158,7 +1219,9 @@ impl Game for World {
 
     fn sound_at(event: &Event) -> Option<(f32, f32)> {
         match *event {
-            Event::Knocked { x, y, .. } | Event::Landed { x, y, .. } => Some((x, y)),
+            Event::Knocked { x, y, .. }
+            | Event::Landed { x, y, .. }
+            | Event::Picked { x, y, .. } => Some((x, y)),
             _ => None,
         }
     }

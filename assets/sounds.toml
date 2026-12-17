@@ -13,6 +13,7 @@ joined = { preset = "pluck", energy = -30 }
 traded = { preset = "bar", energy = -30 }
 gift = { preset = "bar", pitch = 1.25, energy = -28 }
 landmark = { preset = "bell", pitch = 0.7, stretch = 1.4, energy = -28 }  # a big bell: something new ahead
+picked = { preset = "drag", pitch = 1.7, stretch = 0.5, energy = -38, vary = 1.0 }  # leaves rustling as hands pull at a bush
 lock = { preset = "thud", pitch = 0.4, stretch = 2.0, energy = -20.5 }      # the lock gates swinging open
 
 anchor_down = { preset = "splat", pitch = 0.5, stretch = 1.6, energy = -32.5, vary = 0.6 }  # the anchor into the water

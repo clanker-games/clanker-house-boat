@@ -70,6 +70,7 @@ pub fn world(w: &World, d: &mut DrawList) {
     water(w, d);
     ripples(w, d);
     rocks(w, d);
+    shore(w, d);
     crate::landmarks_draw::low(w, d);
     crate::wildlife::low(w, d);
     anchor_rope(w, d);
@@ -426,6 +427,79 @@ fn rocks(w: &World, d: &mut DrawList) {
             .tag("rock", i as u32);
         d.circle(p + vec2(-r * 0.4, -r * 0.4), (r * 0.25).max(1.0), STONE3)
             .tag("rock", i as u32);
+    }
+}
+
+/// Berry bushes and reed beds on the banks' lips; picked ones stand bare.
+fn shore(w: &World, d: &mut DrawList) {
+    use crate::shore::{Growth, bears, patches_between};
+    let cam = w.camera;
+    let season = w.season();
+    let t = w.tick as f32 / 60.0;
+    for p in patches_between(&w.river, cam.x - 12.0, cam.x + VIEW_W + 12.0) {
+        let n = p.slot as u32;
+        let full = bears(p.growth, season) && !w.shore.is_picked(p.slot);
+        let at = p.pos;
+        match p.growth {
+            Growth::Berries => {
+                let (dark, mid, light) = match season {
+                    Season::Winter => (WOOD0, WOOD1, WOOD2),
+                    Season::Autumn => (WOOD1, FIELD0, FIELD1),
+                    _ => (LEAF1, LEAF3, LEAF4),
+                };
+                d.circle(at + vec2(1.0, 1.0), 5.5, INK)
+                    .blend(Blend::Darker)
+                    .tag("bush_shadow", n);
+                d.circle(at, 5.5, dark).tag("bush", n);
+                d.circle(at + vec2(-0.5, -0.5), 4.0, mid).tag("bush", n);
+                d.circle(at + vec2(-1.5, -1.5), 1.8, light).tag("bush", n);
+                if season == Season::Winter {
+                    d.circle(at + vec2(-1.0, -2.0), 2.0, SNOW1).tag("bush", n);
+                }
+                if full {
+                    let berries = [
+                        (-3.0, -1.0),
+                        (0.0, -3.0),
+                        (2.0, -1.0),
+                        (-1.0, 1.0),
+                        (2.0, 2.0),
+                        (-3.0, 2.0),
+                    ];
+                    for (k, off) in berries.into_iter().enumerate() {
+                        let c = if k % 2 == 0 { ROOF3 } else { ROOF2 };
+                        d.rect(Rect::new(at.x + off.0, at.y + off.1, 1.0, 1.0), c)
+                            .tag("berry", n);
+                        if k % 3 == 0 {
+                            d.rect(Rect::new(at.x + off.0 + 1.0, at.y + off.1, 1.0, 1.0), ROOF1)
+                                .tag("berry", n);
+                        }
+                    }
+                }
+            }
+            Growth::Reeds => {
+                let (stem, head) = match season {
+                    Season::Winter => (SAND2, SAND1),
+                    Season::Autumn => (FIELD2, WOOD1),
+                    _ => (LEAF4, WOOD1),
+                };
+                let tall = if full { 9.0 } else { 2.0 };
+                for k in 0..7 {
+                    let x = at.x - 6.0 + k as f32 * 2.0;
+                    let sway = if full {
+                        (trig::sin(t * 1.3 + k as f32 + at.x * 0.1) * 1.0).round()
+                    } else {
+                        0.0
+                    };
+                    let h = tall - (k % 2) as f32;
+                    d.line(vec2(x, at.y + 2.0), vec2(x + sway, at.y + 2.0 - h), stem)
+                        .tag("shore_reed", n);
+                    if full {
+                        d.rect(Rect::new(x + sway, at.y + 1.0 - h, 1.0, 3.0), head)
+                            .tag("shore_reed", n);
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1223,7 +1297,11 @@ fn snow(d: &mut DrawList, t: f32, storm: bool) {
         let y = (y0 + t * speed) % (vh + 20.0) - 10.0;
         let sway = trig::sin(t * 0.03 + i as f32) * 3.0;
         let x = (x0 + t * lean + sway).rem_euclid(vw + 40.0) - 20.0;
-        let size = if hash(h, 7).is_multiple_of(3) { 2.0 } else { 1.0 };
+        let size = if hash(h, 7).is_multiple_of(3) {
+            2.0
+        } else {
+            1.0
+        };
         d.rect(Rect::new(x.floor(), y.floor(), size, size), SNOW2)
             .tag("snow", i);
     }
