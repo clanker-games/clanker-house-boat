@@ -21,6 +21,8 @@ pub enum Kind {
     Scrap,
     /// Someone clinging to a plank: they join the crew if there is a bed.
     Castaway,
+    /// A dog paddling in the river: it comes aboard as the ship's dog.
+    Dog,
 }
 
 impl Kind {
@@ -34,7 +36,7 @@ impl Kind {
             Kind::Bundle => Stores::new(0, 0, 2 + r, 0, 0),
             Kind::Basket => Stores::new(0, 0, 0, 3 + r, 0),
             Kind::Scrap => Stores::new(0, 2 + r, 0, 0, 0),
-            Kind::Castaway => Stores::new(0, 0, 0, 0, 0),
+            Kind::Castaway | Kind::Dog => Stores::new(0, 0, 0, 0, 0),
         }
     }
 
@@ -47,6 +49,7 @@ impl Kind {
             Kind::Basket => "basket",
             Kind::Scrap => "scrap",
             Kind::Castaway => "castaway",
+            Kind::Dog => "dog",
         }
     }
 
@@ -63,9 +66,9 @@ impl Kind {
 /// One floating thing in this many is a castaway, past mile 2.
 pub const CASTAWAY_ONE_IN: u32 = 90;
 
-/// Whether the crew want this thing: a castaway always, else something the stores have room for.
+/// Whether the crew want this thing: a castaway or a dog always, else something the stores have room for.
 fn wanted(i: &Item, stores: &Stores, caps: &Stores) -> bool {
-    if i.kind == Kind::Castaway {
+    if matches!(i.kind, Kind::Castaway | Kind::Dog) {
         return true;
     }
     let got = i.kind.yield_of(i.roll);

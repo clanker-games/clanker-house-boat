@@ -423,6 +423,11 @@ const SHIRT: [Color; 6] = [
 
 /// The crew standing, walking, working or asleep on floor `f`, seen from above.
 fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
+    if f == 0
+        && let Some(pet) = &w.pet
+    {
+        dog(w, d, pet, off);
+    }
     for m in w.crew.iter().filter(|m| m.floor == f) {
         let p = crate::draw::fl(m.world(&w.boat) + off);
         let skin = SKIN[(m.look % 4) as usize];
@@ -484,4 +489,56 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
             d.text(p + vec2(-3.0, -14.0), "!", FIRE2).tag("need", id);
         }
     }
+}
+
+/// The ship's dog, seen from above: trotting with its tail up, sniffing, or
+/// curled up asleep.
+fn dog(w: &World, d: &mut DrawList, pet: &crate::pet::Pet, off: Vec2) {
+    let p = crate::draw::fl(w.boat.pos + pet.at * crate::boat::CELL + off);
+    let s = if pet.right { 1.0 } else { -1.0 };
+    d.circle(p + vec2(1.0, 2.0), 4.0, INK)
+        .blend(Blend::Darker)
+        .tag("dog_shadow", 0);
+    if pet.asleep(w.night()) {
+        d.circle(p, 4.0, SAND2).tag("dog", 0);
+        d.circle(p + vec2(s * 2.0, 1.0), 2.0, SAND3).tag("dog", 0);
+        d.rect(Rect::new(p.x - s * 4.0 - 1.0, p.y + 1.0, 3.0, 2.0), SAND1)
+            .tag("dog", 0);
+        if (w.tick / 50).is_multiple_of(3) {
+            d.text(p + vec2(2.0, -11.0), "z", WHITE).tag("zzz", 99);
+        }
+        return;
+    }
+    let trot = pet.trotting() && (w.tick / 6).is_multiple_of(2);
+    let leg = if trot { 1.0 } else { 0.0 };
+    // Legs, body, head with ears, and a wagging tail.
+    for (dx, dy) in [(-2.0, -3.0), (2.0, -3.0), (-2.0, 2.0), (2.0, 2.0)] {
+        let shift = if dx * s > 0.0 { leg } else { -leg };
+        d.rect(Rect::new(p.x + dx + shift, p.y + dy, 1.0, 2.0), SAND0)
+            .tag("dog", 0);
+    }
+    d.rect(Rect::new(p.x - 4.0, p.y - 2.0, 8.0, 4.0), SAND2)
+        .tag("dog", 0);
+    let head = p + vec2(s * 5.0, -1.0);
+    d.circle(head, 2.5, SAND2).tag("dog", 0);
+    d.rect(
+        Rect::new(head.x + s * 2.0 - 0.5, head.y - 0.5, 1.0, 1.0),
+        INK,
+    )
+    .tag("dog", 0);
+    d.rect(Rect::new(head.x - 1.0, head.y - 3.0, 2.0, 1.0), SAND0)
+        .tag("dog", 0);
+    d.rect(Rect::new(head.x - 1.0, head.y + 2.0, 2.0, 1.0), SAND0)
+        .tag("dog", 0);
+    let wag = if (w.tick / 5).is_multiple_of(2) {
+        -1.0
+    } else {
+        1.0
+    };
+    d.line(
+        p + vec2(-s * 4.0, 0.0),
+        p + vec2(-s * 7.0, wag * 2.0),
+        SAND1,
+    )
+    .tag("dog_tail", 0);
 }

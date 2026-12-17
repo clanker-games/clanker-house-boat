@@ -29,6 +29,14 @@ pub struct Kept {
     pub thrown: u32,
     #[serde(default)]
     pub lessons: engine::prelude::Lessons,
+    #[serde(default)]
+    pub pet: Option<crate::pet::Pet>,
+    #[serde(default = "first_dog_mile")]
+    pub dog_mile: u32,
+}
+
+fn first_dog_mile() -> u32 {
+    crate::pet::FIRST_MILE
 }
 
 impl Kept {
@@ -46,6 +54,8 @@ impl Kept {
             hauled: w.hauled,
             thrown: w.thrown,
             lessons: w.lessons.clone(),
+            pet: w.pet.clone(),
+            dog_mile: w.dog_mile,
         }
     }
 
@@ -62,6 +72,8 @@ impl Kept {
         w.hauled = self.hauled;
         w.thrown = self.thrown;
         w.lessons = self.lessons;
+        w.pet = self.pet;
+        w.dog_mile = self.dog_mile;
         let x = w.boat.center().x;
         w.flotsam = crate::flotsam::Flotsam::new(x - 300.0);
         w.camera_y = w.boat.center().y - crate::VIEW_H * 0.5;

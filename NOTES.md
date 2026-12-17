@@ -26,6 +26,7 @@ v0.3, dated today, and commits nothing. -->
 - Left alone, the crew keep growing the boat as the crew grows: a bed each, more planters, barrels and crates, a second and third floor. Their own plan stops at eight crew; more beds are yours to build.
 - Ducks with ducklings paddle by the banks, deer drink in the hills, sheep graze the farmland, fish jump, and gulls fly over now and then. On dry nights fireflies blink over the banks, and on clear nights the moon glitters on the water.
 - Cabins up top are nearly as good as a bed for sleeping.
+- Around mile 6 a dog is paddling in the river: hook it and Biscuit, the ship's dog, trots about the deck from then on and curls up to sleep at night. Miss it and it shows up again a few miles on.
 - An anchor ({b} or the ANCHOR button) holds the boat still for up to a minute, to finish building or wait out a storm; then it drags free and takes a little while to coil before it can drop again.
 - Long lines in the log wrap so they stay clear of the crew panel.
 - The game saves at dawn, at each landmark and when the lock or the ferry opens, in three slots, and can be saved anywhere.

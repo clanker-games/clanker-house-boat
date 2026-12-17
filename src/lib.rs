@@ -13,6 +13,7 @@ pub mod flotsam;
 pub mod landmarks;
 pub mod landmarks_draw;
 pub mod lessons;
+pub mod pet;
 pub mod river;
 pub mod save;
 pub mod scenarios;
@@ -130,6 +131,8 @@ pub enum Event {
     LockOpened { n: u32 },
     /// The lighthouse keeper's gift came aboard.
     Gift,
+    /// A dog came aboard.
+    Dog,
     /// The anchor went down, or came up.
     Anchor { down: bool },
     /// The rope ferry crossed and the boat went on.
@@ -224,6 +227,10 @@ pub struct World {
     pub plan_wait: u32,
     pub landmarks: landmarks::Landmarks,
     pub anchor: Anchor,
+    /// The ship's dog, once it has come aboard.
+    pub pet: Option<pet::Pet>,
+    /// The mile at which a dog next shows up in the river, while there is none.
+    pub dog_mile: u32,
 }
 
 /// The anchor: down, it holds the boat still for a while; then it drags free and
@@ -501,6 +508,15 @@ impl World {
             .drift(&self.river, self.tuning.river.current, t);
         let caps = stores::caps(&self.boat);
         let max_hooks = self.max_hooks();
+        // Once a voyage, a dog paddling in the river ahead; again later if missed.
+        if self.pet.is_none() && self.mile() >= self.dog_mile as f32 {
+            self.dog_mile += pet::AGAIN_MILES;
+            let x = self.camera.x + VIEW_W + 60.0;
+            let y = self.river.center(x) + self.river.half_width(x) * self.rng.range_f32(-0.4, 0.4);
+            let roll = self.rng.u32();
+            self.flotsam.put(flotsam::Kind::Dog, vec2(x, y), roll);
+            self.say("A dog is paddling in the river ahead!");
+        }
         let on_anchor = World::screen_pointer(input).is_some_and(|p| anchor_rect().contains(p));
         if pressed.mouse_left
             && !self.build.open
@@ -520,6 +536,13 @@ impl World {
             self.hauled += 1;
             if l.kind == flotsam::Kind::Castaway {
                 self.rescue(events);
+            }
+            if l.kind == flotsam::Kind::Dog && self.pet.is_none() {
+                self.pet = Some(pet::Pet::new(&self.boat));
+                events.push(Event::Dog);
+                self.say(
+                    "The dog scrambles aboard and shakes itself dry. The crew name it Biscuit.",
+                );
             }
             events.push(Event::Landed {
                 kind: l.kind,
@@ -1006,6 +1029,8 @@ impl Game for World {
             hauled: 0,
             thrown: 0,
             anchor: Anchor::default(),
+            pet: None,
+            dog_mile: pet::FIRST_MILE,
             lessons: Lessons::default(),
             miles: 0,
             prev_input: Input::NONE,
@@ -1077,6 +1102,10 @@ impl Game for World {
         for m in &mut self.crew {
             crew::settle(m, &self.boat);
         }
+        let night = self.night();
+        if let Some(p) = &mut self.pet {
+            p.step(&self.boat, &mut self.rng, night);
+        }
         let mile = self.mile().floor() as u32;
         if mile > self.miles {
             self.miles = mile;
@@ -1108,6 +1137,7 @@ impl Game for World {
             Event::Landmark { .. } => "landmark",
             Event::LockOpened { .. } | Event::FerryCrossed { .. } => "lock",
             Event::Festival => "gift",
+            Event::Dog => "joined",
             Event::Anchor { down: true } => "anchor_down",
             Event::Anchor { down: false } => "anchor_up",
             Event::Mile { .. } | Event::Repaired { .. } | Event::Harvested { .. } => return None,

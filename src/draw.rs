@@ -162,7 +162,12 @@ pub fn log(w: &World, d: &mut DrawList) {
     let most = ((crate::VIEW_W - right - 10.0) / 8.0) as usize;
     let mut rows: Vec<(String, u64, bool)> = Vec::new();
     for (k, line) in w.log.iter().rev().take(3).enumerate() {
-        for part in wrap(&line.text, most).into_iter().rev() {
+        let parts = wrap(&line.text, most);
+        // A line that would be cut short is left out, not shown in part.
+        if !rows.is_empty() && rows.len() + parts.len() > 3 {
+            break;
+        }
+        for part in parts.into_iter().rev() {
             rows.push((part, line.tick, k == 0));
         }
     }
@@ -714,6 +719,26 @@ pub fn item(d: &mut DrawList, i: &Item, tick: u64) {
                 Color::hex(0xd59a6a),
             )
             .tag("item", id);
+        }
+        Kind::Dog => {
+            // A dog's head above the water, paddling, ears flopping.
+            let paddle = if (tick / 10).is_multiple_of(2) {
+                1.0
+            } else {
+                -1.0
+            };
+            d.rect(Rect::new(p.x - 6.0, p.y + 1.0 + paddle, 2.0, 1.0), FOAM)
+                .tag("item", id);
+            d.rect(Rect::new(p.x - 6.0, p.y - 2.0 - paddle, 2.0, 1.0), FOAM)
+                .tag("item", id);
+            d.circle(p, 3.5, SAND2).tag("item", id);
+            d.circle(p + vec2(2.0, 0.0), 2.0, SAND3).tag("item", id);
+            d.rect(Rect::new(p.x + 3.0, p.y - 1.0, 1.0, 1.0), INK)
+                .tag("item", id);
+            d.rect(Rect::new(p.x - 2.0, p.y - 4.0, 2.0, 3.0), SAND0)
+                .tag("item", id);
+            d.rect(Rect::new(p.x - 2.0, p.y + 2.0, 2.0, 3.0), SAND0)
+                .tag("item", id);
         }
         Kind::Scrap => {
             d.rect(Rect::new(p.x - 3.0, p.y - 2.0, 5.0, 3.0), STONE1)
