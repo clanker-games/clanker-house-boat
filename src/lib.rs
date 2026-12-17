@@ -271,7 +271,18 @@ pub struct World {
     /// 2 flower boxes, 3 a painted hull.
     #[serde(default)]
     pub dressed: u8,
+    /// Steps the world takes each frame: 1, or 2, 4 or 8 to watch it go by
+    /// faster. Right speeds up and left slows down, outside build mode.
+    #[serde(default = "one")]
+    pub speed: u8,
 }
+
+fn one() -> u8 {
+    1
+}
+
+/// The most steps a frame the world takes when sped up.
+pub const MAX_SPEED: u8 = 8;
 
 fn first_steamer_mile() -> u32 {
     traffic::FIRST_MILE
@@ -813,6 +824,73 @@ impl World {
         weather::is_night(self.clock().1)
     }
 
+    /// One step of the world at the plain pace.
+    fn step_once(&mut self, input: &Input, events: &mut Vec<Event>) {
+        self.tick += 1;
+        let pressed = input.newly_pressed(&self.prev_input);
+        // Left and right outside build mode set the pace and leave watching be.
+        let touched = input.axis_y() != 0.0
+            || (self.build.open && input.axis_x() != 0.0)
+            || pressed.a
+            || pressed.b
+            || pressed.start
+            || pressed.mouse_left
+            || pressed.mouse_right;
+        self.idle = if touched {
+            0
+        } else {
+            self.idle.saturating_add(1)
+        };
+
+        let steer = self.steer(input);
+        let knock = boat::drift(
+            &mut self.boat,
+            &self.river,
+            steer,
+            self.tuning.river.current,
+            &self.tuning.boat,
+        );
+        if let Knock::Hit { col, row, rock } = knock
+            && let Some((c, r)) = boat::nearest_hull_cell(&self.boat, col, row)
+        {
+            if let Some(cell) = self.boat.cell_mut(0, c, r) {
+                cell.leak = (cell.leak + 1).min(3);
+            }
+            let at = self.boat.cell_rect(c, r).center();
+            events.push(Event::Knocked {
+                col: c,
+                row: r,
+                rock,
+                x: at.x,
+                y: at.y,
+            });
+        }
+        self.hold_at_lock(events);
+        self.step_shore(events);
+        self.step_anchor(input, &pressed, events);
+        self.step_build(input, &pressed, events);
+        self.step_flotsam(input, &pressed, events);
+        self.step_ice(events);
+        self.step_landmarks(events);
+        self.step_traffic(events);
+        self.step_living(events);
+        for m in &mut self.crew {
+            crew::settle(m, &self.boat);
+        }
+        let night = self.night();
+        if let Some(p) = &mut self.pet {
+            p.step(&self.boat, &mut self.rng, night);
+        }
+        let mile = self.mile().floor() as u32;
+        if mile > self.miles {
+            self.miles = mile;
+            events.push(Event::Mile { mile });
+        }
+        self.step_camera();
+        self.prev_input = *input;
+        Lessons::step_in(self, lessons::LESSONS, |w| &mut w.lessons);
+    }
+
     /// At dawn, when the stores are full to spare, the crew dress the boat a
     /// little more: bunting, then flower boxes, then paint on the hull.
     fn dress_up(&mut self, day: u32) {
@@ -1303,6 +1381,7 @@ impl Game for World {
             shore: shore::Shore::default(),
             ice: ice::Ice::default(),
             dressed: 0,
+            speed: 1,
             steamer: None,
             steamer_mile: traffic::FIRST_MILE,
             lessons: Lessons::default(),
@@ -1329,68 +1408,23 @@ impl Game for World {
     }
 
     fn step(&mut self, input: &Input, events: &mut Vec<Event>) {
-        self.tick += 1;
         let pressed = input.newly_pressed(&self.prev_input);
-        let touched = input.axis_y() != 0.0
-            || input.axis_x() != 0.0
-            || pressed.a
-            || pressed.b
-            || pressed.start
-            || pressed.mouse_left
-            || pressed.mouse_right;
-        self.idle = if touched {
-            0
-        } else {
-            self.idle.saturating_add(1)
-        };
-
-        let steer = self.steer(input);
-        let knock = boat::drift(
-            &mut self.boat,
-            &self.river,
-            steer,
-            self.tuning.river.current,
-            &self.tuning.boat,
-        );
-        if let Knock::Hit { col, row, rock } = knock
-            && let Some((c, r)) = boat::nearest_hull_cell(&self.boat, col, row)
-        {
-            if let Some(cell) = self.boat.cell_mut(0, c, r) {
-                cell.leak = (cell.leak + 1).min(3);
+        if !self.build.open {
+            if pressed.right {
+                self.speed = (self.speed * 2).min(MAX_SPEED);
+            } else if pressed.left {
+                self.speed = (self.speed / 2).max(1);
             }
-            let at = self.boat.cell_rect(c, r).center();
-            events.push(Event::Knocked {
-                col: c,
-                row: r,
-                rock,
-                x: at.x,
-                y: at.y,
-            });
         }
-        self.hold_at_lock(events);
-        self.step_shore(events);
-        self.step_anchor(input, &pressed, events);
-        self.step_build(input, &pressed, events);
-        self.step_flotsam(input, &pressed, events);
-        self.step_ice(events);
-        self.step_landmarks(events);
-        self.step_traffic(events);
-        self.step_living(events);
-        for m in &mut self.crew {
-            crew::settle(m, &self.boat);
+        // Building goes at the plain pace, so the cursor and the stores keep up.
+        let steps = if self.build.open {
+            1
+        } else {
+            self.speed.max(1)
+        };
+        for _ in 0..steps {
+            self.step_once(input, events);
         }
-        let night = self.night();
-        if let Some(p) = &mut self.pet {
-            p.step(&self.boat, &mut self.rng, night);
-        }
-        let mile = self.mile().floor() as u32;
-        if mile > self.miles {
-            self.miles = mile;
-            events.push(Event::Mile { mile });
-        }
-        self.step_camera();
-        self.prev_input = *input;
-        Lessons::step_in(self, lessons::LESSONS, |w| &mut w.lessons);
     }
 
     fn draw(&self, d: &mut DrawList) {
