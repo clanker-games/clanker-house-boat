@@ -33,6 +33,7 @@ v0.3, dated today, and commits nothing. -->
 - Each time round the landmarks change a little: the barge spills more, the keeper's parcel grows, more herons stand in the shallows, and the lantern festival comes in blue and silver, then green and gold.
 - In the old town, chimneys smoke in the mornings and evenings, and most of the day in winter.
 - Left to their own plan, the crew finish a third floor as a roof garden: planters, lamps and a lookout up top. Cabins stay on the floor below.
+- When the stores are full to spare, the crew dress the boat at dawn, a step at a time: bunting round the top floor, then flower boxes over the side, then a red stripe painted along the hull. Each costs some cloth and wood.
 - Point at something afloat within a hook's reach and its name shows over it.
 - Point at one of the crew to see a card with their name, what they are doing, and bars for food, water and rest.
 - Folk on the banks by day: anglers sitting with a line in the water, people by the farms and the old town who wave as the boat goes by, and town children who run along the bank beside it. They stay in when it rains.

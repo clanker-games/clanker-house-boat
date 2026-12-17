@@ -161,12 +161,105 @@ fn floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
             }
         }
     }
+    dress(w, d, f, &cells, up);
     for c in &cells {
         let r = b.cell_rect(c.col, c.row);
         let r = Rect::new(r.x + up.x, r.y + up.y, r.w, r.h);
         room(w, d, r, c);
         if c.leak > 0 {
             leak(w, d, r, c);
+        }
+    }
+}
+
+/// What the crew dress the boat with when the stores are full to spare: a
+/// painted stripe and flower boxes along the hull's near side, and bunting
+/// round the top floor.
+fn dress(w: &World, d: &mut DrawList, f: u8, cells: &[&BoatCell], up: Vec2) {
+    let b = &w.boat;
+    if w.dressed == 0 {
+        return;
+    }
+    let edge = |c: &BoatCell| {
+        Rect::new(
+            b.cell_rect(c.col, c.row).x + up.x,
+            b.cell_rect(c.col, c.row).y + up.y,
+            CELL,
+            CELL,
+        )
+    };
+    if f == 0 {
+        for c in cells.iter().filter(|c| !is(b, 0, c.col, c.row + 1)) {
+            let r = edge(c);
+            if w.dressed >= 3 {
+                d.rect(Rect::new(r.x, r.bottom() - 4.0, r.w, 2.0), ROOF2)
+                    .tag("paint", 0);
+            }
+            if w.dressed >= 2 && c.col % 2 == 0 && !is(b, 1, c.col, c.row) {
+                d.rect(
+                    Rect::new(r.x + 2.0, r.bottom() - 1.0, r.w - 4.0, 3.0),
+                    WOOD1,
+                )
+                .tag("flower_box", 0);
+                for i in 0..4 {
+                    let x = r.x + 3.0 + i as f32 * 3.0;
+                    d.rect(Rect::new(x, r.bottom() - 2.0, 2.0, 2.0), LEAF3)
+                        .tag("flower_box", 0);
+                    let bloom = [ROOF3, CLOTH2, FIRE1][(c.col as usize + i) % 3];
+                    d.rect(Rect::new(x, r.bottom() - 3.0, 1.0, 1.0), bloom)
+                        .tag("flower_box", 0);
+                }
+            }
+        }
+        if w.dressed >= 3 {
+            for c in cells.iter().filter(|c| !is(b, 0, c.col + 1, c.row)) {
+                let r = edge(c);
+                d.rect(Rect::new(r.right() + 2.0, r.y + 1.0, 1.0, r.h - 2.0), ROOF2)
+                    .tag("paint", 0);
+            }
+        }
+    }
+    if f != b.top_floor().min(w.shown_floor()) {
+        return;
+    }
+    // Bunting along the near and far rails and across the stern.
+    let sway = |i: i32| ((w.tick / 24) as i32 + i).rem_euclid(2) as f32;
+    let flags = [ROOF2, CLOTH2, WATER4, FIRE1];
+    for c in cells {
+        let r = edge(c);
+        let mut rail = Vec::new();
+        if !is(b, f, c.col, c.row - 1) {
+            rail.push((vec2(r.x, r.y + 1.0), vec2(4.0, 0.0)));
+        }
+        if !is(b, f, c.col, c.row + 1) {
+            rail.push((vec2(r.x, r.bottom() - 2.0), vec2(4.0, 0.0)));
+        }
+        if !is(b, f, c.col - 1, c.row) {
+            rail.push((vec2(r.x + 1.0, r.y), vec2(0.0, 4.0)));
+        }
+        for (at, step) in rail {
+            let end = at + step * 4.0;
+            d.line(at, end, INK).tag("bunting", f as u32);
+            for i in 0..4 {
+                let p = at + step * (i as f32 + 0.25);
+                let color = flags[((c.col + c.row) as usize + i) % flags.len()];
+                let drop = if step.y == 0.0 {
+                    vec2(0.0, 1.0)
+                } else {
+                    vec2(1.0, 0.0)
+                };
+                let s = sway(i as i32 + c.col);
+                d.rect(
+                    Rect::new(
+                        p.x + drop.y * s,
+                        p.y + drop.x * s,
+                        2.0 + drop.x,
+                        2.0 + drop.y,
+                    ),
+                    color,
+                )
+                .tag("bunting", f as u32);
+            }
         }
     }
 }

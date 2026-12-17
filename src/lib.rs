@@ -267,6 +267,10 @@ pub struct World {
     /// Ice floes on the river in winter.
     #[serde(default)]
     pub ice: ice::Ice,
+    /// How far the crew have dressed the boat with what is spare: 1 bunting,
+    /// 2 flower boxes, 3 a painted hull.
+    #[serde(default)]
+    pub dressed: u8,
 }
 
 fn first_steamer_mile() -> u32 {
@@ -809,6 +813,32 @@ impl World {
         weather::is_night(self.clock().1)
     }
 
+    /// At dawn, when the stores are full to spare, the crew dress the boat a
+    /// little more: bunting, then flower boxes, then paint on the hull.
+    fn dress_up(&mut self, day: u32) {
+        const COST: [(u32, u32); 3] = [(8, 4), (6, 10), (4, 16)];
+        if self.dressed as usize >= COST.len() || self.crew.is_empty() {
+            return;
+        }
+        let (cloth, wood) = COST[self.dressed as usize];
+        let caps = stores::caps(&self.boat);
+        let spare = self.stores.cloth >= caps.cloth.saturating_sub(2).max(cloth)
+            && self.stores.wood >= (caps.wood * 3 / 4).max(wood);
+        if !spare {
+            return;
+        }
+        self.stores.cloth -= cloth;
+        self.stores.wood -= wood;
+        self.dressed += 1;
+        let who = self.crew[day as usize % self.crew.len()].name();
+        let line = match self.dressed {
+            1 => format!("{who} strings bunting along the rails."),
+            2 => format!("{who} hangs flower boxes over the side."),
+            _ => format!("{who} paints a stripe along the hull."),
+        };
+        self.say(line);
+    }
+
     fn step_living(&mut self, events: &mut Vec<Event>) {
         let (day, _) = self.clock();
         if day != self.day {
@@ -823,6 +853,7 @@ impl World {
                 Weather::Fog => format!("Day {day}: thick fog on the water."),
             };
             self.say(line);
+            self.dress_up(day);
         }
         let weather = self.weather();
         let t = &self.tuning.day;
@@ -1271,6 +1302,7 @@ impl Game for World {
             dog_mile: pet::FIRST_MILE,
             shore: shore::Shore::default(),
             ice: ice::Ice::default(),
+            dressed: 0,
             steamer: None,
             steamer_mile: traffic::FIRST_MILE,
             lessons: Lessons::default(),
