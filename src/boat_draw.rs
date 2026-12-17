@@ -778,6 +778,22 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
             .tag("crew", id);
         d.rect(Rect::new(p.x - 3.0, p.y - 3.0, 1.0, 2.0), hair)
             .tag("crew", id);
+        if crate::birthday::hat(w, m) {
+            // A paper party hat, striped, with a bobble on top.
+            let hat = [
+                Color::rgb(245, 120, 175),
+                Color::rgb(255, 225, 90),
+                Color::rgb(130, 200, 250),
+            ][(id % 3) as usize];
+            d.rect(Rect::new(p.x - 2.0, p.y - 5.0, 4.0, 2.0), hat)
+                .tag("party_hat", id);
+            d.rect(Rect::new(p.x - 1.0, p.y - 7.0, 2.0, 2.0), hat)
+                .tag("party_hat", id);
+            d.rect(Rect::new(p.x - 1.0, p.y - 5.0, 2.0, 1.0), WHITE)
+                .tag("party_hat", id);
+            d.rect(Rect::new(p.x, p.y - 8.0, 1.0, 1.0), WHITE)
+                .tag("party_hat", id);
+        }
         if m.job == crate::crew::Job::Fish && m.path.is_empty() {
             let t = w.tick as f32 / 60.0 + id as f32;
             let tip = p + vec2(9.0, 9.0 + trig::sin(t * 1.7));

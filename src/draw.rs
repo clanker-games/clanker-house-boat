@@ -1591,7 +1591,14 @@ fn crew_card(w: &World, d: &mut DrawList) {
         }
     });
     let wide = (8.0 * title.len() as f32 + 8.0).max(96.0);
-    let tall = if spouse.is_some() { 56.0 } else { 46.0 };
+    let mut extra: Vec<String> = Vec::new();
+    if let Some(name) = &spouse {
+        extra.push(format!("WED TO {}", name.to_uppercase()));
+    }
+    if crate::birthday::today(w, m) {
+        extra.push("BIRTHDAY TODAY".to_string());
+    }
+    let tall = 46.0 + 10.0 * extra.len() as f32;
     let x = (p.x + 10.0).min(crate::VIEW_W - wide - 2.0);
     let y = if p.y + 10.0 + tall > crate::VIEW_H - 2.0 {
         p.y - 10.0 - tall
@@ -1621,13 +1628,9 @@ fn crew_card(w: &World, d: &mut DrawList) {
                 .tag("crew_card", m.id);
         }
     }
-    if let Some(name) = spouse {
-        d.text(
-            vec2(x + 4.0, y + 44.0),
-            format!("WED TO {}", name.to_uppercase()),
-            FIRE1,
-        )
-        .tag("crew_card", m.id);
+    for (i, line) in extra.into_iter().enumerate() {
+        d.text(vec2(x + 4.0, y + 44.0 + 10.0 * i as f32), line, FIRE1)
+            .tag("crew_card", m.id);
     }
 }
 

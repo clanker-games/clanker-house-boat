@@ -3,6 +3,7 @@
 //! `World` holds the whole state; each system is a module with its own step and
 //! draw, called in a fixed order from `step` and `draw` here.
 
+pub mod birthday;
 pub mod boat;
 pub mod boat_draw;
 pub mod build;
@@ -140,6 +141,8 @@ pub enum Event {
     Gull { x: f32, y: f32 },
     /// Two of the crew were wed on deck.
     Wedding,
+    /// It is the birthday of one of the crew.
+    Birthday,
     /// The voyage reached milestone `n` of `milestones::ALL`.
     Milestone { n: u32 },
     /// The boat reached landmark number `n`.
@@ -1076,6 +1079,7 @@ impl World {
             events.push(Event::Mile { mile });
         }
         wedding::step(self, events);
+        birthday::step(self, events);
         milestones::step(self, events);
         if self.aurora() > 0.0 {
             self.tick -= 1;
@@ -1681,7 +1685,7 @@ impl Game for World {
             Event::Gift => "gift",
             Event::Landmark { .. } => "landmark",
             Event::LockOpened { .. } | Event::FerryCrossed { .. } => "lock",
-            Event::Festival | Event::Milestone { .. } | Event::Wedding => "gift",
+            Event::Festival | Event::Milestone { .. } | Event::Wedding | Event::Birthday => "gift",
             Event::Picked { .. } => "picked",
             Event::Thunder { near: true } => "thunder_near",
             Event::Thunder { near: false } => "thunder_far",
