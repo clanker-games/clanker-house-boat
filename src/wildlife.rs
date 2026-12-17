@@ -1236,7 +1236,7 @@ fn bonfire_folk(w: &World, d: &mut DrawList) {
                 1.5 + s * 3.0,
                 Color::rgba(170, 170, 176, (110.0 * (1.0 - s)) as u8),
             )
-            .tag("bonfire_smoke", h * 4 + k);
+            .tag("bonfire_smoke", h.wrapping_mul(4).wrapping_add(k));
         }
     }
 }
@@ -1255,7 +1255,7 @@ fn bonfire_flames(w: &World, d: &mut DrawList) {
             };
             d.rect(Rect::new(x, p.y - tall, 1.0, tall), c)
                 .blend(Blend::Add)
-                .tag("bonfire_flame", h * 4 + k);
+                .tag("bonfire_flame", h.wrapping_mul(4).wrapping_add(k));
         }
     }
 }
