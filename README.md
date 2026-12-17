@@ -25,7 +25,7 @@ Numbers for the pace, the crew and the boat are in `tuning.toml`.
 
 - **Landmarks:** ten in a lap of 20 miles, then round again further apart: the landing, a sunken barge, the floating market, the old lock, a low bridge, the heron colony, the lighthouse, the old mill, the rope ferry and the lantern festival.
 - **Afloat:** castaways and bottles with notes in them float by now and then, a dog is in the water around mile 6, and a paddle steamer overtakes every few miles.
-- **Life along the way:** folk on the banks wave as you pass, ducks, deer, sheep, otters and kingfishers by the water, gulls drop onto the top floor's rail, and on fine days a hot air balloon may drift over. Rainbows follow rain and shooting stars cross clear nights.
+- **Life along the way:** folk on the banks wave as you pass, ducks, deer, sheep, otters and kingfishers by the water, gulls drop onto the top floor's rail, and on fine days a hot air balloon may drift over or a regatta of little sailboats race past. Rainbows follow rain and shooting stars cross clear nights.
 - **Seasons:** every four days. Summer storms bring lightning, autumn brings geese going south, winter brings ice floes, slower fishing, a snowman on deck and on some clear nights the northern lights, and spring rain floods the river high, fast and brown.
 - **The crew's own life:** of an evening they gather by a lantern for a fiddle tune, and once the stores are full they dress the boat with bunting, flower boxes, paint, a towed rowboat, a flag and a string of lights.
 

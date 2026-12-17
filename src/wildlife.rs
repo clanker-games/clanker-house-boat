@@ -44,6 +44,7 @@ pub fn low(w: &World, d: &mut DrawList) {
     deer(w, d);
     sheep(w, d);
     folk(w, d);
+    regatta(w, d);
 }
 
 /// What flies, over everything.
@@ -733,6 +734,69 @@ fn aurora(w: &World, d: &mut DrawList) {
         )
         .blend(Blend::Add)
         .tag("aurora", k);
+    }
+}
+
+/// A regatta: five little sailboats overtaking in a staggered line along the
+/// side of the river away from the boat, each with its wake and its sail.
+fn regatta(w: &World, d: &mut DrawList) {
+    let Some((n, k)) = w.regatta() else {
+        return;
+    };
+    let h = hash(w.river.seed ^ 0x5A11, n);
+    let boat = w.boat.center();
+    let mid = w.river.center(boat.x);
+    // The side of the river the boat is not on, near the bank.
+    let near_top = boat.y > mid;
+    const SAILS: [Color; 5] = [ROOF2, WATER4, FIRE1, LEAF4, CLOTH2];
+    for i in 0..5u32 {
+        let hi = hash(h, 10 + i);
+        // Staggered, the leader ahead; each a little faster or slower.
+        let lead = 1.0 + (unit(hi) - 0.5) * 0.12;
+        let sx = -60.0 + k * lead * (VIEW.x + 160.0) - i as f32 * 26.0;
+        let x = w.camera.x + sx;
+        let (top, bottom) = (w.river.top(x), w.river.bottom(x));
+        let lane = 0.08 + 0.13 * unit(hash(hi, 1));
+        let across = if near_top { lane } else { 1.0 - lane };
+        let y = top + (bottom - top) * across;
+        let p = fl(vec2(x, y));
+        // The wake behind.
+        for t in 1..4 {
+            let dx = t as f32 * 5.0;
+            d.rect(
+                Rect::new(p.x - 6.0 - dx, p.y - 1.0 - t as f32, 3.0, 1.0),
+                FOAM,
+            )
+            .tag("regatta_wake", i);
+            d.rect(
+                Rect::new(p.x - 6.0 - dx, p.y + 1.0 + t as f32, 3.0, 1.0),
+                FOAM,
+            )
+            .tag("regatta_wake", i);
+        }
+        // The hull from above, pointed at the bow.
+        d.rect(Rect::new(p.x - 5.0, p.y - 2.0, 9.0, 4.0), WHITE)
+            .tag("regatta", i);
+        d.rect(Rect::new(p.x + 4.0, p.y - 1.0, 2.0, 2.0), WHITE)
+            .tag("regatta", i);
+        d.rect(Rect::new(p.x - 4.0, p.y - 1.0, 7.0, 2.0), WOOD2)
+            .tag("regatta", i);
+        // The sail out to one side on its boom, filling as it goes.
+        let sail = SAILS[((hash(hi, 2) + i) % 5) as usize];
+        let side = if near_top { 1.0 } else { -1.0 };
+        for row in 0..4 {
+            let len = 7.0 - row as f32 * 1.5;
+            d.rect(
+                Rect::new(
+                    p.x - 1.0 - len * 0.5,
+                    p.y + side * (2.0 + row as f32),
+                    len,
+                    1.0,
+                ),
+                sail,
+            )
+            .tag("regatta", i);
+        }
     }
 }
 

@@ -300,6 +300,12 @@ fn one() -> u8 {
     1
 }
 
+/// How often a regatta may race past, in steps, the chance it does, and the
+/// steps it takes to cross the view.
+pub const REGATTA_EVERY: u64 = 7200;
+pub const REGATTA_CHANCE: f32 = 0.35;
+pub const REGATTA_TRAVEL: u64 = 1500;
+
 /// How much faster the river runs in a spring flood.
 pub const FLOOD_CURRENT: f32 = 1.35;
 
@@ -930,6 +936,26 @@ impl World {
         after_dusk.min(before_dawn).clamp(0.0, 1.0)
     }
 
+    /// A regatta racing past, if one is: which one, and how far across the
+    /// view it has come, 0 to 1. Now and then on a fine day out of winter a
+    /// fleet of little sailboats overtakes the boat.
+    pub fn regatta(&self) -> Option<(u32, f32)> {
+        let (_, hour) = self.clock();
+        if !(9.0..17.0).contains(&hour)
+            || self.season() == weather::Season::Winter
+            || !matches!(self.weather(), Weather::Clear | Weather::Cloudy)
+        {
+            return None;
+        }
+        let n = (self.tick / REGATTA_EVERY) as u32;
+        let phase = self.tick % REGATTA_EVERY;
+        let h = river::hash(self.river.seed ^ 0x5A11, n);
+        if river::unit(h) >= REGATTA_CHANCE || phase >= REGATTA_TRAVEL {
+            return None;
+        }
+        Some((n, phase as f32 / REGATTA_TRAVEL as f32))
+    }
+
     /// The season of today.
     pub fn season(&self) -> weather::Season {
         weather::Season::of_day(self.clock().0, self.tuning.day.season_days)
@@ -1026,6 +1052,14 @@ impl World {
             self.tick += 1;
             if before == 0.0 {
                 self.say("Green lights ripple across the northern sky.");
+            }
+        }
+        if self.regatta().is_some() {
+            self.tick -= 1;
+            let before = self.regatta();
+            self.tick += 1;
+            if before.is_none() || self.tick == 1 {
+                self.say("A regatta! Little sailboats race past, sails of every color.");
             }
         }
         self.step_camera();

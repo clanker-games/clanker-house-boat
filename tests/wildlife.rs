@@ -204,18 +204,19 @@ fn northern_lights_rise_on_some_clear_winter_nights_and_are_told_once() {
         let mut w = World::new(seed, t);
         let mut events = Vec::new();
         let mut seen = false;
+        let mut told = 0;
         for _ in 0..9000 {
             w.step(&Input::NONE, &mut events);
+            told += w
+                .log
+                .iter()
+                .filter(|l| l.tick == w.tick && l.text.contains("northern sky"))
+                .count();
             if w.aurora() > 0.0 {
                 assert!(w.night(), "lights by day");
                 seen = true;
             }
         }
-        let told = w
-            .log
-            .iter()
-            .filter(|l| l.text.contains("northern sky"))
-            .count();
         if seen {
             lit += 1;
             assert_eq!(told, 1, "seed {seed}");
@@ -239,5 +240,58 @@ fn no_northern_lights_out_of_winter_or_under_cloud() {
             let w = World::new(seed, t);
             assert_eq!(w.aurora(), 0.0, "{hour} {weather} {seed}");
         }
+    }
+}
+
+#[test]
+fn a_regatta_races_past_on_some_fine_days_and_is_told_each_time() {
+    let mut races = 0;
+    for seed in 1..=6 {
+        let mut t = Tuning::default();
+        t.day.start_hour = 9.0;
+        t.day.weather = "clear".into();
+        let mut w = World::new(seed, t);
+        let mut events = Vec::new();
+        let mut seen = Vec::new();
+        let mut drawn = false;
+        let mut told = 0;
+        for _ in 0..house_boat::REGATTA_EVERY * 2 {
+            w.step(&Input::NONE, &mut events);
+            if w.log
+                .iter()
+                .any(|l| l.tick == w.tick && l.text.starts_with("A regatta"))
+            {
+                told += 1;
+            }
+            if let Some((n, k)) = w.regatta() {
+                let (_, hour) = w.clock();
+                assert!((9.0..17.0).contains(&hour));
+                if !seen.contains(&n) {
+                    seen.push(n);
+                }
+                if !drawn && k > 0.4 {
+                    let mut d = DrawList::default();
+                    w.draw(&mut d);
+                    drawn = d.tagged("regatta").count() > 0;
+                }
+            }
+        }
+        assert_eq!(told, seen.len(), "seed {seed}");
+        assert_eq!(drawn, !seen.is_empty(), "seed {seed}");
+        races += seen.len();
+    }
+    assert!(races > 0, "no regatta in six fine days");
+}
+
+#[test]
+fn no_regatta_in_winter() {
+    let mut t = Tuning::default();
+    t.day.start_hour = 200.0;
+    t.day.weather = "clear".into();
+    let mut w = World::new(2, t);
+    let mut events = Vec::new();
+    for _ in 0..house_boat::REGATTA_EVERY {
+        w.step(&Input::NONE, &mut events);
+        assert!(w.regatta().is_none());
     }
 }
