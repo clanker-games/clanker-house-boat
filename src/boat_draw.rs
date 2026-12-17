@@ -504,6 +504,49 @@ fn roof(d: &mut DrawList, b: &Boat, c: &BoatCell, r: Rect) {
             .tag("roof", c.floor as u32);
     }
 }
+/// Washing hung out to dry on a line across the odd deck cell, on fine days
+/// outside winter, flapping in the breeze.
+fn laundry(w: &World, d: &mut DrawList, r: Rect, c: &BoatCell) {
+    use crate::weather::{Season, Weather};
+    let h = crate::river::hash3(c.col as u32, c.row as u32, 0x1A0D + c.floor as u32);
+    let hour = w.clock().1;
+    if !h.is_multiple_of(17)
+        || w.season() == Season::Winter
+        || !matches!(w.weather(), Weather::Clear | Weather::Cloudy)
+        || !(9.0..16.0).contains(&hour)
+    {
+        return;
+    }
+    const CLOTH: [(u8, u8, u8); 5] = [
+        (236, 232, 220),
+        (200, 80, 70),
+        (80, 130, 200),
+        (230, 190, 80),
+        (120, 170, 110),
+    ];
+    let f = c.floor as u32;
+    let y = r.y + 3.0;
+    d.rect(Rect::new(r.x + 1.0, y - 1.0, 1.0, 3.0), WOOD0)
+        .tag("laundry", f);
+    d.rect(Rect::new(r.x + 14.0, y - 1.0, 1.0, 3.0), WOOD0)
+        .tag("laundry", f);
+    d.rect(
+        Rect::new(r.x + 1.0, y, 14.0, 1.0),
+        Color::rgb(220, 214, 196),
+    )
+    .tag("laundry", f);
+    for k in 0..3u32 {
+        let (cr, cg, cb) = CLOTH[(crate::river::hash(h, k) % 5) as usize];
+        let flap = (w.tick / 12 + u64::from(k) + u64::from(h % 5)).is_multiple_of(3);
+        let x = r.x + 2.5 + k as f32 * 4.0;
+        let (cw, ch) = if flap { (3.0, 3.0) } else { (3.0, 4.0) };
+        d.rect(
+            Rect::new(x.floor(), y + 1.0, cw, ch),
+            Color::rgb(cr, cg, cb),
+        )
+        .tag("laundry", f);
+    }
+}
 
 /// A room on its cell.
 pub fn room(w: &World, d: &mut DrawList, r: Rect, c: &BoatCell) {
@@ -511,7 +554,8 @@ pub fn room(w: &World, d: &mut DrawList, r: Rect, c: &BoatCell) {
     let f = c.floor as u32;
     let at = |x: f32, y: f32, w: f32, h: f32| Rect::new(r.x + x, r.y + y, w, h);
     match c.room {
-        Room::Deck | Room::Cabin => {}
+        Room::Deck => laundry(w, d, r, c),
+        Room::Cabin => {}
         Room::Crate => {
             // Two crates, one on the other's corner.
             d.rect(at(2.0, 4.0, 10.0, 10.0), WOOD1).tag("crate", f);
