@@ -806,3 +806,44 @@ fn stars_glint_on_the_water_on_clear_nights() {
     assert_eq!(star_glints_seen(12.0, "clear"), 0, "stars at noon");
     assert_eq!(star_glints_seen(23.0, "cloudy"), 0, "stars through cloud");
 }
+
+fn bonfires_seen(seed: u64, start_hour: f32, weather: &str) -> usize {
+    let mut t = Tuning {
+        start: "near2".into(),
+        ..Tuning::default()
+    };
+    t.day.start_hour = start_hour;
+    t.day.weather = weather.into();
+    let mut w = World::new(seed, t);
+    let mut events = Vec::new();
+    let mut seen = 0;
+    for i in 0..2000 {
+        w.step(&Input::NONE, &mut events);
+        if i % 50 == 0 {
+            let mut d = DrawList::default();
+            w.draw(&mut d);
+            seen += d.tagged("bonfire_flame").count();
+        }
+    }
+    seen
+}
+
+#[test]
+fn bonfires_burn_on_the_banks_on_autumn_evenings() {
+    let autumn_evening = 4.0 * 24.0 + 19.5;
+    assert!(
+        bonfires_seen(5, autumn_evening, "clear") > 0,
+        "no bonfire on an autumn evening"
+    );
+    assert_eq!(
+        bonfires_seen(5, autumn_evening, "rain"),
+        0,
+        "a bonfire in the rain"
+    );
+    assert_eq!(
+        bonfires_seen(5, 4.0 * 24.0 + 10.0, "clear"),
+        0,
+        "a bonfire in the morning"
+    );
+    assert_eq!(bonfires_seen(5, 19.5, "clear"), 0, "a bonfire in summer");
+}

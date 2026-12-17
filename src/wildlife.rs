@@ -53,6 +53,7 @@ pub fn low(w: &World, d: &mut DrawList) {
     folk(w, d);
     regatta(w, d);
     night_anglers(w, d);
+    bonfire_folk(w, d);
 }
 
 /// Stars caught on the water on clear nights: points of light fixed to the
@@ -622,7 +623,8 @@ fn bats(w: &World, d: &mut DrawList) {
 /// alike on clear days, a little faster than the river.
 fn cloud_shadows(w: &World, d: &mut DrawList) {
     use crate::weather::Weather;
-    if w.night() || w.weather() != Weather::Clear {
+    let hour = w.clock().1;
+    if !(8.0..18.0).contains(&hour) || w.weather() != Weather::Clear {
         return;
     }
     const GAP: f32 = 380.0;
@@ -1163,8 +1165,109 @@ fn night_anglers(w: &World, d: &mut DrawList) {
     }
 }
 
+/// Bonfires on the banks on autumn evenings, of leaves and old wood, with
+/// folk sat round them: where each fire is, and its id.
+fn bonfires(w: &World) -> Vec<(Vec2, u32)> {
+    use crate::weather::{Season, Weather};
+    let mut out = Vec::new();
+    let hour = w.clock().1;
+    if w.season() != Season::Autumn
+        || matches!(w.weather(), Weather::Rain | Weather::Storm)
+        || !(17.5..23.5).contains(&hour)
+    {
+        return out;
+    }
+    for (x, h) in stretches(w, 800.0, 0xB0F1) {
+        let region = w.river.region(x + 400.0);
+        if !matches!(region, Region::Farmland | Region::Pines) || unit(h) >= 0.45 {
+            continue;
+        }
+        let side = if hash(h, 1).is_multiple_of(2) {
+            1.0
+        } else {
+            -1.0
+        };
+        let px = x + 120.0 + unit(hash(h, 2)) * 560.0;
+        let bank = w.river.center(px) + side * w.river.half_width(px);
+        let p = fl(vec2(px, bank + side * 26.0));
+        if seen(w, p) {
+            out.push((p, h));
+        }
+    }
+    out
+}
+
+/// The fires' stones and wood, the folk round them, and their smoke.
+fn bonfire_folk(w: &World, d: &mut DrawList) {
+    let t = w.tick as f32;
+    for (p, h) in bonfires(w) {
+        for k in 0..6u32 {
+            let a = k as f32 * (core::f32::consts::TAU / 6.0);
+            let s = fl(p + vec2(trig::cos(a) * 5.0, trig::sin(a) * 3.5));
+            d.rect(Rect::new(s.x - 1.0, s.y - 1.0, 2.0, 2.0), STONE2)
+                .tag("bonfire", h);
+        }
+        d.rect(Rect::new(p.x - 3.0, p.y - 1.0, 6.0, 2.0), WOOD0)
+            .tag("bonfire", h);
+        // Two or three folk sat round, facing in.
+        let count = 2 + hash(h, 3) % 2;
+        for k in 0..count {
+            let a = 0.6 + k as f32 * 2.2;
+            let at = fl(p + vec2(trig::cos(a) * 13.0, trig::sin(a) * 8.0 - 2.0));
+            person(
+                d,
+                at,
+                hash(h, 10 + k),
+                None,
+                0.0,
+                "bonfire_folk",
+                hash(h, 10 + k),
+            );
+        }
+        // Smoke going up and drifting downstream.
+        for k in 0..4u32 {
+            let s = ((w.tick + u64::from(k) * 30) % 120) as f32 / 120.0;
+            let sp = p + vec2(
+                s * 16.0 + trig::sin(t * 0.03 + k as f32) * 2.0,
+                -4.0 - s * 22.0,
+            );
+            d.circle(
+                fl(sp),
+                1.5 + s * 3.0,
+                Color::rgba(170, 170, 176, (110.0 * (1.0 - s)) as u8),
+            )
+            .tag("bonfire_smoke", h * 4 + k);
+        }
+    }
+}
+
+/// The flames, bright over the dark.
+fn bonfire_flames(w: &World, d: &mut DrawList) {
+    for (p, h) in bonfires(w) {
+        for k in 0..4u32 {
+            let f = hash3(h, k, (w.tick / 5) as u32);
+            let x = p.x - 2.0 + (f % 4) as f32;
+            let tall = 2.0 + (hash(f, 1) % 4) as f32;
+            let c = if k % 2 == 0 {
+                Color::rgb(255, 170, 60)
+            } else {
+                Color::rgb(255, 230, 120)
+            };
+            d.rect(Rect::new(x, p.y - tall, 1.0, tall), c)
+                .blend(Blend::Add)
+                .tag("bonfire_flame", h * 4 + k);
+        }
+    }
+}
+
 /// The fireflies' light, inside the dark.
 pub fn lights(w: &World, d: &mut DrawList) {
+    for (p, id) in bonfires(w) {
+        d.light(p, 44.0, Color::rgb(255, 160, 80))
+            .bands(4)
+            .dither()
+            .tag("bonfire_light", id);
+    }
     for (p, _, id) in anglers(w) {
         d.light(p + vec2(-8.0, 0.0), 20.0, Color::rgb(255, 190, 100))
             .bands(3)
@@ -1183,6 +1286,7 @@ pub fn lights(w: &World, d: &mut DrawList) {
 /// on a clear night, which stays where the eye is as the boat moves.
 pub fn glow(w: &World, d: &mut DrawList) {
     star_glints(w, d);
+    bonfire_flames(w, d);
     for (p, _, id) in anglers(w) {
         d.rect(
             Rect::new(p.x - 9.0, p.y - 1.0, 2.0, 2.0),
