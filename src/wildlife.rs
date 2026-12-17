@@ -459,8 +459,56 @@ fn dragonflies(w: &World, d: &mut DrawList) {
 pub fn high(w: &World, d: &mut DrawList) {
     rainbow(w, d);
     kites(w, d);
+    bats(w, d);
     birds(w, d);
     balloon(w, d);
+}
+
+/// Bats at dusk on summer and autumn evenings, flitting over the water by the
+/// banks in quick, jinking loops.
+fn bats(w: &World, d: &mut DrawList) {
+    use crate::weather::{Season, Weather};
+    let hour = w.clock().1;
+    if !matches!(w.season(), Season::Summer | Season::Autumn)
+        || !matches!(w.weather(), Weather::Clear | Weather::Cloudy)
+        || !(19.5..22.0).contains(&hour)
+    {
+        return;
+    }
+    let t = w.tick as f32;
+    for (x, h) in stretches(w, 400.0, 0xBA75) {
+        if unit(h) >= 0.85 {
+            continue;
+        }
+        let count = 2 + hash(h, 1) % 3;
+        for k in 0..count {
+            let hk = hash(h, 10 + k);
+            let top = hash(hk, 1).is_multiple_of(2);
+            let ax = x + 40.0 + unit(hk) * 320.0;
+            let bank = if top {
+                w.river.top(ax)
+            } else {
+                w.river.bottom(ax)
+            };
+            let ph = unit(hash(hk, 2)) * 6.0;
+            let sx = trig::sin(t * 0.031 + ph) * 26.0 + trig::sin(t * 0.093 + ph * 2.0) * 9.0;
+            let sy = trig::cos(t * 0.047 + ph) * 9.0 + trig::sin(t * 0.13 + ph) * 4.0;
+            let out = 22.0 + unit(hash(hk, 3)) * 70.0 + sy;
+            let p = vec2(ax + sx, bank + if top { out } else { -out });
+            if !seen(w, p) {
+                continue;
+            }
+            let p = fl(p);
+            let ink = Color::rgb(34, 28, 40);
+            d.rect(Rect::new(p.x, p.y, 2.0, 2.0), ink).tag("bat", hk);
+            let up = (w.tick / 4 + u64::from(hk)).is_multiple_of(2);
+            let wy = if up { -1.0 } else { 1.0 };
+            d.rect(Rect::new(p.x - 3.0, p.y + wy, 3.0, 1.0), ink)
+                .tag("bat", hk);
+            d.rect(Rect::new(p.x + 2.0, p.y + wy, 3.0, 1.0), ink)
+                .tag("bat", hk);
+        }
+    }
 }
 
 /// A rainbow over the river on a fine morning after rain, centered below the
