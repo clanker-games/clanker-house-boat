@@ -95,3 +95,51 @@ fn hook_and_build_with_the_mouse() {
     click(&mut w, button, &mut events);
     assert!(!w.build.open, "the BUILD button did not close build mode");
 }
+
+#[test]
+fn a_crate_cleared_from_full_stores_tips_the_extra_overboard() {
+    let tuning = Tuning {
+        start: "homestead".into(),
+        ..Tuning::default()
+    };
+    let mut w = World::new(2, tuning);
+    let mut events = Vec::new();
+    w.step(&Input::default(), &mut events);
+    click(&mut w, build::button_rect().center(), &mut events);
+    assert!(w.build.open);
+    let caps = house_boat::stores::caps(&w.boat);
+    w.stores = caps;
+    let crate_at = w
+        .boat
+        .cells
+        .iter()
+        .find(|c| c.floor == 0 && c.room == Room::Crate)
+        .map(|c| (c.col, c.row))
+        .expect("no crate");
+    let p = house_boat::boat_draw::cell_center(&w.boat, 0, crate_at.0, crate_at.1) - w.camera;
+    let at = Some((p.x as i32, p.y as i32));
+    w.step(
+        &Input {
+            pointer: at,
+            ..Input::default()
+        },
+        &mut events,
+    );
+    w.step(
+        &Input {
+            pointer: at,
+            mouse_right: true,
+            ..Input::default()
+        },
+        &mut events,
+    );
+    assert_eq!(
+        w.boat.cell(0, crate_at.0, crate_at.1).map(|c| c.room),
+        Some(Room::Deck)
+    );
+    let after = house_boat::stores::caps(&w.boat);
+    for g in house_boat::stores::Good::ALL {
+        assert!(w.stores.get(g) <= after.get(g), "{} over its cap", g.name());
+    }
+    w.check_invariants().unwrap();
+}

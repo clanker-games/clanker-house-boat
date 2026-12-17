@@ -447,11 +447,22 @@ impl World {
                 col,
                 row,
             ) {
-                Ok(_) => events.push(Event::Cleared {
-                    floor: self.build.floor,
-                    col,
-                    row,
-                }),
+                Ok(_) => {
+                    events.push(Event::Cleared {
+                        floor: self.build.floor,
+                        col,
+                        row,
+                    });
+                    // A crate or barrel taken away holds less: the rest goes overboard.
+                    let lost = self.stores.trim(&stores::caps(&self.boat));
+                    if let Some(g) = Good::ALL.into_iter().find(|&g| lost.get(g) > 0) {
+                        self.say(format!(
+                            "No room left for {} {}: it goes over the side.",
+                            lost.get(g),
+                            g.name()
+                        ));
+                    }
+                }
                 Err(reason) => {
                     self.build.refused = Some((reason, 120));
                     events.push(Event::Refused { reason });

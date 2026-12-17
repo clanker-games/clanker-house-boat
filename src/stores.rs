@@ -96,6 +96,17 @@ impl Stores {
         }
     }
 
+    /// Cuts each good down to its cap and says what went over the side.
+    pub fn trim(&mut self, cap: &Stores) -> Stores {
+        let mut lost = Stores::default();
+        for g in Good::ALL {
+            let over = self.get(g).saturating_sub(cap.get(g));
+            *lost.get_mut(g) = over;
+            *self.get_mut(g) -= over;
+        }
+        lost
+    }
+
     /// Whether every good is at its cap.
     pub fn full(&self, cap: &Stores) -> bool {
         Good::ALL.iter().all(|&g| self.get(g) >= cap.get(g))

@@ -42,3 +42,5 @@ v0.3, dated today, and commits nothing. -->
 - The HUD's panels stay dark over fog and rain, and the stores row has room for three-digit numbers.
 
 ## Fixes
+
+- Taking a crate or barrel off a boat with full stores no longer leaves more aboard than the rest can hold: the extra goes over the side, and the log says so.
