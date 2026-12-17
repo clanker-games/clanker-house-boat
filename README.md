@@ -8,6 +8,8 @@ A casual survival game on Clanker Engine: a houseboat drifts down an endless riv
 cargo play
 ```
 
+`cargo play --resume` picks the voyage up where the window was closed.
+
 Numbers for the pace, the crew and the boat are in `tuning.toml`.
 
 ## Controls
