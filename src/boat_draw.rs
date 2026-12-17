@@ -399,20 +399,20 @@ pub fn cell_center(b: &Boat, floor: u8, col: i32, row: i32) -> Vec2 {
     b.cell_rect(col, row).center() - vec2(0.0, lift(floor)) + vec2(0.0, CELL * 0.0)
 }
 
-const SKIN: [Color; 4] = [
+pub const SKIN: [Color; 4] = [
     Color::hex(0xf1c7a0),
     Color::hex(0xd59a6a),
     Color::hex(0xa8683f),
     Color::hex(0x6e4128),
 ];
-const HAIR: [Color; 5] = [
+pub const HAIR: [Color; 5] = [
     Color::hex(0x2a1d16),
     Color::hex(0x5a3820),
     Color::hex(0xb07a3a),
     Color::hex(0xd8c070),
     Color::hex(0x8a8a8a),
 ];
-const SHIRT: [Color; 6] = [
+pub const SHIRT: [Color; 6] = [
     Color::hex(0x3a6ea5),
     Color::hex(0xb8453a),
     Color::hex(0x4f8a4a),

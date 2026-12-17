@@ -40,6 +40,7 @@ pub fn low(w: &World, d: &mut DrawList) {
     jumping_fish(w, d);
     deer(w, d);
     sheep(w, d);
+    folk(w, d);
 }
 
 /// What flies, over everything.
@@ -399,5 +400,145 @@ pub fn glow(w: &World, d: &mut DrawList) {
         )
         .blend(Blend::Add)
         .tag("moon_glint", k);
+    }
+}
+
+/// One person on the bank, seen from above like the crew: `wave` raises an arm,
+/// `rod` holds a line out over the water toward `water` (1 below, -1 above).
+fn person(
+    d: &mut DrawList,
+    p: Vec2,
+    look: u32,
+    wave: Option<bool>,
+    water: f32,
+    tag: &'static str,
+    id: u32,
+) {
+    let skin = crate::boat_draw::SKIN[(look % 4) as usize];
+    let hair = crate::boat_draw::HAIR[((look / 4) % 5) as usize];
+    let shirt = crate::boat_draw::SHIRT[((look / 20) % 6) as usize];
+    d.circle(p + vec2(1.0, 2.0), 4.0, INK)
+        .blend(Blend::Darker)
+        .tag(tag, id);
+    d.rect(Rect::new(p.x - 5.0, p.y - 1.0, 2.0, 3.0), skin)
+        .tag(tag, id);
+    match wave {
+        Some(up) => {
+            let tip = if up { vec2(7.0, -7.0) } else { vec2(8.0, -4.0) };
+            d.line(
+                p + vec2(4.0, -1.0),
+                p + vec2(tip.x, tip.y * -water.signum()),
+                skin,
+            )
+            .tag(tag, id);
+        }
+        None => {
+            d.rect(Rect::new(p.x + 3.0, p.y - 1.0, 2.0, 3.0), skin)
+                .tag(tag, id);
+        }
+    }
+    d.rect(Rect::new(p.x - 4.0, p.y - 2.0, 8.0, 5.0), shirt)
+        .tag(tag, id);
+    d.circle(p + vec2(0.0, -1.0), 2.5, skin).tag(tag, id);
+    d.rect(Rect::new(p.x - 2.0, p.y - 4.0, 5.0, 2.0), hair)
+        .tag(tag, id);
+}
+
+/// Folk on the banks by day: anglers sitting with a line in the water, people
+/// by the farms and the town who wave as the boat goes by, and in the town
+/// children who run along the bank beside it for a while.
+fn folk(w: &World, d: &mut DrawList) {
+    let hour = w.clock().1;
+    if !(7.0..19.5).contains(&hour)
+        || matches!(
+            w.weather(),
+            crate::weather::Weather::Rain | crate::weather::Weather::Storm
+        )
+    {
+        return;
+    }
+    let boat_x = w.boat.center().x;
+    let winter = w.season() == crate::weather::Season::Winter;
+    for (x, h) in stretches(w, 420.0, 0xF01C) {
+        let region = w.river.region(x + 210.0);
+        let chance = match region {
+            Region::Town => 0.7,
+            Region::Farmland => 0.5,
+            Region::Pines | Region::Marsh => 0.3,
+            _ => 0.15,
+        } * if winter { 0.5 } else { 1.0 };
+        if unit(h) >= chance {
+            continue;
+        }
+        let side = if hash(h, 1).is_multiple_of(2) {
+            1.0
+        } else {
+            -1.0
+        };
+        let gx = x + 60.0 + unit(hash(h, 2)) * 300.0;
+        let bank = |px: f32| w.river.center(px) + side * (w.river.half_width(px) + 9.0);
+        let near = (boat_x - gx).abs() < 140.0;
+        let kind = match region {
+            Region::Town => hash(h, 3) % 3,
+            Region::Farmland => hash(h, 3) % 2,
+            _ => 0,
+        };
+        match kind {
+            // An angler, sitting still with a line out.
+            0 => {
+                let p = fl(vec2(gx, bank(gx)));
+                if !seen(w, p) {
+                    continue;
+                }
+                let id = hash(h, 4);
+                person(d, p, hash(h, 5), None, -side, "angler", id);
+                let tip = p + vec2(6.0, -side * 14.0);
+                d.line(p + vec2(3.0, -side * 1.0), tip, WOOD4)
+                    .tag("angler", id);
+                let bob = trig::sin(w.tick as f32 * 0.05 + unit(id) * 6.0);
+                d.rect(
+                    Rect::new(tip.x, tip.y - side * (4.0 + bob), 1.0, 1.0),
+                    ROOF3,
+                )
+                .tag("angler", id);
+            }
+            // One or two who wave as the boat comes by.
+            1 => {
+                let n = 1 + hash(h, 6) % 2;
+                for k in 0..n {
+                    let px = gx + k as f32 * 10.0;
+                    let p = fl(vec2(px, bank(px) + side * k as f32 * 2.0));
+                    if !seen(w, p) {
+                        continue;
+                    }
+                    let id = hash(h, 10 + k);
+                    let wave = near.then_some((w.tick / 12 + u64::from(k)).is_multiple_of(2));
+                    person(d, p, hash(h, 20 + k), wave, -side, "waver", id);
+                }
+            }
+            // Children: they run beside the boat along a stretch of bank, then
+            // stop at its end and wave.
+            _ => {
+                let n = 2 + hash(h, 6) % 2;
+                let run = 160.0;
+                let lead = (boat_x + 20.0).clamp(gx, gx + run);
+                for k in 0..n {
+                    let px = lead - k as f32 * 11.0;
+                    let running = boat_x + 20.0 > gx && boat_x + 20.0 < gx + run;
+                    let hop = if running && (w.tick / 6 + u64::from(k)).is_multiple_of(2) {
+                        1.0
+                    } else {
+                        0.0
+                    };
+                    let p = fl(vec2(px, bank(px) + side * (k % 2) as f32 * 4.0 - hop));
+                    if !seen(w, p) {
+                        continue;
+                    }
+                    let id = hash(h, 30 + k);
+                    let wave = near.then_some((w.tick / 10 + u64::from(k)).is_multiple_of(2));
+                    person(d, p, hash(h, 40 + k), wave, -side, "child", id);
+                }
+            }
+        }
     }
 }
