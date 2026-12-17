@@ -101,6 +101,10 @@ pub enum Refusal {
     NotDeck,
     WrongFloor,
     Short,
+    Holds,
+    Splits,
+    KeepHull,
+    OnlyStairs,
 }
 
 impl Refusal {
@@ -116,6 +120,10 @@ impl Refusal {
             Refusal::NotDeck => "clear this cell first (right click)",
             Refusal::WrongFloor => "not on this floor",
             Refusal::Short => "not enough in the stores",
+            Refusal::Holds => "it holds up the floor above",
+            Refusal::Splits => "that would split the boat",
+            Refusal::KeepHull => "the boat needs at least 4 cells",
+            Refusal::OnlyStairs => "the only way up to the floor above",
         }
     }
 }
@@ -198,25 +206,67 @@ pub fn build(boat: &mut Boat, stores: &mut Stores, tool: Tool, floor: u8, col: i
 }
 
 /// Clears a room back to deck, giving back half its cost. Returns what came back.
-pub fn clear(boat: &mut Boat, stores: &mut Stores, caps: &Stores, floor: u8, col: i32, row: i32) -> Option<Stores> {
-    let room = boat.cell(floor, col, row)?.room;
+pub fn clear(boat: &mut Boat, stores: &mut Stores, caps: &Stores, floor: u8, col: i32, row: i32) -> Result<Stores, Refusal> {
+    let room = boat.cell(floor, col, row).ok_or(Refusal::NoCell)?.room;
     if room == Room::Deck {
-        return None;
+        return remove_cell(boat, stores, caps, floor, col, row);
     }
     // Stairs with a floor above them stay: the floor would lose its way up.
     if room == Room::Stairs && boat.has(floor + 1, col, row) {
         let others = boat.cells.iter().filter(|c| c.floor == floor && c.room == Room::Stairs).count();
         if others <= 1 {
-            return None;
+            return Err(Refusal::OnlyStairs);
         }
     }
     boat.set_room(floor, col, row, Room::Deck);
-    let cost = Tool::Room(room).cost();
+    Ok(refund(stores, caps, &Tool::Room(room).cost()))
+}
+
+/// Gives back half of `cost`, within the caps.
+fn refund(stores: &mut Stores, caps: &Stores, cost: &Stores) -> Stores {
     let mut back = Stores::default();
     for g in crate::stores::Good::ALL {
         *back.get_mut(g) = stores.add(g, cost.get(g) / 2, caps);
     }
-    Some(back)
+    back
+}
+
+/// Takes away a bare cell: never one that holds up a floor, splits its floor in
+/// two, or leaves the hull under 4 cells.
+fn remove_cell(boat: &mut Boat, stores: &mut Stores, caps: &Stores, floor: u8, col: i32, row: i32) -> Result<Stores, Refusal> {
+    if boat.has(floor + 1, col, row) {
+        return Err(Refusal::Holds);
+    }
+    let left: Vec<(i32, i32)> = boat
+        .cells
+        .iter()
+        .filter(|c| c.floor == floor && (c.col, c.row) != (col, row))
+        .map(|c| (c.col, c.row))
+        .collect();
+    if floor == 0 && left.len() < 4 {
+        return Err(Refusal::KeepHull);
+    }
+    if !connected(&left) {
+        return Err(Refusal::Splits);
+    }
+    boat.cells.retain(|c| !(c.floor == floor && c.col == col && c.row == row));
+    Ok(refund(stores, caps, &Tool::Hull.cost()))
+}
+
+/// Whether the cells are one piece, side to side.
+fn connected(cells: &[(i32, i32)]) -> bool {
+    let Some(&first) = cells.first() else { return true };
+    let mut seen = vec![first];
+    let mut todo = vec![first];
+    while let Some((c, r)) = todo.pop() {
+        for n in [(c + 1, r), (c - 1, r), (c, r + 1), (c, r - 1)] {
+            if cells.contains(&n) && !seen.contains(&n) {
+                seen.push(n);
+                todo.push(n);
+            }
+        }
+    }
+    seen.len() == cells.len()
 }
 
 /// The build mode's state.

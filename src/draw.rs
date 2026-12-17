@@ -512,7 +512,7 @@ fn flotsam(w: &World, d: &mut DrawList) {
         let from = w.boat.center();
         for i in &seen {
             let near = (i.pos - at).length() <= i.kind.radius() + 8.0;
-            if near && !i.hooked && (i.pos - from).length() <= w.tuning.flotsam.reach {
+            if near && !i.hooked && (i.pos - from).length() <= w.reach() {
                 let r = i.kind.radius() + 4.0;
                 d.rect_outline(Rect::new(i.pos.x.floor() - r, i.pos.y.floor() - r, r * 2.0 + 1.0, r * 2.0 + 1.0), WHITE)
                     .tag("hover", i.id);

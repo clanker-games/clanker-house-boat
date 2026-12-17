@@ -16,6 +16,8 @@ v0.3, dated today, and commits nothing. -->
 - Build mode ({start} or the BUILD button): add hull, rooms, stairs and floors above from the bar at the bottom. Left alone, the crew build by their own plan.
 - The crew live aboard: they drink from barrels, eat (better with a stove), fish, fix leaks with wood, pick planters and sleep in beds at night. Days have weather: rain fills barrels, storms spring leaks, fog and cloud dim the light, and lanterns, stoves and cabins glow after dark.
 - A short log of what just happened shows at the bottom left.
+- In build mode, right click takes a room off a cell, and a bare cell off the boat, unless it holds up a floor or would split the boat. Building on a floor above shades the floors under it.
+- A lookout up top lets hooks reach further. The boat is drawn bigger, with new art for every room and the crew.
 
 ## Interface
 

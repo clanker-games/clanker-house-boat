@@ -11,14 +11,14 @@ use serde::{Deserialize, Serialize};
 use crate::river::River;
 
 /// A cell's side, in pixels.
-pub const CELL: f32 = 12.0;
+pub const CELL: f32 = 16.0;
 /// The grid's width and height, in cells.
 pub const GRID_W: i32 = 18;
 pub const GRID_H: i32 = 9;
 /// Floors: the deck and two above it.
 pub const FLOORS: u8 = 3;
 /// How far up each floor above the deck is drawn, in pixels.
-pub const FLOOR_LIFT: f32 = 6.0;
+pub const FLOOR_LIFT: f32 = 8.0;
 
 /// What stands on a cell.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]

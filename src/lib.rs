@@ -289,8 +289,12 @@ impl World {
         }
         if pressed.mouse_right {
             let caps = stores::caps(&self.boat);
-            if build::clear(&mut self.boat, &mut self.stores, &caps, self.build.floor, col, row).is_some() {
-                events.push(Event::Cleared { floor: self.build.floor, col, row });
+            match build::clear(&mut self.boat, &mut self.stores, &caps, self.build.floor, col, row) {
+                Ok(_) => events.push(Event::Cleared { floor: self.build.floor, col, row }),
+                Err(reason) => {
+                    self.build.refused = Some((reason, 120));
+                    events.push(Event::Refused { reason });
+                }
             }
         }
     }
@@ -313,8 +317,16 @@ impl World {
         input.pointer.map(|(x, y)| vec2(x as f32, y as f32) + camera)
     }
 
+    /// How far a hook reaches: further with a lookout to spot from.
+    pub fn reach(&self) -> f32 {
+        let lookouts = self.boat.count(Room::Lookout).min(2) as f32;
+        self.tuning.flotsam.reach * (1.0 + 0.4 * lookouts)
+    }
+
     fn step_flotsam(&mut self, input: &Input, pressed: &Input, events: &mut Vec<Event>) {
-        let t = &self.tuning.flotsam;
+        let mut t = self.tuning.flotsam.clone();
+        t.reach = self.reach();
+        let t = &t;
         self.flotsam.spawn(&mut self.rng, &self.river, self.camera.x, VIEW_W, t);
         self.flotsam.drift(&self.river, self.tuning.river.current, t);
         let caps = stores::caps(&self.boat);
