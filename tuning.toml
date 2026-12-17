@@ -33,8 +33,20 @@ auto_every = 60
 [day]
 length = 14400
 start_hour = 7.0
-fish_every = 900
+grow_steps = 7200         # a planter on the deck grows in half a day
+rain_every = 300          # steps between each barrel's catch of rain
+storm_every = 1500        # steps between storm waves that can spring a leak
+weather = ""              # hold one weather all day (clear, cloudy, rain, storm, fog); "" = by day
 
 [build]
 auto = true               # the crew build by their own plan while the boat is left alone
 auto_every = 600          # steps between their builds
+
+[crew]
+food_days = 0.45          # days a full stomach lasts
+water_days = 0.35         # days a full drink lasts
+awake_days = 0.75         # days awake before rest runs out
+sleep_days = 0.25         # days in a bed to rest fully
+walk = 1.6                # cells a second
+repair_steps = 240        # steps to fix one point of leak; half with a workbench
+fish_every = 600          # steps between fish while someone fishes

@@ -4,8 +4,8 @@
 
 Read this first. Update it and commit before a session ends.
 
-- In hand: M4.
-- Done: M1 (river, drift, autopilot, drawing), M2 (flotsam, hooks, stores, fishing, clock), M3 (build mode, costs, floors over stairs, the crew's own building plan while watched).
+- In hand: M5.
+- Done: M1 (river, drift, autopilot, drawing), M2 (flotsam, hooks, stores, fishing, clock), M3 (build mode, costs, floors over stairs, the crew's own building plan while watched), M4 (crew needs, jobs, walking with stairs, sleep, leaks and repairs, planters, rain into barrels, weather, night lights, the log).
 - Next: M4, crew and living.
 - Known wrong: nothing yet. Nothing has been played in a window; the cloud machine has no display or sound device.
 

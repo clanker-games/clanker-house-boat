@@ -7,18 +7,22 @@ pub mod boat;
 pub mod boat_draw;
 pub mod build;
 pub mod colors;
+pub mod crew;
 pub mod draw;
 pub mod flotsam;
 pub mod river;
 pub mod scenarios;
 pub mod stores;
+pub mod weather;
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use boat::{Boat, BoatTuning, Knock, Room};
 use build::{BuildMode, BuildTuning, Refusal, Tool};
+use crew::{CrewTuning, Deed, Member};
 use flotsam::{Flotsam, FlotsamTuning, Kind};
+use weather::Weather;
 use stores::{Good, Stores};
 use river::River;
 
@@ -38,6 +42,7 @@ pub struct Tuning {
     pub flotsam: FlotsamTuning,
     pub day: DayTuning,
     pub build: BuildTuning,
+    pub crew: CrewTuning,
 }
 
 /// The clock and the fishing.
@@ -48,8 +53,16 @@ pub struct DayTuning {
     pub length: u32,
     /// The hour a new game starts at.
     pub start_hour: f32,
-    /// Steps between fish on each fishing spot.
-    pub fish_every: u32,
+    /// Steps a planter takes to grow, on the deck; half on a floor above.
+    pub grow_steps: u32,
+    /// Steps between a barrel's catches of rain.
+    pub rain_every: u32,
+    /// Steps between a storm's knocks that can spring a leak.
+    pub storm_every: u32,
+    /// Weather to hold all day, for testing and screenshots: clear, cloudy, rain,
+    /// storm or fog. Empty lets each day pick its own.
+    #[serde(default)]
+    pub weather: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -83,6 +96,13 @@ impl Default for Tuning {
     }
 }
 
+/// One line of the log.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LogLine {
+    pub tick: u64,
+    pub text: String,
+}
+
 /// A fact the game emits during a step.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -95,8 +115,16 @@ pub enum Event {
     Hooked { item: u32 },
     /// A floating thing came aboard.
     Landed { kind: Kind, wood: u32, scrap: u32, cloth: u32, food: u32, water: u32, x: f32, y: f32 },
-    /// A fishing spot caught a fish.
-    Fish { col: i32, row: i32 },
+    /// A crew member caught a fish.
+    Fish { who: u32 },
+    /// A crew member fixed a point of leak.
+    Repaired { who: u32 },
+    /// A crew member picked a planter.
+    Harvested { who: u32 },
+    /// A new crew member came aboard.
+    Joined { who: u32 },
+    /// A new day began, with its weather.
+    Dawn { day: u32, weather: Weather },
     /// A piece was built, by the player or by the crew's own plan.
     Built { tool: Tool, floor: u8, col: i32, row: i32, by_crew: bool },
     /// A build was refused.
@@ -127,7 +155,11 @@ pub struct World {
     pub flotsam: Flotsam,
     pub stores: Stores,
     /// Steps until the next fish, per fishing spot, in the order of the boat's cells.
-    pub fish_wait: u32,
+    pub crew: Vec<Member>,
+    pub next_crew: u32,
+    /// The last few happenings, newest last, for the log along the bottom.
+    pub log: Vec<LogLine>,
+    pub day: u32,
     pub build: BuildMode,
     /// Steps until the crew's next build of their own.
     pub plan_wait: u32,
@@ -312,22 +344,125 @@ impl World {
         }
     }
 
-    fn step_fishing(&mut self, events: &mut Vec<Event>) {
-        self.fish_wait = self.fish_wait.saturating_sub(1);
-        if self.fish_wait > 0 {
-            return;
+    /// A new member, named in turn from the seed.
+    pub fn add_crew(&mut self) -> u32 {
+        let id = self.next_crew;
+        self.next_crew += 1;
+        let name = ((self.river.seed as usize + id as usize * 7) % crew::NAMES.len()) as u8;
+        let look = self.rng.u32();
+        self.crew.push(crew::new_member(id, name, look, &self.boat));
+        id
+    }
+
+    /// How many crew the boat has room for: one more than its beds.
+    pub fn crew_room(&self) -> usize {
+        self.boat.count(Room::Bed) + 1
+    }
+
+    pub fn say(&mut self, text: impl Into<String>) {
+        self.log.push(LogLine { tick: self.tick, text: text.into() });
+        if self.log.len() > 6 {
+            self.log.remove(0);
         }
-        self.fish_wait = self.tuning.day.fish_every;
-        let caps = stores::caps(&self.boat);
-        let spots: Vec<(i32, i32)> =
-            self.boat.cells.iter().filter(|c| c.room == Room::Fishing).map(|c| (c.col, c.row)).collect();
-        for (col, row) in spots {
-            let n = self.stores.add(Good::Food, 1, &caps);
-            if n > 0 {
-                let at = self.boat.cell_rect(col, row).center() + vec2(10.0, 8.0);
-                self.flotsam.popups.push(flotsam::Popup { pos: at, good: Good::Food, amount: n, age: 0 });
-                events.push(Event::Fish { col, row });
+    }
+
+    pub fn member(&self, id: u32) -> Option<&Member> {
+        self.crew.iter().find(|m| m.id == id)
+    }
+
+    pub fn weather(&self) -> Weather {
+        Weather::ALL
+            .into_iter()
+            .find(|k| k.name() == self.tuning.day.weather)
+            .unwrap_or_else(|| weather::of_day(self.river.seed, self.clock().0))
+    }
+
+    pub fn night(&self) -> bool {
+        weather::is_night(self.clock().1)
+    }
+
+    fn step_living(&mut self, events: &mut Vec<Event>) {
+        let (day, _) = self.clock();
+        if day != self.day {
+            self.day = day;
+            let w = self.weather();
+            events.push(Event::Dawn { day, weather: w });
+            let line = match w {
+                Weather::Clear => format!("Day {day}: a clear morning."),
+                Weather::Cloudy => format!("Day {day}: grey skies."),
+                Weather::Rain => format!("Day {day}: rain. The barrels will fill."),
+                Weather::Storm => format!("Day {day}: a storm is coming in."),
+                Weather::Fog => format!("Day {day}: thick fog on the water."),
+            };
+            self.say(line);
+        }
+        let weather = self.weather();
+        let t = &self.tuning.day;
+        // Planters grow, faster up in the sun.
+        for c in &mut self.boat.cells {
+            if c.room == Room::Planter && c.fill < crew::GROWN {
+                let sun = if c.floor > 0 { 2 } else { 1 };
+                let rain = if weather.wet() { 1 } else { 0 };
+                let per = crew::GROWN as f32 / t.grow_steps.max(1) as f32;
+                c.fill = (c.fill + ((sun + rain) as f32 * per).ceil() as u32).min(crew::GROWN);
             }
+        }
+        // Rain fills the barrels.
+        if weather.wet() && self.tick.is_multiple_of(u64::from(t.rain_every.max(1))) {
+            let caps = stores::caps(&self.boat);
+            let barrels = self.boat.count(Room::Barrel) as u32;
+            self.stores.add(Good::Water, barrels, &caps);
+        }
+        // A storm knocks the hull now and then.
+        if weather == Weather::Storm && self.tick.is_multiple_of(u64::from(t.storm_every.max(1))) {
+            let hull: Vec<(i32, i32)> = self.boat.hull().map(|c| (c.col, c.row)).collect();
+            if !hull.is_empty() {
+                let (c, r) = hull[self.rng.index(hull.len())];
+                if let Some(cell) = self.boat.cell_mut(0, c, r) {
+                    cell.leak = (cell.leak + 1).min(3);
+                }
+                self.say("A wave slaps the hull. A leak!");
+            }
+        }
+        // The crew.
+        let caps = stores::caps(&self.boat);
+        let night = self.night();
+        let mut said: Vec<String> = Vec::new();
+        for i in 0..self.crew.len() {
+            let others: Vec<Member> = self.crew.iter().filter(|o| o.id != self.crew[i].id).cloned().collect();
+            let mut ship = crew::Ship {
+                boat: &mut self.boat,
+                stores: &mut self.stores,
+                caps,
+                night,
+                rng: &mut self.rng,
+                day_len: self.tuning.day.length,
+                tick: self.tick,
+            };
+            let m = &mut self.crew[i];
+            let who = m.id;
+            let name = m.name();
+            match crew::step(m, &others, &mut ship, &self.tuning.crew) {
+                Some(Deed::Fished) => {
+                    events.push(Event::Fish { who });
+                    let at = m.world(&self.boat) + vec2(10.0, 6.0);
+                    self.flotsam.popups.push(flotsam::Popup { pos: at, good: Good::Food, amount: 1, age: 0 });
+                }
+                Some(Deed::Repaired) => {
+                    events.push(Event::Repaired { who });
+                    said.push(format!("{name} patched a leak."));
+                }
+                Some(Deed::Harvested) => {
+                    events.push(Event::Harvested { who });
+                    said.push(format!("{name} picked the planter."));
+                }
+                Some(Deed::WentToBed) if night => said.push(format!("{name} turned in for the night.")),
+                Some(Deed::Hungry) => said.push(format!("{name} is hungry and thirsty.")),
+                _ => {}
+            }
+        }
+        for line in said {
+            self.say(line);
         }
     }
 
@@ -345,7 +480,9 @@ impl World {
 
     /// Whether the stove has a fire in it.
     pub fn stove_lit(&self) -> bool {
-        false
+        let (_, hour) = self.clock();
+        let mealtime = (6.5..8.5).contains(&hour) || (17.5..20.5).contains(&hour);
+        mealtime || self.night() || self.crew.iter().any(|m| m.job == crew::Job::Eat)
     }
 
     /// The mile the boat is at, with its fraction.
@@ -386,11 +523,14 @@ impl Game for World {
             prev_input: Input::NONE,
             flotsam: Flotsam::new(0.0),
             stores: stores::START,
-            fish_wait: 0,
+            crew: Vec::new(),
+            next_crew: 0,
+            log: Vec::new(),
+            day: 1,
             build: BuildMode::new(),
             plan_wait: 0,
         };
-        world.fish_wait = world.tuning.day.fish_every;
+        world.add_crew();
         world.camera_y = world.boat.center().y - VIEW_H * 0.5;
         world.step_camera();
         let start = world.tuning.start.clone();
@@ -425,7 +565,10 @@ impl Game for World {
         }
         self.step_build(input, &pressed, events);
         self.step_flotsam(input, &pressed, events);
-        self.step_fishing(events);
+        self.step_living(events);
+        for m in &mut self.crew {
+            crew::settle(m, &self.boat);
+        }
         let mile = self.mile().floor() as u32;
         if mile > self.miles {
             self.miles = mile;

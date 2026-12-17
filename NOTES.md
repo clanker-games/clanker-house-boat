@@ -14,6 +14,8 @@ v0.3, dated today, and commits nothing. -->
 - A houseboat drifts down an endless river through six regions; steer with up and down, or leave it and it steers itself.
 - Driftwood, crates, barrels, bundles and baskets float down with you: click one to throw a hook, or run the hull into it. The fishing rod brings in food on its own.
 - Build mode ({start} or the BUILD button): add hull, rooms, stairs and floors above from the bar at the bottom. Left alone, the crew build by their own plan.
+- The crew live aboard: they drink from barrels, eat (better with a stove), fish, fix leaks with wood, pick planters and sleep in beds at night. Days have weather: rain fills barrels, storms spring leaks, fog and cloud dim the light, and lanterns, stoves and cabins glow after dark.
+- A short log of what just happened shows at the bottom left.
 
 ## Interface
 

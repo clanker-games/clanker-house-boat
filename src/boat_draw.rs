@@ -30,6 +30,7 @@ pub fn boat(w: &World, d: &mut DrawList) {
             break;
         }
         floor(w, d, f, off);
+        crew_on_floor(w, d, f, off);
     }
     // Floors above the one shown: only their outline, so the boat's size still reads.
     for c in b.cells.iter().filter(|c| c.floor > top) {
@@ -251,4 +252,59 @@ fn leak(w: &World, d: &mut DrawList, r: Rect, c: &BoatCell) {
 /// The world point of a cell's middle on its floor, as drawn.
 pub fn cell_center(b: &Boat, floor: u8, col: i32, row: i32) -> Vec2 {
     b.cell_rect(col, row).center() - vec2(0.0, lift(floor)) + vec2(0.0, CELL * 0.0)
+}
+
+const SKIN: [Color; 4] = [Color::hex(0xf1c7a0), Color::hex(0xd59a6a), Color::hex(0xa8683f), Color::hex(0x6e4128)];
+const HAIR: [Color; 5] =
+    [Color::hex(0x2a1d16), Color::hex(0x5a3820), Color::hex(0xb07a3a), Color::hex(0xd8c070), Color::hex(0x8a8a8a)];
+const SHIRT: [Color; 6] = [
+    Color::hex(0x3a6ea5),
+    Color::hex(0xb8453a),
+    Color::hex(0x4f8a4a),
+    Color::hex(0xd8a640),
+    Color::hex(0x7a4f9a),
+    Color::hex(0xe0ddd0),
+];
+
+/// The crew standing, walking, working or asleep on floor `f`, seen from above.
+fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
+    for m in w.crew.iter().filter(|m| m.floor == f) {
+        let p = crate::draw::fl(m.world(&w.boat) + off);
+        let skin = SKIN[(m.look % 4) as usize];
+        let hair = HAIR[((m.look / 4) % 5) as usize];
+        let shirt = SHIRT[((m.look / 20) % 6) as usize];
+        let id = m.id;
+        let asleep = m.job == crate::crew::Job::Sleep && m.path.is_empty();
+        if asleep {
+            // Lying down, head toward the pillow end, a blanket over them.
+            d.rect(Rect::new(p.x - 4.0, p.y - 2.0, 8.0, 4.0), shirt).tag("crew", id);
+            d.rect(Rect::new(p.x - 1.0, p.y - 2.0, 5.0, 4.0), CLOTH1).tag("crew", id);
+            d.circle(p + vec2(-4.0, 0.0), 2.0, skin).tag("crew", id);
+            d.rect(Rect::new(p.x - 6.0, p.y - 2.0, 2.0, 4.0), hair).tag("crew", id);
+            if (w.tick / 40).is_multiple_of(3) {
+                d.text(p + vec2(2.0, -12.0), "z", WHITE).tag("zzz", id);
+            }
+            continue;
+        }
+        let walking = !m.path.is_empty();
+        let step = if walking && (w.tick / 8 + u64::from(id)).is_multiple_of(2) { 1.0 } else { 0.0 };
+        d.circle(p + vec2(1.0, 2.0), 3.0, INK).blend(Blend::Darker).tag("crew_shadow", id);
+        // Shoulders, then the head with its hair, seen from above.
+        d.rect(Rect::new(p.x - 3.0, p.y - 2.0 + step, 6.0, 4.0), shirt).tag("crew", id);
+        d.rect(Rect::new(p.x - 3.0, p.y + 1.0 + step, 6.0, 1.0), INK).blend(Blend::Darker).tag("crew", id);
+        d.circle(p + vec2(0.0, -1.0), 2.0, skin).tag("crew", id);
+        d.rect(Rect::new(p.x - 2.0, p.y - 3.0, 4.0, 2.0), hair).tag("crew", id);
+        if m.job == crate::crew::Job::Fish && m.path.is_empty() {
+            let t = w.tick as f32 / 60.0 + id as f32;
+            let tip = p + vec2(9.0, 9.0 + trig::sin(t * 1.7));
+            d.line(p + vec2(2.0, 1.0), tip, WOOD4).tag("rod", id);
+            d.rect(Rect::new(tip.x + 1.0, tip.y + 4.0, 1.0, 1.0), ROOF3).tag("bobber", id);
+        }
+        if m.job == crate::crew::Job::Repair && m.path.is_empty() && (w.tick / 10).is_multiple_of(2) {
+            d.rect(Rect::new(p.x + 3.0, p.y - 3.0, 2.0, 2.0), STONE3).tag("hammer", id);
+        }
+        if m.food.min(m.water) < 0.12 {
+            d.text(p + vec2(-3.0, -14.0), "!", FIRE2).tag("need", id);
+        }
+    }
 }

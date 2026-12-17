@@ -286,7 +286,7 @@ pub fn next_by_plan(boat: &Boat, river: &River, stores: &Stores) -> Option<(Tool
         }
         let tool = Tool::Room(room);
         if !stores.has(&tool.cost()) {
-            return None;
+            continue;
         }
         // Fishing spots go on the edge; the rest anywhere on open deck, the
         // middle first so the edges stay walkable.

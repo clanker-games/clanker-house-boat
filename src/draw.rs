@@ -5,6 +5,7 @@ use engine::prelude::*;
 
 use crate::colors::*;
 use crate::river::{REACH, River, Region, hash, hash3, index_of, unit};
+use crate::boat::Room;
 use crate::build::{self, Tool};
 use crate::flotsam::{Item, Kind};
 use crate::stores::Good;
@@ -54,11 +55,87 @@ pub fn world(w: &World, d: &mut DrawList) {
     rocks(w, d);
     flotsam(w, d);
     crate::boat_draw::boat(w, d);
+    trees(w, d);
+    lights(w, d);
+    weather(w, d);
+    d.camera(cam);
     hooks(w, d);
     if w.build.open {
         build_overlay(w, d);
     }
-    trees(w, d);
+}
+
+/// Rain, storm and fog over the whole view, in screen space.
+fn weather(w: &World, d: &mut DrawList) {
+    use crate::weather::Weather;
+    let kind = w.weather();
+    d.camera(Vec2::ZERO);
+    let (vw, vh) = (crate::VIEW_W, crate::VIEW_H);
+    match kind {
+        Weather::Clear => {}
+        Weather::Cloudy => {
+            d.rect(Rect::new(0.0, 0.0, vw, vh), Color::rgba(200, 204, 214, 70)).blend(Blend::Multiply).tag("sky", 0);
+        }
+        Weather::Rain | Weather::Storm => {
+            let storm = kind == Weather::Storm;
+            let shade = if storm { Color::rgba(150, 156, 176, 130) } else { Color::rgba(190, 196, 210, 90) };
+            d.rect(Rect::new(0.0, 0.0, vw, vh), shade).blend(Blend::Multiply).tag("sky", 0);
+            let n = if storm { 140 } else { 70 };
+            let fall = if storm { 9.0 } else { 6.0 };
+            let lean = if storm { -4.0 } else { -1.5 };
+            let t = w.tick as f32;
+            for i in 0..n {
+                let h = crate::river::hash(i, 77);
+                let x0 = crate::river::unit(h) * (vw + 40.0);
+                let y0 = crate::river::unit(crate::river::hash(h, 3)) * vh;
+                let speed = fall * (0.8 + 0.4 * crate::river::unit(crate::river::hash(h, 5)));
+                let y = (y0 + t * speed) % (vh + 20.0) - 10.0;
+                let x = (x0 + t * speed * lean / fall).rem_euclid(vw + 40.0) - 20.0;
+                let a = fl(vec2(x, y));
+                d.line(a, a + vec2(lean * 0.6, 5.0), Color::rgba(200, 214, 236, 150)).tag("rain", i);
+            }
+            // Now and then a flash in a storm.
+            if storm && crate::river::hash((w.tick / 6) as u32, 991).is_multiple_of(900) {
+                d.rect(Rect::new(0.0, 0.0, vw, vh), Color::rgba(255, 255, 255, 120)).blend(Blend::Add).tag("flash", 0);
+            }
+        }
+        Weather::Fog => {
+            d.rect(Rect::new(0.0, 0.0, vw, vh), Color::rgba(214, 220, 224, 100)).tag("fog", 0);
+            let t = w.tick as f32 * 0.2;
+            for i in 0..40u32 {
+                let h = crate::river::hash(i, 313);
+                let r = 24.0 + 30.0 * crate::river::unit(crate::river::hash(h, 1));
+                let y = crate::river::unit(crate::river::hash(h, 2)) * vh;
+                let x0 = crate::river::unit(h) * (vw + 2.0 * r);
+                let x = (x0 + t * (0.3 + 0.4 * crate::river::unit(crate::river::hash(h, 3)))).rem_euclid(vw + 2.0 * r) - r;
+                let y = y + 6.0 * trig::sin(t * 0.01 + i as f32);
+                for k in 0..4u32 {
+                    let rr = r * (1.0 - 0.22 * k as f32);
+                    d.circle(fl(vec2(x, y)), rr, Color::rgba(230, 234, 236, 10)).tag("fog", (i + 1) * 4 + k);
+                }
+            }
+        }
+    }
+}
+
+/// The last few happenings, bottom left, fading as they age.
+pub fn log(w: &World, d: &mut DrawList) {
+    if w.build.open {
+        return;
+    }
+    d.camera(Vec2::ZERO);
+    let shown: Vec<_> = w.log.iter().rev().take(3).collect();
+    for (k, line) in shown.iter().enumerate() {
+        let age = w.tick.saturating_sub(line.tick);
+        if age > 60 * 40 {
+            continue;
+        }
+        let color = if age < 60 * 10 && k == 0 { WHITE } else { STONE3 };
+        let y = crate::VIEW_H - 14.0 - 11.0 * k as f32;
+        let wide = 8.0 * line.text.len() as f32 + 6.0;
+        d.rect(Rect::new(2.0, y - 2.0, wide, 11.0), INK).blend(Blend::Darker).tag("log", k as u32);
+        d.text(vec2(5.0, y), line.text.clone(), color).tag("log", k as u32);
+    }
 }
 
 /// The ground of each region the screen shows.
@@ -481,6 +558,7 @@ pub fn hud(w: &World, d: &mut DrawList) {
     d.text(vec2(crate::VIEW_W - 8.0 * helm.len() as f32 - 4.0, 2.0), helm, helm_color).tag("hud", 2);
 
     build_bar(w, d);
+    log(w, d);
     let caps = crate::stores::caps(&w.boat);
     let mut x = 4.0;
     d.rect(Rect::new(0.0, 12.0, 5.0 * 66.0 + 4.0, 11.0), INK).blend(Blend::Darker).tag("hud", 3);
@@ -611,4 +689,34 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
     d.text(vec2(x + 4.0, y), line, color).tag("hud", 10);
     let floor = format!("FLOOR {} {{b}}", f);
     d.text(vec2(last.right() - 8.0 * floor.len() as f32 + 16.0, y), floor, FIELD3).tag("hud", 11);
+}
+
+/// The light of the hour: dark at night, with lanterns, stoves, lit windows and
+/// the houses of the town glowing.
+fn lights(w: &World, d: &mut DrawList) {
+    let (_, hour) = w.clock();
+    let amb = crate::weather::ambient(hour, w.weather());
+    if amb == Color::WHITE {
+        return;
+    }
+    let warm = Color::rgb(255, 196, 120);
+    d.lights_soft(amb, Color::rgb(255, 230, 190), Color::rgb(96, 96, 96));
+    let b = &w.boat;
+    // A little light round the boat, so it never goes quite black.
+    d.light(b.center(), 46.0, Color::rgb(70, 64, 60)).bands(4).dither().tag("boat_glow", 0);
+    for (n, c) in b.cells.iter().enumerate() {
+        let p = b.cell_rect(c.col, c.row).center() - vec2(0.0, crate::boat_draw::lift(c.floor));
+        match c.room {
+            Room::Lantern => {
+                d.light(p, 54.0, warm).bands(5).dither().tag("lantern_light", n as u32);
+            }
+            Room::Stove => {
+                d.light(p, 30.0, Color::rgb(255, 150, 80)).bands(4).dither().tag("stove_light", n as u32);
+            }
+            Room::Cabin if (c.col + c.row) % 2 == 0 => {
+                d.light(p + vec2(0.0, 8.0), 20.0, warm).bands(3).tag("window_light", n as u32);
+            }
+            _ => {}
+        }
+    }
 }
