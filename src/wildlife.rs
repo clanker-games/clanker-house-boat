@@ -46,6 +46,68 @@ pub fn low(w: &World, d: &mut DrawList) {
 /// What flies, over everything.
 pub fn high(w: &World, d: &mut DrawList) {
     birds(w, d);
+    balloon(w, d);
+}
+
+/// The steps a balloon takes to drift across the view, and how often one may.
+const BALLOON_TRAVEL: u64 = 3000;
+const BALLOON_EVERY: u64 = 4800;
+
+/// Now and then on a fine day out of winter, a hot air balloon drifts slowly
+/// across high over the river, its shadow sliding over the land below.
+fn balloon(w: &World, d: &mut DrawList) {
+    use crate::weather::{Season, Weather};
+    let (_, hour) = w.clock();
+    if !(8.0..18.0).contains(&hour)
+        || w.season() == Season::Winter
+        || !matches!(w.weather(), Weather::Clear | Weather::Cloudy)
+    {
+        return;
+    }
+    let n = (w.tick / BALLOON_EVERY) as u32;
+    let phase = w.tick % BALLOON_EVERY;
+    let h = hash(w.river.seed ^ 0xBA11, n);
+    if unit(h) > 0.4 || phase >= BALLOON_TRAVEL {
+        return;
+    }
+    let k = phase as f32 / BALLOON_TRAVEL as f32;
+    // Across the view in screen space, against the way the boat goes, so it
+    // drifts by slowly; a little across the river as it goes.
+    let y0 = 40.0 + unit(hash(h, 1)) * (VIEW.y - 140.0);
+    let at = vec2(VIEW.x + 40.0 - k * (VIEW.x + 80.0), y0 + k * 30.0);
+    let p = fl(w.camera + at);
+    let palettes = [
+        [ROOF2, CLOTH2],
+        [WATER4, SNOW2],
+        [FIRE1, ROOF1],
+        [LEAF4, CLOTH2],
+    ];
+    let [a, b] = palettes[(hash(h, 2) % 4) as usize];
+    // The shadow, far below and off to the side.
+    d.circle(p + vec2(30.0, 66.0), 12.0, INK)
+        .blend(Blend::Darker)
+        .tag("balloon_shadow", n);
+    // The basket and its ropes, peeking out under the envelope.
+    d.line(p + vec2(-4.0, 10.0), p + vec2(-2.0, 15.0), WOOD0)
+        .tag("balloon", n);
+    d.line(p + vec2(4.0, 10.0), p + vec2(2.0, 15.0), WOOD0)
+        .tag("balloon", n);
+    d.rect(Rect::new(p.x - 3.0, p.y + 14.0, 7.0, 5.0), WOOD1)
+        .tag("balloon", n);
+    d.rect(Rect::new(p.x - 2.0, p.y + 15.0, 5.0, 3.0), WOOD3)
+        .tag("balloon", n);
+    // The envelope from above: gores in two colors round a crown.
+    d.circle(p, 15.0, INK).tag("balloon", n);
+    d.circle(p, 14.0, a).tag("balloon", n);
+    for (dx, half) in [(-10.0, 8.0), (-4.0, 13.0), (2.0, 13.0), (8.0, 8.0)] {
+        d.rect(Rect::new(p.x + dx, p.y - half, 3.0, half * 2.0), b)
+            .tag("balloon", n);
+    }
+    d.circle(p, 4.0, a).tag("balloon", n);
+    d.circle(p, 2.0, b).tag("balloon", n);
+    d.circle(p + vec2(-5.0, -6.0), 3.0, WHITE)
+        .blend(Blend::Lighter)
+        .tag("balloon", n);
 }
 
 /// A family of ducks paddling slowly against the current near a bank, then

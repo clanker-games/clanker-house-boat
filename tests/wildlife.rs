@@ -91,3 +91,41 @@ fn children_run_along_the_bank_beside_the_boat() {
     }
     assert!(ran, "no children ran along the bank");
 }
+
+/// How many frames over `steps` show a balloon, looked at every 60 steps.
+fn balloon_frames(seed: u64, start_hour: f32, weather: &str, steps: u32) -> u32 {
+    let mut t = Tuning::default();
+    t.day.weather = weather.into();
+    t.day.start_hour = start_hour;
+    let mut w = World::new(seed, t);
+    let mut events = Vec::new();
+    let mut seen = 0;
+    for i in 0..steps {
+        w.step(&Input::default(), &mut events);
+        if i % 60 == 0 {
+            let mut d = DrawList::default();
+            w.draw(&mut d);
+            if d.tagged("balloon").count() > 0 {
+                assert!(d.tagged("balloon_shadow").count() > 0);
+                seen += 1;
+            }
+        }
+    }
+    seen
+}
+
+#[test]
+fn a_balloon_drifts_over_on_some_fine_days_and_never_at_night_or_in_winter() {
+    let summer: u32 = (1..=6).map(|s| balloon_frames(s, 8.0, "clear", 6000)).sum();
+    assert!(summer > 0, "no balloon over six fine mornings");
+    let night: u32 = (1..=3)
+        .map(|s| balloon_frames(s, 20.0, "clear", 4000))
+        .sum();
+    assert_eq!(night, 0);
+    let winter: u32 = (1..=3)
+        .map(|s| balloon_frames(s, 8.0 * 24.0 + 8.0, "clear", 6000))
+        .sum();
+    assert_eq!(winter, 0);
+    let rain: u32 = (1..=3).map(|s| balloon_frames(s, 8.0, "rain", 6000)).sum();
+    assert_eq!(rain, 0);
+}
