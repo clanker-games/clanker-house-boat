@@ -1,0 +1,99 @@
+# House Boat: design
+
+A casual survival game about a houseboat that only ever drifts downstream. You start on a small raft-like hull with one helper, and the river carries you through endless country made new each run, past a handful of hand-made places that every voyage meets. You fish things out of the water, build the boat out wider and taller, and keep a small crew fed, watered and dry. You can play it closely, or leave it running and watch the boat and its crew get on with life.
+
+## The feel
+
+- Calm first. Nobody dies. A hungry, thirsty or tired crew works slowly and mopes; a damaged boat leaks and slows down. The pressure is "things go better when you look after them", not a fail screen.
+- Always forward. The current only goes one way. Anything you pass is gone, so the river keeps offering new things and you choose what to grab as it slides by. There is no going back the way you came.
+- Something to watch. The boat drifts on its own, crew walk between jobs, the light turns from morning to night, rain comes and goes, birds and fish move about. The screen should be nice to leave on.
+
+## The view
+
+- Top-down, 640×360 canvas, pixel-crisp primitives (rects, circles, noise, gradients) and small sprites for people. The window shows it ×2 at 1280×720.
+- The river flows left to right. The camera keeps the boat about a third of the way in from the left, so most of the screen is what is coming.
+- The boat is a grid of cells. Floors above the deck are drawn a few pixels higher with a shadow under them, so a tall boat reads as tall. Pressing `B` (or the floor buttons) shows one floor with the floors above it lifted away.
+
+## The river
+
+- The river is made in reaches of 640 world pixels. Each reach has a kind (straight, bend, narrows, wide pool, rapids, islands, marsh) picked by the seeded generator, a centerline that wanders smoothly, and a width. A region (biome) lasts several reaches and sets the colors and what grows on the banks: Highland stream, Pine woods, Farmland, Old town, Marsh, Delta, and round again with the regions coming back a little wider and slower each lap.
+- The current is faster in narrows and rapids and slow in pools. The boat's speed is the current plus a little from sail or paddle wheel, minus drag from leaks.
+- The generator works from (seed, reach index) alone, so any reach can be rebuilt from scratch and the world keeps only the reaches near the camera.
+
+## Landmarks: the hand-made moments
+
+Hand-made places are set in among the generated reaches at fixed distances, with a little jitter from the seed, so every voyage meets them in order:
+
+| Mile | Landmark | What happens |
+|---|---|---|
+| 1 | The landing | A jetty with a stranded fisher who joins the crew. Teaches that people can join. |
+| 3 | The sunken barge | A wreck in the shallows: lots of scrap to hook while you pass. |
+| 5 | The floating market | Stalls on rafts. Trade surplus for what you lack while you drift alongside. |
+| 7 | The old lock | Gates across the river. The boat waits while the lock fills, a pause to watch, then goes on. |
+| 9 | The low bridge | A stone bridge. Floors above the clearance are folded down while you pass, and the crew duck. |
+| 11 | The heron colony | Calm water full of fish. Fishing is doubled here. |
+| 13 | The lighthouse | Marks the delta. A keeper's gift and a new region lap. |
+
+After mile 13 the landmarks come round again, spaced wider, with small changes.
+
+## The loop
+
+1. Drift. The boat moves on with the current. Steer up and down with the arrows, or let the helm steer (the autopilot keeps to the channel and goes for things worth catching).
+2. Gather. Flotsam floats down with you: driftwood (wood), crates (scrap and sometimes food), barrels (water), lost bundles (cloth). Click one, or let a crew member with nothing to do throw the hook. Shore things (berries, reeds) are picked when the boat brushes the bank. Fish are caught by crew at a fishing spot.
+3. Build. Spend wood, scrap and cloth on hull cells and rooms. A room is one cell.
+4. Live. Crew eat, drink, sleep, cook and repair by themselves. Weather and night change what is needed.
+
+## Resources
+
+- Wood: hull, most rooms, stove fuel, repairs.
+- Scrap: fittings, workbench, paddle wheel.
+- Cloth: beds, sail, awnings.
+- Food: eaten by crew. From fish, gardens, flotsam crates and the market.
+- Water: drunk by crew. From rain barrels, flotsam barrels and the market.
+- Storage is limited by crates on the boat; the rest floats away.
+
+## Building
+
+- The boat is a grid of cells per floor. Floor 0 is the deck on the hull. Hull cells grow the boat outward and must touch the boat. Floors 1 and 2 need a cell under them on the floor below, and a stair somewhere to reach them.
+- Rooms: Deck (empty, walkable), Crate (storage), Rain barrel (water when it rains), Planter (grows food, more on upper floors in the sun), Fishing spot (a crew member fishes there), Bed (sleep), Stove (cook and warm at night, burns wood), Workbench (turns scrap and wood into fittings faster), Sail (more speed, upper floor), Lantern (light at night, happier crew), Stairs (link floors), Lookout (top floor: the autopilot sees further).
+- A bigger boat is heavier and drifts the same speed but steers slower. Wider boats need wider water; bumping a bank or rock damages a hull cell, which then leaks until repaired.
+
+## Crew
+
+- Each crew member has a name, food, water and rest from 0 to 1, and a mood made from them plus comfort (lanterns, beds, a stove on cold nights).
+- Jobs are picked by a simple priority each time someone is free: drink or eat if low; sleep if tired or at night with a bed; repair a leak; throw the hook at flotsam nearby; cook if raw fish and a stove; tend a planter; fish at a fishing spot; idle and look at the view.
+- New crew join at landmarks and, rarely, from rescued castaways on the river. The crew size is limited by beds plus one.
+
+## Day, night and weather
+
+- A day is about 4 minutes. Night is dark with the lights layer; lanterns and the stove glow. Crew sleep at night if they have beds.
+- Weather is picked per day by the seed: clear, cloudy, rain, storm, fog. Rain fills barrels. Storms rock the boat and can spring leaks. Fog shortens what the autopilot sees.
+
+## Watching
+
+- With no input for 20 seconds the game goes into watching: the HUD and hints fade to a slim bar, the autopilot takes the helm, and the camera eases a little wider. Any input brings the HUD back.
+- A log of small happenings ("Ada caught a perch", "Rain filled the barrels") runs along the bottom.
+- Wildlife and life on the banks are drawn from the seed, not kept as entities: birds, jumping fish, a deer at the water, smoke from a farmhouse.
+
+## Controls
+
+- Arrows or WASD: steer when the boat is in view; move the build cursor in build mode.
+- Mouse: click flotsam to hook it, click the build bar, click a cell to build, right click to clear a room.
+- `{a}` (Z / Space): build what the bar has selected at the cursor. `{b}` (X): change floor shown. `{start}` (Enter): open or close build mode. Digits pick a room.
+
+## Saving
+
+Slots (3). The game saves at each dawn and after each landmark. A save keeps the boat, the crew, the stores, the distance and the seed; the river is rebuilt from the seed and the distance.
+
+## Open questions, with the defaults taken
+
+| Question | Default |
+|---|---|
+| Does the player have a character on the boat, or a view from above? | A view from above. The crew act on their own; you build and steer. |
+| Can crew die or leave? | No. They mope and work slowly when needs are low. |
+| Does the river end? | No. Regions and landmarks come round again, a little changed. |
+| Horizontal or vertical flow? | Horizontal, left to right, for a wide screen. |
+| Is there a way to stop? | An anchor (later): holds the boat still for up to a minute, to finish building or wait out a storm. |
+| What happens at the low bridge if the boat is too tall? | The top floors fold down to pass and unfold after. No loss. |
+| Does time pass while the game is closed? | No. The engine has no clock, so watching happens only while the window is open. |
+| Pixel art or flat vector art? | Pixel-crisp primitives at 640×360 with small sprites, drawn by code. |
