@@ -348,3 +348,27 @@ fn snow_lies_on_the_open_deck_in_winter_only() {
     assert!(frost_on(200.0) > 0, "no snow on deck in winter");
     assert_eq!(frost_on(8.0), 0, "snow on deck in spring");
 }
+
+fn leaves_on(start_hour: f32) -> usize {
+    let mut t = Tuning::default();
+    t.day.start_hour = start_hour;
+    t.day.weather = "clear".into();
+    let mut w = World::new(3, t);
+    let mut events = Vec::new();
+    for _ in 0..60 {
+        w.step(&Input::NONE, &mut events);
+    }
+    let mut d = DrawList::default();
+    w.draw(&mut d);
+    d.tagged("leaf").count()
+}
+
+#[test]
+fn leaves_float_down_in_autumn_and_petals_in_spring() {
+    let autumn = leaves_on(4.0 * 24.0 + 9.0);
+    let spring = leaves_on(12.0 * 24.0 + 9.0);
+    assert!(autumn > 20, "only {autumn} leaf pieces in autumn");
+    assert!(spring > 3 && spring < autumn, "{spring} petals in spring");
+    assert_eq!(leaves_on(9.0), 0, "leaves in summer");
+    assert_eq!(leaves_on(8.0 * 24.0 + 9.0), 0, "leaves in winter");
+}

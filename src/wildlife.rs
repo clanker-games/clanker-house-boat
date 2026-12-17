@@ -37,6 +37,7 @@ fn seen(w: &World, p: Vec2) -> bool {
 
 /// Everything on the water and the banks, under the boat.
 pub fn low(w: &World, d: &mut DrawList) {
+    leaves(w, d);
     ducks(w, d);
     otters(w, d);
     kingfishers(w, d);
@@ -46,6 +47,59 @@ pub fn low(w: &World, d: &mut DrawList) {
     folk(w, d);
     regatta(w, d);
     night_anglers(w, d);
+}
+
+/// Fallen leaves floating down the river in autumn, and blossom petals in
+/// spring: each drifts with the water from its own place, so the boat slowly
+/// overtakes them.
+fn leaves(w: &World, d: &mut DrawList) {
+    use crate::weather::Season;
+    const GAP: f32 = 12.0;
+    const DRIFT: f32 = 0.25;
+    let colors: &[Color] = match w.season() {
+        Season::Autumn => &[
+            Color::rgb(214, 112, 40),
+            Color::rgb(190, 70, 40),
+            Color::rgb(222, 178, 60),
+            Color::rgb(160, 90, 45),
+        ],
+        Season::Spring => &[Color::rgb(244, 190, 210), Color::rgb(250, 230, 236)],
+        _ => return,
+    };
+    // Petals are fewer than leaves.
+    let autumn = w.season() == Season::Autumn;
+    let share = if autumn { 0.8 } else { 0.4 };
+    let t = w.tick as f32;
+    let shift = t * DRIFT;
+    let cam = w.camera;
+    let first = ((cam.x - 20.0 - shift) / GAP).floor() as i32;
+    let last = ((cam.x + crate::VIEW_W + 20.0 - shift) / GAP).ceil() as i32;
+    for n in first..=last {
+        let h = hash3(w.river.seed ^ 0x1EAF, n as u32, 7);
+        if unit(h) >= share {
+            continue;
+        }
+        let x = n as f32 * GAP + unit(hash(h, 1)) * GAP + shift;
+        let across = unit(hash(h, 2)) * 1.7 - 0.85;
+        let bob = trig::sin(t * 0.03 + unit(hash(h, 3)) * core::f32::consts::TAU);
+        let y = w.river.center(x) + across * w.river.half_width(x) + bob;
+        let p = fl(vec2(x, y));
+        if p.y < cam.y - 10.0 || p.y > cam.y + crate::VIEW_H + 10.0 {
+            continue;
+        }
+        let c = colors[(hash(h, 4) % colors.len() as u32) as usize];
+        if autumn {
+            // A leaf lying one way or the other, with a darker vein.
+            let flat = hash(h, 5).is_multiple_of(2);
+            let (lw, lh) = if flat { (3.0, 2.0) } else { (2.0, 3.0) };
+            d.rect(Rect::new(p.x, p.y, lw, lh), c).tag("leaf", n as u32);
+            d.rect(Rect::new(p.x, p.y, 1.0, 1.0), Color::rgb(110, 60, 30))
+                .tag("leaf", n as u32);
+        } else {
+            d.rect(Rect::new(p.x, p.y, 2.0, 2.0), c)
+                .tag("leaf", n as u32);
+        }
+    }
 }
 
 /// What flies, over everything.
