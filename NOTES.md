@@ -24,7 +24,7 @@ v0.3, dated today, and commits nothing. -->
 - A first trip lesson: hook something, open build mode, build a bed, then leave it be. It does not show in scenarios.
 - Sounds: hooks, hauls, hammering, bumps, fish, the dawn bell, landmarks, trades, the lock; the river and the rain as steady sounds.
 - Left alone, the crew keep growing the boat as the crew grows: a bed each, more planters, barrels and crates, a second and third floor. Their own plan stops at eight crew; more beds are yours to build.
-- Ducks with ducklings paddle by the banks, deer drink in the hills, sheep graze the farmland, fish jump, and gulls fly over now and then.
+- Ducks with ducklings paddle by the banks, deer drink in the hills, sheep graze the farmland, fish jump, and gulls fly over now and then. On dry nights fireflies blink over the banks, and on clear nights the moon glitters on the water.
 - Cabins up top are nearly as good as a bed for sleeping.
 - An anchor ({b} or the ANCHOR button) holds the boat still for up to a minute, to finish building or wait out a storm; then it drags free and takes a little while to coil before it can drop again.
 - Long lines in the log wrap so they stay clear of the crew panel.

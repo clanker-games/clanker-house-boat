@@ -1,15 +1,25 @@
 //! Life along the river: over a voyage left alone, ducks, deer, sheep, a
-//! jumping fish and birds overhead each show on screen at some point.
+//! jumping fish, birds overhead, fireflies and the moon on the water each show
+//! on screen at some point.
 
 use engine::prelude::*;
 use house_boat::{Tuning, World};
 
 #[test]
-fn a_voyage_shows_ducks_deer_sheep_fish_and_birds() {
+fn a_voyage_shows_ducks_deer_sheep_fish_birds_fireflies_and_the_moon() {
     let mut w = World::new(3, Tuning::default());
     let mut events = Vec::new();
-    let kinds = ["duck", "deer", "sheep", "fish_jump", "fish_ring", "bird"];
-    let mut seen = [0u32; 6];
+    let kinds = [
+        "duck",
+        "deer",
+        "sheep",
+        "fish_jump",
+        "fish_ring",
+        "bird",
+        "firefly",
+        "moon_glint",
+    ];
+    let mut seen = [0u32; 8];
     for step in 0..40_000u32 {
         w.step(&Input::default(), &mut events);
         events.clear();

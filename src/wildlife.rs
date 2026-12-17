@@ -1,6 +1,8 @@
 //! Life along the river, drawn from the seed and the clock and kept nowhere:
 //! ducks paddling by the banks, fish that jump, deer drinking in the hills,
-//! sheep in the fields and birds crossing high up. It changes nothing.
+//! sheep in the fields, birds crossing high up, fireflies by the banks on
+//! a dry night and the moon on the water when the sky is clear. It changes
+//! nothing.
 
 use crate::World;
 use crate::colors::*;
@@ -288,5 +290,106 @@ fn birds(w: &World, d: &mut DrawList) {
         d.rect(Rect::new(p.x - 2.0, p.y + 40.0, 4.0, 1.0), INK)
             .blend(Blend::Darker)
             .tag("bird_shadow", id);
+    }
+}
+
+/// Whether the night is dry, for fireflies.
+fn dry_night(w: &World) -> bool {
+    w.night()
+        && matches!(
+            w.weather(),
+            crate::weather::Weather::Clear | crate::weather::Weather::Cloudy
+        )
+}
+
+/// The fireflies on screen now, and whether each is lit: small swarms over the
+/// banks of the quiet regions on a dry night, each blinking on its own beat.
+fn fireflies(w: &World) -> Vec<(Vec2, bool, u32)> {
+    let mut out = Vec::new();
+    if !dry_night(w) {
+        return out;
+    }
+    let t = w.tick as f32;
+    for (x, h) in stretches(w, 220.0, 0xF1F) {
+        let chance = match w.river.region(x) {
+            Region::Marsh => 0.8,
+            Region::Pines | Region::Farmland => 0.5,
+            Region::Delta => 0.3,
+            _ => 0.0,
+        };
+        if unit(h) >= chance {
+            continue;
+        }
+        let cx = x + unit(hash(h, 1)) * 220.0;
+        let top = unit(hash(h, 2)) < 0.5;
+        let bank = if top {
+            w.river.top(cx) - 14.0
+        } else {
+            w.river.bottom(cx) + 14.0
+        };
+        for k in 0..7u32 {
+            let id = hash3(h, k, 3);
+            let phase = unit(id) * core::f32::consts::TAU;
+            let (s, c) = trig::sin_cos(t * 0.011 + phase);
+            let wobble = trig::sin(t * 0.023 + phase * 2.0);
+            let p = vec2(
+                cx + (unit(hash(id, 4)) - 0.5) * 70.0 + c * 9.0,
+                bank + (unit(hash(id, 5)) - 0.5) * 24.0 + s * 5.0 + wobble * 2.0,
+            );
+            if !seen(w, p) {
+                continue;
+            }
+            let lit = trig::sin(t * 0.035 + phase * 3.0) > 0.35;
+            out.push((fl(p), lit, id));
+        }
+    }
+    out
+}
+
+/// The fireflies' light, inside the dark.
+pub fn lights(w: &World, d: &mut DrawList) {
+    for (p, lit, id) in fireflies(w) {
+        if lit {
+            d.light(p, 7.0, Color::rgb(200, 255, 120))
+                .bands(2)
+                .tag("firefly_light", id);
+        }
+    }
+}
+
+/// What glows over the dark: lit fireflies, and the moon's path on the water
+/// on a clear night, which stays where the eye is as the boat moves.
+pub fn glow(w: &World, d: &mut DrawList) {
+    for (p, lit, id) in fireflies(w) {
+        if lit {
+            d.rect(Rect::new(p.x, p.y, 1.0, 1.0), Color::rgb(230, 255, 150))
+                .tag("firefly", id);
+        }
+    }
+    if !w.night() || w.weather() != crate::weather::Weather::Clear {
+        return;
+    }
+    let x = (w.camera.x + VIEW.x * 0.72).floor();
+    let top = w.river.top(x) + 6.0;
+    let bottom = w.river.bottom(x) - 6.0;
+    let mid = (top + bottom) * 0.5;
+    let half = (bottom - top) * 0.5;
+    let t = w.tick / 9;
+    for k in 0..14u32 {
+        let h = hash3(t as u32, k, 0x300);
+        if unit(h) < 0.35 {
+            continue;
+        }
+        // Thicker near the middle of the path.
+        let along = (k as f32 / 13.0) * 2.0 - 1.0;
+        let y = mid + along * half;
+        let wide = 3.0 + (1.0 - along.abs()) * 7.0 * unit(hash(h, 1));
+        let dx = (unit(hash(h, 2)) - 0.5) * 10.0;
+        d.rect(
+            Rect::new((x + dx - wide * 0.5).floor(), y.floor(), wide.floor(), 1.0),
+            Color::rgba(230, 236, 255, 130),
+        )
+        .blend(Blend::Add)
+        .tag("moon_glint", k);
     }
 }

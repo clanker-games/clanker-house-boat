@@ -63,6 +63,7 @@ pub fn world(w: &World, d: &mut DrawList) {
     crate::wildlife::high(w, d);
     lights(w, d);
     crate::landmarks_draw::beam(w, d);
+    crate::wildlife::glow(w, d);
     weather(w, d);
     d.camera(cam);
     hooks(w, d);
@@ -1118,6 +1119,7 @@ fn lights(w: &World, d: &mut DrawList) {
         }
     }
     crate::landmarks_draw::lights(w, d);
+    crate::wildlife::lights(w, d);
 }
 
 /// The anchor's rope, from the stern to where it bit, while it is down.
