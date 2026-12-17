@@ -405,3 +405,29 @@ fn dragonflies_dart_by_the_banks_on_summer_days_only() {
         "dragonflies in autumn"
     );
 }
+
+fn breath_at(start_hour: f32) -> usize {
+    let mut t = Tuning::default();
+    t.day.start_hour = start_hour;
+    t.day.weather = "clear".into();
+    let mut w = World::new(5, t);
+    let mut events = Vec::new();
+    let mut seen = 0;
+    for _ in 0..300 {
+        w.step(&Input::NONE, &mut events);
+        let mut d = DrawList::default();
+        w.draw(&mut d);
+        seen += d.tagged("breath").count();
+    }
+    seen
+}
+
+#[test]
+fn breath_clouds_on_cold_winter_mornings_only() {
+    assert!(
+        breath_at(8.0 * 24.0 + 7.0) > 0,
+        "no breath on a winter morning"
+    );
+    assert_eq!(breath_at(8.0 * 24.0 + 13.0), 0, "breath at winter noon");
+    assert_eq!(breath_at(7.0), 0, "breath on a summer morning");
+}

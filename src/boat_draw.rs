@@ -727,6 +727,11 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
     }
     let gathered = |m: &crate::crew::Member| m.job == crate::crew::Job::Gather && m.path.is_empty();
     let fiddler = w.crew.iter().filter(|m| gathered(m)).map(|m| m.id).min();
+    // Cold enough to see your breath: winter mornings and evenings.
+    let cold = w.season() == crate::weather::Season::Winter && {
+        let (_, hour) = w.clock();
+        !(9.0..18.0).contains(&hour)
+    };
     for m in w.crew.iter().filter(|m| m.floor == f) {
         // Those listening sway a little to the tune.
         let sway = if gathered(m) && Some(m.id) != fiddler {
@@ -778,6 +783,20 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
             .tag("crew", id);
         d.rect(Rect::new(p.x - 3.0, p.y - 3.0, 1.0, 2.0), hair)
             .tag("crew", id);
+        if cold {
+            // Breath clouding in the cold air, now and then.
+            let phase = (w.tick + u64::from(id) * 37) % 150;
+            if phase < 30 {
+                let k = phase as f32 / 30.0;
+                let a = (170.0 * (1.0 - k)) as u8;
+                let r = 2.0 + k * 2.0;
+                d.rect(
+                    Rect::new(p.x + 3.0 + k * 4.0, p.y - 5.0 - k * 4.0, r, r - 1.0),
+                    Color::rgba(235, 240, 250, a),
+                )
+                .tag("breath", id);
+            }
+        }
         if crate::birthday::hat(w, m) {
             // A paper party hat, striped, with a bobble on top.
             let hat = [
