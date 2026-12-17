@@ -48,7 +48,7 @@ impl Job {
             Job::Repair => "fixing a leak",
             Job::Harvest => "picking the planter",
             Job::Fish => "fishing",
-            Job::Gather => "singing by the lantern",
+            Job::Gather => "singing along",
         }
     }
 }
@@ -511,9 +511,15 @@ fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) ->
             }
         }
     }
+    // A ripe planter keeps till the stores have room for what it gives.
+    let room_for_food = ship.stores.food < ship.caps.food;
     for c in &boat.cells {
         let s = (c.floor, c.col, c.row);
-        if c.room == Room::Planter && c.fill >= GROWN && !claimed(others, Job::Harvest, s) {
+        if room_for_food
+            && c.room == Room::Planter
+            && c.fill >= GROWN
+            && !claimed(others, Job::Harvest, s)
+        {
             tries.push((Job::Harvest, s));
         }
     }
