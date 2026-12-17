@@ -313,7 +313,9 @@ fn journal(w: &World, d: &mut DrawList) {
         ));
     }
     let room = 24usize;
-    for note in crate::flotsam::NOTES[..found].iter().rev() {
+    let skip = (w.journal_skip as usize).min(found.saturating_sub(1));
+    let mut shown = 0;
+    for note in crate::flotsam::NOTES[..found].iter().rev().skip(skip) {
         let parts = wrap(note, most);
         if lines.len() + parts.len() > room {
             break;
@@ -321,6 +323,12 @@ fn journal(w: &World, d: &mut DrawList) {
         for part in parts {
             lines.push((part, SAND1));
         }
+        shown += 1;
+    }
+    // More notes than fit: say how to page through them.
+    let more = skip > 0 || skip + shown < found;
+    if more {
+        lines.push((String::new(), WHITE));
     }
     let tall = 16.0 + 11.0 * lines.len() as f32 + 4.0;
     let left = ((crate::VIEW_W - wide) * 0.5).floor();
@@ -341,6 +349,22 @@ fn journal(w: &World, d: &mut DrawList) {
     for (k, (text, color)) in lines.into_iter().enumerate() {
         d.text(vec2(left + 8.0, top + 18.0 + 11.0 * k as f32), text, color)
             .tag("journal", 1 + k as u32);
+    }
+    if more {
+        let hint = format!(
+            "UP AND DOWN FOR MORE  {}-{} OF {found}",
+            skip + 1,
+            skip + shown
+        );
+        d.text(
+            vec2(
+                left + wide - 6.0 - 8.0 * hint.len() as f32,
+                top + tall - 12.0,
+            ),
+            hint,
+            STONE3,
+        )
+        .tag("journal_more", 0);
     }
 }
 

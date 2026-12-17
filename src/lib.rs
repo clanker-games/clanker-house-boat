@@ -299,6 +299,9 @@ pub struct World {
     /// Whether the voyage log is open.
     #[serde(default)]
     pub journal: bool,
+    /// How many of the newest bottle notes the open log has paged past.
+    #[serde(default)]
+    pub journal_skip: u32,
     /// A gull sitting on the boat, or coming or going.
     #[serde(default)]
     pub gull: Option<gull::Gull>,
@@ -556,7 +559,18 @@ impl World {
         let on_button = World::screen_pointer(input).is_some_and(|p| journal_rect().contains(p));
         if pressed.a || (pressed.mouse_left && on_button) {
             self.journal = !self.journal;
+            self.journal_skip = 0;
             return true;
+        }
+        if self.journal {
+            // Up and down page through the notes found in bottles.
+            let found = (self.notes as usize).min(flotsam::NOTES.len()) as u32;
+            if pressed.down {
+                self.journal_skip = (self.journal_skip + 1).min(found.saturating_sub(1));
+            }
+            if pressed.up {
+                self.journal_skip = self.journal_skip.saturating_sub(1);
+            }
         }
         if self.journal && pressed.mouse_left {
             self.journal = false;
@@ -1636,6 +1650,7 @@ impl Game for World {
             landed_sound: 0,
             wedding: None,
             journal: false,
+            journal_skip: 0,
             steamer: None,
             steamer_mile: traffic::FIRST_MILE,
             lessons: Lessons::default(),

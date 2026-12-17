@@ -150,3 +150,67 @@ fn it_shuts_in_build_mode_and_when_left_to_watch() {
     }
     assert!(!w.journal);
 }
+
+#[test]
+fn up_and_down_page_through_the_notes_when_they_do_not_all_fit() {
+    let mut w = world();
+    let all = house_boat::flotsam::NOTES.len();
+    w.notes = all as u32;
+    press(
+        &mut w,
+        Input {
+            a: true,
+            ..Input::default()
+        },
+    );
+    let newest = &house_boat::flotsam::NOTES[all - 1][..12];
+    let more = |w: &World| {
+        let mut d = DrawList::default();
+        w.draw(&mut d);
+        d.tagged("journal_more").count()
+    };
+    assert!(
+        texts(&w).iter().any(|t| t.contains(newest)),
+        "newest note not first"
+    );
+    assert_eq!(more(&w), 1, "no hint that more notes wait below");
+    let down = Input {
+        down: true,
+        ..Input::default()
+    };
+    for _ in 0..3 {
+        press(&mut w, down);
+    }
+    assert_eq!(w.journal_skip, 3);
+    assert!(
+        !texts(&w).iter().any(|t| t.contains(newest)),
+        "paged but newest still shown"
+    );
+    for _ in 0..all + 5 {
+        press(&mut w, down);
+    }
+    assert_eq!(
+        w.journal_skip as usize,
+        all - 1,
+        "paged past the oldest note"
+    );
+    press(
+        &mut w,
+        Input {
+            up: true,
+            ..Input::default()
+        },
+    );
+    assert_eq!(w.journal_skip as usize, all - 2);
+    // Shut and open again: back at the newest.
+    for _ in 0..2 {
+        press(
+            &mut w,
+            Input {
+                a: true,
+                ..Input::default()
+            },
+        );
+    }
+    assert_eq!(w.journal_skip, 0);
+}
