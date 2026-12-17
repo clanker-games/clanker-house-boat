@@ -1,0 +1,31 @@
+# House Boat
+
+A casual survival game on Clanker Engine: a houseboat drifts down an endless river, top down, and never goes back. Hook what floats by, build the boat wider and taller, keep the crew fed and rested, and pass the moments along the river. Leave it alone and it plays itself.
+
+## Play
+
+```
+cargo play
+```
+
+Numbers for the pace, the crew and the boat are in `tuning.toml`.
+
+## Controls
+
+- **Up and down** (or W and S): steer across the river. Let go for 10 seconds and the helm goes to auto.
+- **Click** something floating: throw a hook at it.
+- **Enter**, or the BUILD button: build mode. Pick a piece from the bar (digit keys, the wheel or a click), click the boat to build (or move with the arrows and press **Z**), right click to take a piece off, **X** to change floor.
+- **X** outside build mode, or the ANCHOR button: drop the anchor and hold still for up to a minute.
+- Leave it for 30 seconds and a panel shows who is aboard and what each is doing; the crew steer, fish, hook and build by their own plan.
+
+## Along the river
+
+Ten landmarks in a lap of 20 miles, then round again further apart: the landing, a sunken barge, the floating market, the old lock, a low bridge, the heron colony, the lighthouse, the old mill, the rope ferry and the lantern festival. Castaways float by now and then, a dog is in the water around mile 6, and the seasons turn every four days.
+
+## For a look without playing
+
+```
+cargo sim run --set start=homestead --input "wait:3000" --shot end
+```
+
+Starts: `voyage` (the default), `homestead`, `auto`, `leaky`, `hungry`, and `near0` to `near9` for a boat just before each landmark. `--set day.weather=storm` and `--set day.start_hour=22` hold the weather and set the hour. docs/design.md is the design, docs/plan.md what is built, and NOTES.md what changed for players.
