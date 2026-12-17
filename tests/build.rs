@@ -98,7 +98,7 @@ fn a_floor_above_starts_over_stairs() {
     );
     assert_eq!(
         build::can_build(&b, &river, &s, Tool::Room(Room::Cabin), 0, 9, 4),
-        Err(Refusal::WrongFloor)
+        Err(Refusal::CabinUp)
     );
 }
 

@@ -1,5 +1,6 @@
 //! Building: what each piece costs, where it may go, and the build mode the
-//! player works in (a bar of tools, a cursor on the boat's grid, a floor shown).
+//! player works in (a bar of tools, a cursor on the boat's grid, a floor shown
+//! and the tabs that pick it).
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -8,16 +9,18 @@ use crate::boat::{Boat, FLOORS, GRID_H, GRID_W, Room};
 use crate::river::River;
 use crate::stores::Stores;
 
-/// What the build bar holds: more boat, or a room on a cell.
+/// What the build bar holds: more boat, a room on a cell, or taking one away.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Tool {
     /// A hull cell on the deck, or a floor cell above one.
     Hull,
     Room(Room),
+    /// Clears a room back to deck, or takes a bare cell away.
+    Remove,
 }
 
 /// The bar, in the order of its digit keys: 1 is the hull.
-pub const BAR: [Tool; 13] = [
+pub const BAR: [Tool; 14] = [
     Tool::Hull,
     Tool::Room(Room::Crate),
     Tool::Room(Room::Barrel),
@@ -31,6 +34,7 @@ pub const BAR: [Tool; 13] = [
     Tool::Room(Room::Sail),
     Tool::Room(Room::Cabin),
     Tool::Room(Room::Lookout),
+    Tool::Remove,
 ];
 
 impl Tool {
@@ -39,6 +43,7 @@ impl Tool {
             Tool::Hull if floor == 0 => "Hull",
             Tool::Hull => "Floor",
             Tool::Room(r) => r.name(),
+            Tool::Remove => "Remove",
         }
     }
 
@@ -46,6 +51,7 @@ impl Tool {
     pub fn cost(self) -> Stores {
         match self {
             Tool::Hull => Stores::new(4, 0, 0, 0, 0),
+            Tool::Remove => Stores::default(),
             Tool::Room(r) => match r {
                 Room::Deck => Stores::default(),
                 Room::Crate => Stores::new(3, 0, 0, 0, 0),
@@ -69,6 +75,7 @@ impl Tool {
         match self {
             Tool::Hull if floor == 0 => "more deck: must touch the boat",
             Tool::Hull => "a floor above: over the boat, reached by stairs",
+            Tool::Remove => "takes a room or bare deck away: half its cost back",
             Tool::Room(r) => match r {
                 Room::Deck => "open deck",
                 Room::Crate => "holds more wood, scrap, cloth and food",
@@ -99,7 +106,12 @@ pub enum Refusal {
     NoStairs,
     NoCell,
     NotDeck,
-    WrongFloor,
+    CabinUp,
+    LookoutTop,
+    FishingDeck,
+    StairsTop,
+    StairsUnder,
+    NoDeck,
     Short,
     Holds,
     Splits,
@@ -115,10 +127,15 @@ impl Refusal {
             Refusal::NotTouching => "must touch the boat",
             Refusal::OnLand => "too near the bank",
             Refusal::NothingBelow => "needs a cell below",
-            Refusal::NoStairs => "needs stairs below to start a floor",
+            Refusal::NoStairs => "a new floor starts over stairs on the floor below",
             Refusal::NoCell => "build hull or floor here first",
-            Refusal::NotDeck => "clear this cell first (right click)",
-            Refusal::WrongFloor => "not on this floor",
+            Refusal::NotDeck => "clear this cell first: REMOVE, or right click",
+            Refusal::CabinUp => "cabins go on a floor above the deck",
+            Refusal::LookoutTop => "the lookout goes on the top floor",
+            Refusal::FishingDeck => "fishing spots go on the deck, by the water",
+            Refusal::StairsTop => "this is the highest floor: no stairs up",
+            Refusal::StairsUnder => "there is a floor over this cell already",
+            Refusal::NoDeck => "no bare deck left on this floor",
             Refusal::Short => "not enough in the stores",
             Refusal::Holds => "it holds up the floor above",
             Refusal::Splits => "that would split the boat",
@@ -202,18 +219,49 @@ pub fn place_ok(
                     Refusal::NotDeck
                 });
             }
-            let ok_floor = match room {
-                Room::Cabin => floor > 0,
-                Room::Lookout => floor > 0 && floor + 1 == FLOORS.min(boat.top_floor() + 1),
-                Room::Stairs => floor + 1 < FLOORS && !boat.has(floor + 1, col, row),
-                Room::Fishing => floor == 0,
-                _ => true,
-            };
-            if !ok_floor {
-                return Err(Refusal::WrongFloor);
+            match room {
+                Room::Cabin if floor == 0 => Err(Refusal::CabinUp),
+                Room::Lookout if floor == 0 || floor != boat.top_floor() => {
+                    Err(Refusal::LookoutTop)
+                }
+                Room::Stairs if floor + 1 >= FLOORS => Err(Refusal::StairsTop),
+                Room::Stairs if boat.has(floor + 1, col, row) => Err(Refusal::StairsUnder),
+                Room::Fishing if floor > 0 => Err(Refusal::FishingDeck),
+                _ => Ok(()),
             }
-            Ok(())
         }
+        Tool::Remove => can_clear(boat, floor, col, row),
+    }
+}
+
+/// Why `tool` can go nowhere on `floor` as the boat stands, stores aside, or
+/// `None` if it has a place there. The bar dims such a piece and says why.
+pub fn floor_reason(boat: &Boat, river: &River, tool: Tool, floor: u8) -> Option<Refusal> {
+    let mut seen: Vec<Refusal> = Vec::new();
+    for col in 0..GRID_W {
+        for row in 0..GRID_H {
+            match place_ok(boat, river, tool, floor, col, row) {
+                Ok(()) => return None,
+                Err(why) if !seen.contains(&why) => seen.push(why),
+                Err(_) => {}
+            }
+        }
+    }
+    // A rule about the floor itself says the most.
+    let rules = [
+        Refusal::CabinUp,
+        Refusal::LookoutTop,
+        Refusal::FishingDeck,
+        Refusal::StairsTop,
+        Refusal::NoStairs,
+    ];
+    if let Some(&rule) = rules.iter().find(|r| seen.contains(r)) {
+        return Some(rule);
+    }
+    match tool {
+        Tool::Room(_) if !boat.cells.iter().any(|c| c.floor == floor) => Some(Refusal::NoCell),
+        Tool::Room(_) => Some(Refusal::NoDeck),
+        Tool::Hull | Tool::Remove => None,
     }
 }
 
@@ -252,21 +300,15 @@ pub fn build(boat: &mut Boat, stores: &mut Stores, tool: Tool, floor: u8, col: i
             boat.cells.sort_by_key(|c| (c.floor, c.row, c.col));
         }
         Tool::Room(room) => boat.set_room(floor, col, row, room),
+        Tool::Remove => {}
     }
 }
 
-/// Clears a room back to deck, giving back half its cost. Returns what came back.
-pub fn clear(
-    boat: &mut Boat,
-    stores: &mut Stores,
-    caps: &Stores,
-    floor: u8,
-    col: i32,
-    row: i32,
-) -> Result<Stores, Refusal> {
+/// Whether the cell can be cleared: a room back to deck, a bare cell away.
+pub fn can_clear(boat: &Boat, floor: u8, col: i32, row: i32) -> Result<(), Refusal> {
     let room = boat.cell(floor, col, row).ok_or(Refusal::NoCell)?.room;
     if room == Room::Deck {
-        return remove_cell(boat, stores, caps, floor, col, row);
+        return can_remove_cell(boat, floor, col, row);
     }
     // Stairs with a floor above them stay: the floor would lose its way up.
     if room == Room::Stairs && boat.has(floor + 1, col, row) {
@@ -278,6 +320,40 @@ pub fn clear(
         if others <= 1 {
             return Err(Refusal::OnlyStairs);
         }
+    }
+    Ok(())
+}
+
+/// What clearing the cell gives back, the caps aside: half of what is there cost.
+pub fn clear_gives(boat: &Boat, floor: u8, col: i32, row: i32) -> Option<Stores> {
+    let room = boat.cell(floor, col, row)?.room;
+    let cost = if room == Room::Deck {
+        Tool::Hull.cost()
+    } else {
+        Tool::Room(room).cost()
+    };
+    let mut back = Stores::default();
+    for g in crate::stores::Good::ALL {
+        *back.get_mut(g) = cost.get(g) / 2;
+    }
+    Some(back)
+}
+
+/// Clears a room back to deck, giving back half its cost. Returns what came back.
+pub fn clear(
+    boat: &mut Boat,
+    stores: &mut Stores,
+    caps: &Stores,
+    floor: u8,
+    col: i32,
+    row: i32,
+) -> Result<Stores, Refusal> {
+    can_clear(boat, floor, col, row)?;
+    let room = boat.cell(floor, col, row).ok_or(Refusal::NoCell)?.room;
+    if room == Room::Deck {
+        boat.cells
+            .retain(|c| !(c.floor == floor && c.col == col && c.row == row));
+        return Ok(refund(stores, caps, &Tool::Hull.cost()));
     }
     boat.set_room(floor, col, row, Room::Deck);
     Ok(refund(stores, caps, &Tool::Room(room).cost()))
@@ -292,16 +368,9 @@ fn refund(stores: &mut Stores, caps: &Stores, cost: &Stores) -> Stores {
     back
 }
 
-/// Takes away a bare cell: never one that holds up a floor, splits its floor in
-/// two, or leaves the hull under 4 cells.
-fn remove_cell(
-    boat: &mut Boat,
-    stores: &mut Stores,
-    caps: &Stores,
-    floor: u8,
-    col: i32,
-    row: i32,
-) -> Result<Stores, Refusal> {
+/// Whether a bare cell can come away: never one that holds up a floor, splits
+/// its floor in two, or leaves the hull under 4 cells.
+fn can_remove_cell(boat: &Boat, floor: u8, col: i32, row: i32) -> Result<(), Refusal> {
     if boat.has(floor + 1, col, row) {
         return Err(Refusal::Holds);
     }
@@ -317,9 +386,7 @@ fn remove_cell(
     if !connected(&left) {
         return Err(Refusal::Splits);
     }
-    boat.cells
-        .retain(|c| !(c.floor == floor && c.col == col && c.row == row));
-    Ok(refund(stores, caps, &Tool::Hull.cost()))
+    Ok(())
 }
 
 /// Whether the cells are one piece, side to side.
@@ -352,6 +419,11 @@ pub struct BuildMode {
     pub cursor: (i32, i32),
     /// The last refusal, shown for a moment, and steps it has left.
     pub refused: Option<(Refusal, u32)>,
+    /// {b} went down and no arrow has been pressed with it yet: letting it go
+    /// shows the next floor.
+    pub b_tap: bool,
+    /// Steps an arrow has been held, for the cursor's repeat.
+    pub held: u32,
 }
 
 impl BuildMode {
@@ -362,11 +434,37 @@ impl BuildMode {
             floor: 0,
             cursor: (11, 4),
             refused: None,
+            b_tap: false,
+            held: 0,
         }
     }
 
     pub fn tool(&self) -> Tool {
         BAR[self.tool.min(BAR.len() - 1)]
+    }
+
+    /// The next piece of the bar, or the one before, round the ends.
+    pub fn turn_tool(&mut self, by: i32) {
+        self.tool = (self.tool as i32 + by).rem_euclid(BAR.len() as i32) as usize;
+    }
+}
+
+/// Steps an arrow is held before the cursor goes on by itself, and the steps
+/// between its moves from then on.
+pub const REPEAT_AFTER: u32 = 18;
+pub const REPEAT_EVERY: u32 = 4;
+
+/// How many floors build mode shows: those the boat has and the next one up.
+pub fn floors_shown(boat: &Boat) -> u8 {
+    (boat.top_floor() + 2).min(FLOORS)
+}
+
+/// What a floor is called on its tab.
+pub fn floor_name(floor: u8) -> String {
+    if floor == 0 {
+        "DECK".to_string()
+    } else {
+        format!("FLOOR {floor}")
     }
 }
 
@@ -627,8 +725,62 @@ fn hull_spot(boat: &Boat, river: &River) -> Option<(i32, i32)> {
 }
 
 /// The build bar along the bottom of the screen, in canvas pixels.
-pub const SLOT_W: f32 = 48.0;
+pub const SLOT_W: f32 = 44.0;
 pub const BAR_Y: f32 = crate::VIEW_H - 26.0;
+
+/// The panel behind the bar and the picked piece's line over it.
+pub fn panel_rect() -> Rect {
+    let first = slot_rect(0);
+    let last = slot_rect(BAR.len() - 1);
+    Rect::new(
+        first.x - 4.0,
+        first.y - 14.0,
+        last.right() - first.x + 8.0,
+        40.0,
+    )
+}
+
+/// The button that shuts build mode, at the right of the picked piece's line.
+pub fn done_rect() -> Rect {
+    let p = panel_rect();
+    Rect::new(p.right() - 86.0, p.y + 1.0, 84.0, 11.0)
+}
+
+/// The tab of floor `f`, in a stack over the right end of the bar: the deck
+/// at the bottom, each floor above it.
+pub fn floor_rect(f: u8) -> Rect {
+    let p = panel_rect();
+    Rect::new(
+        p.right() - 76.0,
+        p.y - 13.0 - 12.0 * f32::from(f),
+        76.0,
+        11.0,
+    )
+}
+
+/// The line of what the buttons do in build mode, over the left of the bar.
+pub const HINTS: HintBar = HintBar {
+    band_color: crate::draw::PANEL,
+    key_color: crate::colors::FIRE2,
+    text_color: crate::colors::WHITE,
+    tag: ("build_hints", 0),
+    ..HintBar::new(Rect::new(8.0, crate::VIEW_H - 53.0, 340.0, 11.0))
+};
+
+/// What the buttons do in build mode right now.
+pub fn hints(mode: &BuildMode) -> Vec<Hint> {
+    let a = if mode.tool() == Tool::Remove {
+        "remove"
+    } else {
+        "build"
+    };
+    HINTS.fit(vec![
+        Hint::key(buttons::A, a),
+        Hint::key(buttons::B, "floor"),
+        Hint::key("{b}+<>", "piece"),
+        Hint::key(buttons::START, "done"),
+    ])
+}
 
 /// The canvas rect of slot `i` of the bar.
 pub fn slot_rect(i: usize) -> Rect {

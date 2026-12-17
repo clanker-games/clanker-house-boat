@@ -43,13 +43,7 @@ pub fn boat(w: &World, d: &mut DrawList) {
         }
         // Building on a floor above: the floors under it are shaded, so it stands out.
         if f == top && f > 0 && w.build.open {
-            for c in b.cells.iter().filter(|c| c.floor < f) {
-                let r = b.cell_rect(c.col, c.row);
-                let r = Rect::new(r.x, r.y - lift(c.floor) + off.y, r.w, r.h + lift(c.floor));
-                d.rect(r, Color::rgba(90, 96, 120, 150))
-                    .blend(Blend::Multiply)
-                    .tag("under_shade", 0);
-            }
+            under_shade(b, d, top, off);
         }
         floor(w, d, f, off);
         frost(w, d, f, off);
@@ -58,11 +52,30 @@ pub fn boat(w: &World, d: &mut DrawList) {
         }
         crew_on_floor(w, d, f, off);
     }
+    // A floor still to build: all there is lies under it, and is shaded as such.
+    if w.build.open && top > b.top_floor() {
+        under_shade(b, d, top, off);
+    }
     // Floors above the one shown: only their outline, so the boat's size still reads.
     for c in b.cells.iter().filter(|c| c.floor > top && !w.folded()) {
         let r = b.cell_rect(c.col, c.row);
         let r = Rect::new(r.x, r.y - lift(c.floor) + off.y, r.w, r.h);
         d.rect_outline(r, CLOTH0).tag("ghost_floor", c.floor as u32);
+    }
+}
+
+/// Shades the cells under floor `below`, so the floor being built on stands out.
+fn under_shade(b: &Boat, d: &mut DrawList, below: u8, off: Vec2) {
+    for c in b.cells.iter().filter(|c| c.floor < below) {
+        // A cell under another that is shaded too goes dark with that one.
+        if c.floor + 1 < below && is(b, c.floor + 1, c.col, c.row) {
+            continue;
+        }
+        let r = b.cell_rect(c.col, c.row);
+        let r = Rect::new(r.x, r.y - lift(c.floor) + off.y, r.w, r.h + lift(c.floor));
+        d.rect(r, Color::rgba(90, 96, 120, 150))
+            .blend(Blend::Multiply)
+            .tag("under_shade", 0);
     }
 }
 

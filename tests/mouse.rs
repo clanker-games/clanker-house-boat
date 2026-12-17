@@ -1,6 +1,6 @@
 //! The game played with the mouse alone: a click on something afloat throws a
 //! hook at it, the BUILD button opens build mode, a click on the bar picks a
-//! piece, a click on the deck builds it there, and the button closes it again.
+//! piece, a click on the deck builds it there, and the DONE button closes it.
 
 use engine::prelude::*;
 use house_boat::boat::Room;
@@ -91,9 +91,9 @@ fn hook_and_build_with_the_mouse() {
         w.boat.cell(0, deck.0, deck.1).map(|c| c.room),
         Some(Room::Lantern)
     );
-    // And the button closes it.
-    click(&mut w, button, &mut events);
-    assert!(!w.build.open, "the BUILD button did not close build mode");
+    // And the DONE button closes it.
+    click(&mut w, build::done_rect().center(), &mut events);
+    assert!(!w.build.open, "the DONE button did not close build mode");
 }
 
 #[test]

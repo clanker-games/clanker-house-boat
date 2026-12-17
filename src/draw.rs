@@ -389,7 +389,7 @@ fn wrap(text: &str, most: usize) -> Vec<String> {
 }
 
 /// The ink behind the HUD's words, see-through so it holds over fog and rain.
-const PANEL: Color = Color::rgba(26, 28, 44, 210);
+pub const PANEL: Color = Color::rgba(26, 28, 44, 210);
 
 /// While watching: who is aboard and what each is doing, bottom right.
 fn crew_panel(w: &World, d: &mut DrawList) {
@@ -1348,26 +1348,51 @@ fn build_overlay(w: &World, d: &mut DrawList) {
     let r = Rect::new(r.x, r.y - up, r.w, r.h);
     let ok = build::can_build(b, &w.river, &w.stores, tool, f, col, row);
     if ok.is_ok() {
-        if let Tool::Room(room) = tool {
-            let cell = crate::boat::BoatCell {
-                floor: f,
-                col,
-                row,
-                room,
-                leak: 0,
-                fill: 1200,
-            };
-            crate::boat_draw::room(w, d, r, &cell);
-        } else {
-            d.rect(r, if f == 0 { WOOD2 } else { WOOD3 })
-                .tag("ghost", 0);
+        match tool {
+            Tool::Room(room) => {
+                let cell = crate::boat::BoatCell {
+                    floor: f,
+                    col,
+                    row,
+                    room,
+                    leak: 0,
+                    fill: 1200,
+                };
+                crate::boat_draw::room(w, d, r, &cell);
+            }
+            Tool::Hull => {
+                d.rect(r, if f == 0 { WOOD2 } else { WOOD3 })
+                    .tag("ghost", 0);
+            }
+            // A cross over what would go.
+            Tool::Remove => cross(d, r, FIRE1, ("ghost", 0)),
         }
     }
-    let color = if ok.is_ok() { FIELD3 } else { ROOF3 };
+    let color = match (ok.is_ok(), tool) {
+        (true, Tool::Remove) => FIRE1,
+        (true, _) => FIELD3,
+        (false, _) => ROOF3,
+    };
     d.rect_outline(Rect::new(r.x - 1.0, r.y - 1.0, r.w + 2.0, r.h + 2.0), color)
         .tag("cursor", 0);
     if (w.tick / 20).is_multiple_of(2) {
         d.rect_outline(r, WHITE).tag("cursor", 1);
+    }
+}
+
+/// A cross from corner to corner of `r`, two pixels thick.
+fn cross(d: &mut DrawList, r: Rect, color: Color, tag: (&'static str, u32)) {
+    let (a, b) = (
+        vec2(r.x + 3.0, r.y + 3.0),
+        vec2(r.right() - 4.0, r.bottom() - 4.0),
+    );
+    let (c, e) = (
+        vec2(r.right() - 4.0, r.y + 3.0),
+        vec2(r.x + 3.0, r.bottom() - 4.0),
+    );
+    for off in [Vec2::ZERO, vec2(1.0, 0.0)] {
+        d.line(a + off, b + off, color).tag(tag.0, tag.1);
+        d.line(c + off, e + off, color).tag(tag.0, tag.1);
     }
 }
 
@@ -1433,28 +1458,21 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
     }
     let f = w.build.floor;
     let first = build::slot_rect(0);
-    let last = build::slot_rect(build::BAR.len() - 1);
-    d.rect(
-        Rect::new(
-            first.x - 4.0,
-            first.y - 14.0,
-            last.right() - first.x + 8.0,
-            40.0,
-        ),
-        PANEL,
-    )
-    .tag("hud", 8);
+    let panel = build::panel_rect();
+    d.rect(panel, PANEL).tag("hud", 8);
     for (i, &tool) in build::BAR.iter().enumerate() {
         let r = build::slot_rect(i);
         let picked = i == w.build.tool;
         let can = w.stores.has(&tool.cost());
+        // A piece with no place on the floor shown is dimmed.
+        let here = build::floor_reason(&w.boat, &w.river, tool, f).is_none();
         d.rect(r, if picked { WOOD1 } else { INK })
             .tag("slot", i as u32);
         d.rect_outline(
             r,
             if picked {
                 WHITE
-            } else if can {
+            } else if can && here {
                 WOOD2
             } else {
                 STONE0
@@ -1488,6 +1506,10 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
                     crate::boat_draw::room(w, d, cell_r, &cell);
                 }
             }
+            Tool::Remove => {
+                d.rect(cell_r, WOOD0).tag("slot", i as u32);
+                cross(d, cell_r, ROOF3, ("slot", i as u32));
+            }
         }
         let key = match i {
             0..=8 => format!("{}", i + 1),
@@ -1497,33 +1519,101 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
         d.text(
             vec2(r.x + 19.0, r.y + 3.0),
             key,
-            if can { WHITE } else { STONE2 },
+            if can && here { WHITE } else { STONE2 },
         )
         .tag("slot", i as u32);
+        if !here {
+            d.rect(
+                Rect::new(r.x + 1.0, r.y + 1.0, r.w - 2.0, r.h - 2.0),
+                Color::rgba(26, 28, 44, 150),
+            )
+            .tag("slot_off", i as u32);
+        }
     }
     // The picked tool: its name, its cost, what it is for, or why it was refused.
     let tool = w.build.tool();
     let y = first.y - 11.0;
     let name = tool.name(f).to_uppercase();
     d.text(vec2(first.x, y), name.clone(), WHITE).tag("hud", 9);
-    let x = cost_line(
+    let mut x = cost_line(
         d,
         vec2(first.x + 8.0 * name.len() as f32 + 8.0, y),
         &tool.cost(),
         &w.stores,
     );
-    let (line, color) = match w.build.refused {
-        Some((why, _)) => (why.text(), ROOF3),
-        None => (tool.about(f), STONE3),
+    let (col, row) = w.build.cursor;
+    let nowhere = build::floor_reason(&w.boat, &w.river, tool, f);
+    let gives = (tool == Tool::Remove && build::can_clear(&w.boat, f, col, row).is_ok())
+        .then(|| build::clear_gives(&w.boat, f, col, row))
+        .flatten();
+    let (line, color) = match (w.build.refused, nowhere, gives) {
+        (Some((why, _)), _, _) => (why.text().to_string(), ROOF3),
+        // Nowhere on this floor: say so before the player tries.
+        (None, Some(why), _) => (why.text().to_string(), FIRE1),
+        (None, None, Some(back)) => {
+            let what = w.boat.cell(f, col, row).map_or("", |c| c.room.name());
+            let what = if what == "Deck" { "Bare deck" } else { what };
+            if back == crate::stores::Stores::default() {
+                (format!("{what}: nothing comes back"), STONE3)
+            } else {
+                let words = format!("{what} gives back");
+                d.text(vec2(x + 4.0, y), words.clone(), STONE3)
+                    .tag("hud", 10);
+                x = cost_line(
+                    d,
+                    vec2(x + 4.0 + 8.0 * words.len() as f32 + 8.0, y),
+                    &back,
+                    &back,
+                );
+                (String::new(), STONE3)
+            }
+        }
+        (None, None, None) => (tool.about(f).to_string(), STONE3),
     };
     d.text(vec2(x + 4.0, y), line, color).tag("hud", 10);
-    let floor = format!("FLOOR {} {{b}}", f);
-    d.text(
-        vec2(last.right() - 8.0 * floor.len() as f32 + 16.0, y),
-        floor,
-        FIELD3,
-    )
-    .tag("hud", 11);
+    // The button that shuts build mode, for the mouse.
+    let r = build::done_rect();
+    d.rect(r, INK).tag("build_done", 0);
+    d.rect_outline(r, WOOD3).tag("build_done", 0);
+    d.text(vec2(r.x + 2.0, r.y + 2.0), "DONE {start}", WHITE)
+        .tag("build_done", 0);
+    // The floors, the deck at the bottom: the one shown, those built, and the
+    // next one up, which is still to build.
+    for fl in 0..build::floors_shown(&w.boat) {
+        let r = build::floor_rect(fl);
+        let shown = fl == f;
+        let built = w.boat.cells.iter().any(|c| c.floor == fl);
+        d.rect(r, if shown { WOOD1 } else { PANEL })
+            .tag("floor_tab", u32::from(fl));
+        d.rect_outline(
+            r,
+            if shown {
+                WHITE
+            } else if built {
+                WOOD3
+            } else {
+                STONE1
+            },
+        )
+        .tag("floor_tab", u32::from(fl));
+        let mut name = build::floor_name(fl);
+        if !built {
+            name.push_str(" +");
+        }
+        d.text(
+            vec2(r.x + 3.0, r.y + 2.0),
+            name,
+            if shown {
+                WHITE
+            } else if built {
+                CLOTH2
+            } else {
+                STONE3
+            },
+        )
+        .tag("floor_tab", u32::from(fl));
+    }
+    build::HINTS.draw(&build::hints(&w.build), d);
 }
 
 /// The light of the hour: dark at night, with lanterns, stoves, lit windows and
@@ -1724,7 +1814,8 @@ pub const TITLE: u64 = 330;
 
 /// The name of the game over the river as a voyage begins.
 fn title(w: &World, d: &mut DrawList) {
-    if w.tick >= TITLE {
+    // Not over build mode: the bar's words want the room.
+    if w.tick >= TITLE || w.build.open {
         return;
     }
     let left = TITLE - w.tick;

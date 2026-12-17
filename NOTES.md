@@ -11,6 +11,14 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- Build mode has a tab for each floor, the deck at the bottom: click one to show that floor. The floor still to build has a `+`, and all under the floor shown is shaded.
+- Clicking the cabin or the lookout on the build bar picks it. It used to shut build mode.
+- A DONE button shuts build mode with the mouse.
+- REMOVE on the build bar clears a room or takes bare deck away with the build button, and says what comes back first. Right click still does it.
+- Holding the floor button in build mode turns left and right to the bar's pieces and up and down to the floors, so a gamepad can pick any piece.
+- An arrow held in build mode walks the cursor on.
+- The build bar dims a piece that has no place on the floor shown and says why, such as a cabin on the deck or a new floor with no stairs under it.
+- A line over the build bar says what the buttons do.
 - Snow lies on the open deck and roofs in winter: a white rim on each cell and drifted flecks that thicken through the season. The flower boxes on the hull lose their blooms till spring.
 - The crew put on yellow oilskin hats in the rain.
 - On autumn evenings folk sit round bonfires on the banks, the smoke drifting downstream.

@@ -12,7 +12,7 @@ A casual survival game about a houseboat that only ever drifts downstream. You s
 
 - Top-down, 640×360 canvas, pixel-crisp primitives (rects, circles, noise, gradients) and small sprites for people. The window shows it ×2 at 1280×720.
 - The river flows left to right. The camera keeps the boat about a third of the way in from the left, so most of the screen is what is coming.
-- The boat is a grid of cells. Floors above the deck are drawn a few pixels higher with a shadow under them, so a tall boat reads as tall. Pressing `B` (or the floor buttons) shows one floor with the floors above it lifted away.
+- The boat is a grid of cells. Floors above the deck are drawn a few pixels higher with a shadow under them, so a tall boat reads as tall. In build mode `{b}` or a floor's tab shows one floor, with the floors above it lifted away and the floors under it shaded.
 
 ## The river
 
@@ -81,8 +81,9 @@ After mile 13 the landmarks come round again, spaced wider, with small changes.
 ## Controls
 
 - Arrows or WASD: steer when the boat is in view; move the build cursor in build mode.
-- Mouse: click flotsam to hook it, click the build bar, click a cell to build, right click to clear a room.
-- `{a}` (Z / Space): build what the bar has selected at the cursor. `{b}` (X): change floor shown. `{start}` (Enter): open or close build mode. Digits pick a room.
+- Mouse: click flotsam to hook it, click the build bar, click a cell to build, right click to clear a room, click a floor's tab to show that floor, click DONE to leave build mode.
+- `{a}` (Z / Space): build what the bar has selected at the cursor, or clear the cell with REMOVE picked. `{b}` (X): the next floor up, round to the deck. `{b}` held: left and right pick a piece of the bar, up and down a floor, so a controller needs no digits. `{start}` (Enter): open or close build mode. Digits and the wheel pick a piece. An arrow held walks the cursor.
+- The bar dims a piece that has no place on the floor shown, and its line says why before the player tries.
 
 ## Saving
 

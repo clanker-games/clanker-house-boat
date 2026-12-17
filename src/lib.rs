@@ -439,13 +439,23 @@ impl World {
             }
         }
         let at = input.pointer.map(|(x, y)| vec2(x as f32, y as f32));
-        let on_button = at.is_some_and(|p| build::button_rect().contains(p));
+        // The button that opens it, or the one that shuts it.
+        let button = if self.build.open {
+            build::done_rect()
+        } else {
+            build::button_rect()
+        };
+        let on_button = at.is_some_and(|p| button.contains(p));
         if pressed.start || (pressed.mouse_left && on_button) {
             self.build.open = !self.build.open;
             self.build.refused = None;
+            self.build.b_tap = false;
+            self.build.held = 0;
             if self.build.open {
                 let (c0, r0, c1, r1) = self.boat.hull_cells_box();
                 self.build.cursor = ((c0 + c1) / 2, (r0 + r1) / 2);
+                // A floor that went since it was last shown is not one to build on.
+                self.build.floor = self.build.floor.min(build::floors_shown(&self.boat) - 1);
             }
             return;
         }
@@ -471,28 +481,62 @@ impl World {
             }
         }
         if input.wheel != 0 {
-            let len = build::BAR.len() as i32;
-            self.build.tool =
-                (self.build.tool as i32 + input.wheel.signum()).rem_euclid(len) as usize;
+            self.build.turn_tool(input.wheel.signum());
         }
-        if pressed.b {
-            let floors = (self.boat.top_floor() + 2).min(boat::FLOORS);
-            self.build.floor = (self.build.floor + 1) % floors;
-        }
+        let floors = build::floors_shown(&self.boat);
         let (mut col, mut row) = self.build.cursor;
-        if pressed.left {
-            col -= 1;
+        let arrow = pressed.left || pressed.right || pressed.up || pressed.down;
+        if pressed.b {
+            self.build.b_tap = true;
         }
-        if pressed.right {
-            col += 1;
+        if input.b {
+            // With {b} held the arrows work the bar and the floors, so a
+            // controller picks a piece with no digits and no wheel.
+            if arrow {
+                self.build.b_tap = false;
+            }
+            if pressed.left {
+                self.build.turn_tool(-1);
+            }
+            if pressed.right {
+                self.build.turn_tool(1);
+            }
+            if pressed.up {
+                self.build.floor = (self.build.floor + 1).min(floors - 1);
+            }
+            if pressed.down {
+                self.build.floor = self.build.floor.saturating_sub(1);
+            }
+            self.build.held = 0;
+        } else {
+            // {b} let go with no arrow pressed: the next floor, round to the deck.
+            if self.build.b_tap {
+                self.build.b_tap = false;
+                self.build.floor = (self.build.floor + 1) % floors;
+            }
+            let (dx, dy) = (input.axis_x() as i32, input.axis_y() as i32);
+            if arrow {
+                self.build.held = 0;
+                col += i32::from(pressed.right) - i32::from(pressed.left);
+                row += i32::from(pressed.down) - i32::from(pressed.up);
+            } else if (dx, dy) == (0, 0) {
+                self.build.held = 0;
+            } else {
+                // An arrow held walks the cursor on after a moment.
+                self.build.held += 1;
+                let h = self.build.held;
+                if h >= build::REPEAT_AFTER
+                    && (h - build::REPEAT_AFTER).is_multiple_of(build::REPEAT_EVERY)
+                {
+                    col += dx;
+                    row += dy;
+                }
+            }
         }
-        if pressed.up {
-            row -= 1;
-        }
-        if pressed.down {
-            row += 1;
-        }
-        let on_bar = at.is_some_and(|p| p.y >= build::BAR_Y);
+        self.build.floor = self.build.floor.min(floors - 1);
+        // The pointer over the bar or a floor's tab is not over the boat.
+        let tab = at.and_then(|p| (0..floors).find(|&f| build::floor_rect(f).contains(p)));
+        let on_bar = tab.is_some() || at.is_some_and(|p| build::panel_rect().contains(p));
         if let Some(p) = at
             && !on_bar
             && input.pointer != self.prev_input.pointer
@@ -505,7 +549,9 @@ impl World {
             row.clamp(0, boat::GRID_H - 1),
         );
         if pressed.mouse_left && on_bar {
-            if let Some(p) = at
+            if let Some(f) = tab {
+                self.build.floor = f;
+            } else if let Some(p) = at
                 && let Some(i) = (0..build::BAR.len()).find(|&i| build::slot_rect(i).contains(p))
             {
                 self.build.tool = i;
@@ -513,39 +559,35 @@ impl World {
             return;
         }
         let (col, row) = self.build.cursor;
-        if pressed.a || pressed.mouse_left {
-            self.try_build(self.build.tool(), self.build.floor, col, row, false, events);
+        let tool = self.build.tool();
+        let act = pressed.a || pressed.mouse_left;
+        if pressed.mouse_right || (act && tool == Tool::Remove) {
+            self.try_clear(col, row, events);
+        } else if act {
+            self.try_build(tool, self.build.floor, col, row, false, events);
         }
-        if pressed.mouse_right {
-            let caps = stores::caps(&self.boat);
-            match build::clear(
-                &mut self.boat,
-                &mut self.stores,
-                &caps,
-                self.build.floor,
-                col,
-                row,
-            ) {
-                Ok(_) => {
-                    events.push(Event::Cleared {
-                        floor: self.build.floor,
-                        col,
-                        row,
-                    });
-                    // A crate or barrel taken away holds less: the rest goes overboard.
-                    let lost = self.stores.trim(&stores::caps(&self.boat));
-                    if let Some(g) = Good::ALL.into_iter().find(|&g| lost.get(g) > 0) {
-                        self.say(format!(
-                            "No room left for {} {}: it goes over the side.",
-                            lost.get(g),
-                            g.name()
-                        ));
-                    }
+    }
+
+    /// Clears the cell at the cursor on the floor shown, or says why not.
+    fn try_clear(&mut self, col: i32, row: i32, events: &mut Vec<Event>) {
+        let floor = self.build.floor;
+        let caps = stores::caps(&self.boat);
+        match build::clear(&mut self.boat, &mut self.stores, &caps, floor, col, row) {
+            Ok(_) => {
+                events.push(Event::Cleared { floor, col, row });
+                // A crate or barrel taken away holds less: the rest goes overboard.
+                let lost = self.stores.trim(&stores::caps(&self.boat));
+                if let Some(g) = Good::ALL.into_iter().find(|&g| lost.get(g) > 0) {
+                    self.say(format!(
+                        "No room left for {} {}: it goes over the side.",
+                        lost.get(g),
+                        g.name()
+                    ));
                 }
-                Err(reason) => {
-                    self.build.refused = Some((reason, 120));
-                    events.push(Event::Refused { reason });
-                }
+            }
+            Err(reason) => {
+                self.build.refused = Some((reason, 120));
+                events.push(Event::Refused { reason });
             }
         }
     }
