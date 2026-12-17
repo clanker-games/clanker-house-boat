@@ -63,8 +63,9 @@ pub fn lights(w: &World, d: &mut DrawList) {
                 }
             }
             Landmark::Lanterns => {
+                let (_, (r, g, b)) = landmarks::festival_colors(n);
                 for (k, p) in lantern_spots(w, n, lx).into_iter().enumerate() {
-                    d.light(p, 20.0, Color::rgb(255, 190, 110))
+                    d.light(p, 20.0, Color::rgb(r, g, b))
                         .bands(3)
                         .tag("lantern_light", n * 64 + k as u32);
                 }
@@ -420,8 +421,9 @@ fn herons(w: &World, d: &mut DrawList, n: u32, lx: f32, flying: bool) {
     let (before, after) = landmarks::span(Landmark::Herons);
     let x0 = lx - before;
     let x1 = lx + after;
+    let more = landmarks::lap(n).min(3);
     if flying {
-        for k in 0..3u32 {
+        for k in 0..3 + more * 2 {
             let len = x1 - x0;
             let t = ((w.tick as f32 * (0.4 + 0.1 * k as f32)) + roll(n, k) * len) % len;
             let x = x0 + t;
@@ -434,15 +436,15 @@ fn herons(w: &World, d: &mut DrawList, n: u32, lx: f32, flying: bool) {
             };
             d.circle(p + vec2(4.0, 10.0), 2.0, INK)
                 .blend(Blend::Darker)
-                .tag("heron_shadow", n * 4 + k);
+                .tag("heron_shadow", n * 16 + k);
             d.line(p + vec2(-6.0, -flap), p, SNOW1)
-                .tag("heron_fly", n * 4 + k);
+                .tag("heron_fly", n * 16 + k);
             d.line(p + vec2(-6.0, flap), p, SNOW1)
-                .tag("heron_fly", n * 4 + k);
+                .tag("heron_fly", n * 16 + k);
             d.rect(Rect::new(p.x - 2.0, p.y - 1.0, 6.0, 2.0), SNOW2)
-                .tag("heron_fly", n * 4 + k);
+                .tag("heron_fly", n * 16 + k);
             d.line(p + vec2(4.0, 0.0), p + vec2(8.0, 0.0), FIRE2)
-                .tag("heron_fly", n * 4 + k);
+                .tag("heron_fly", n * 16 + k);
         }
         return;
     }
@@ -468,7 +470,7 @@ fn herons(w: &World, d: &mut DrawList, n: u32, lx: f32, flying: bool) {
                 .tag("reed", k * 2 + off);
             d.line(base + vec2(2.0, 0.0), base + vec2(2.0 + sway, -7.0), MARSH3)
                 .tag("reed", k * 2 + off);
-            if roll(k, off + 3) < 0.12 {
+            if roll(k, off + 3) < 0.12 + 0.04 * more as f32 {
                 let p = fl(vec2(x, bank + into * 3.0));
                 heron_standing(w, d, p, k * 2 + off);
             }
@@ -663,7 +665,7 @@ fn lantern_spots(w: &World, n: u32, lx: f32) -> Vec<Vec2> {
 /// The lantern festival: paper lanterns on the water and strung along the
 /// bank, and a crowd watching.
 fn lanterns(w: &World, d: &mut DrawList, n: u32, lx: f32) {
-    let colors = [FIRE2, FIRE1, ROOF3, FIRE2];
+    let (colors, _) = landmarks::festival_colors(n);
     for (k, p) in lantern_spots(w, n, lx).into_iter().enumerate() {
         let k = k as u32;
         d.rect(Rect::new(p.x - 2.0, p.y + 1.0, 5.0, 2.0), INK)

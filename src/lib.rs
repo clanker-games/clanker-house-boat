@@ -958,13 +958,16 @@ impl World {
             Landmark::Barge => {
                 let half = self.river.half_width(lx);
                 let side = if landmarks::top_side(n) { -1.0 } else { 1.0 };
-                for i in 0..12u32 {
+                let pieces = 12 + 4 * landmarks::lap(n).min(3);
+                for i in 0..pieces {
                     let k = match i % 6 {
                         0 => flotsam::Kind::Crate,
                         3 => flotsam::Kind::Barrel,
                         _ => flotsam::Kind::Scrap,
                     };
-                    let px = lx - 120.0 + i as f32 * 40.0 + self.rng.range_f32(-10.0, 10.0);
+                    let px = lx - 120.0
+                        + i as f32 * 480.0 / pieces as f32
+                        + self.rng.range_f32(-10.0, 10.0);
                     let py = self.river.center(px) + side * half * self.rng.range_f32(0.1, 0.6);
                     let roll = self.rng.u32();
                     self.flotsam.put(k, vec2(px, py), roll);
@@ -990,11 +993,13 @@ impl World {
             }
             Landmark::Lighthouse => {
                 let caps = stores::caps(&self.boat);
+                // Each lap the keeper knows us better, and the parcel grows.
+                let more = 2 + landmarks::lap(n).min(3);
                 let gift = [
-                    (Good::Food, 10),
-                    (Good::Water, 10),
-                    (Good::Cloth, 6),
-                    (Good::Scrap, 6),
+                    (Good::Food, 5 * more),
+                    (Good::Water, 5 * more),
+                    (Good::Cloth, 3 * more),
+                    (Good::Scrap, 3 * more),
                 ];
                 let at = self.boat.center();
                 for (k, (g, n)) in gift.into_iter().enumerate() {
@@ -1009,7 +1014,13 @@ impl World {
                     }
                 }
                 events.push(Event::Gift);
-                self.say("The lighthouse keeper rows out with a parcel for us.");
+                if n >= landmarks::COUNT {
+                    self.say(
+                        "The lighthouse keeper rows out again, with a bigger parcel this time.",
+                    );
+                } else {
+                    self.say("The lighthouse keeper rows out with a parcel for us.");
+                }
             }
             Landmark::Mill => {
                 // The miller grinds our spare wood's worth into flour: food for wood.
@@ -1052,9 +1063,12 @@ impl World {
                     m.rest = (m.rest + 0.25).min(1.0);
                 }
                 events.push(Event::Festival);
-                self.say(format!(
-                    "The lantern festival{lap}! Lanterns drift past and the crew cheer."
-                ));
+                let line = match landmarks::lap(n) % 3 {
+                    0 => "The lantern festival{lap}! Lanterns drift past and the crew cheer.",
+                    1 => "The lantern festival{lap}! This year the lanterns are blue and silver.",
+                    _ => "The lantern festival{lap}! This year the lanterns are green and gold.",
+                };
+                self.say(line.replace("{lap}", lap));
             }
         }
     }

@@ -181,3 +181,22 @@ fn the_lantern_festival_cheers_the_crew_and_lights_the_water() {
     w.draw(&mut d);
     assert!(d.tagged("lantern").count() > 0, "no lanterns in view");
 }
+
+#[test]
+fn later_laps_bring_small_changes() {
+    // The second festival has blue and silver lanterns.
+    let (w, events) = run("near19", 1500, 1);
+    assert!(events.iter().any(|e| matches!(e, Event::Festival)));
+    assert!(w.log.iter().any(|l| l.text.contains("blue and silver")));
+    let mut d = DrawList::default();
+    w.draw(&mut d);
+    let blue = d
+        .tagged("lantern")
+        .filter(|c| matches!(c.op, Op::Rect { color, .. } if color == house_boat::colors::SNOW2))
+        .count();
+    assert!(blue > 0, "no blue and silver lanterns in view");
+    // The keeper's second parcel is bigger, and says so.
+    let (w, events) = run("near16", 1500, 1);
+    assert!(events.iter().any(|e| matches!(e, Event::Gift)));
+    assert!(w.log.iter().any(|l| l.text.contains("bigger parcel")));
+}

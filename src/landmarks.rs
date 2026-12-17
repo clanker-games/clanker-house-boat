@@ -93,6 +93,23 @@ fn lap_start(lap: u32) -> f32 {
     (0..lap).map(|l| LAP * lap_scale(l)).sum()
 }
 
+/// Which time round the river landmark number `n` is on: 0 the first, then
+/// 1, 2 and so on. Later laps bring small changes.
+pub fn lap(n: u32) -> u32 {
+    n / COUNT
+}
+
+/// The lantern festival's colors on a lap: three sets in turn, with the color
+/// of their glow.
+pub fn festival_colors(n: u32) -> ([engine::prelude::Color; 4], (u8, u8, u8)) {
+    use crate::colors::*;
+    match lap(n) % 3 {
+        0 => ([FIRE2, FIRE1, ROOF3, FIRE2], (255, 190, 110)),
+        1 => ([SNOW2, FOAM, WATER4, SNOW2], (170, 210, 255)),
+        _ => ([LEAF4, FIELD3, FIRE2, LEAF4], (210, 240, 140)),
+    }
+}
+
 /// Landmark number `n` (counting from 0 along the whole river): what it is and
 /// its x in the world.
 pub fn at(n: u32) -> (Landmark, f32) {
