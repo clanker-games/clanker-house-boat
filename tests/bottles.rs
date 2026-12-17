@@ -39,7 +39,13 @@ fn the_notes_come_in_order_and_then_wash_out() {
         let at = w.boat.center();
         w.flotsam.put(Kind::Bottle, at, n as u32);
         w.step(&Input::default(), &mut events);
-        let last = &w.log.last().expect("nothing in the log").text;
+        let last = &w
+            .log
+            .iter()
+            .rev()
+            .find(|l| !l.text.starts_with("Milestone"))
+            .expect("nothing in the log")
+            .text;
         assert!(last.starts_with("A note in a bottle"), "{last}");
         if let Some(note) = NOTES.get(n) {
             assert!(last.contains(note));

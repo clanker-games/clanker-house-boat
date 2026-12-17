@@ -11,6 +11,7 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- Fourteen milestones of the voyage, from a bed aboard to a hundred miles down: each is told in the log once, with a chime, and the voyage log lists them and the next one.
 - A houseboat drifts down an endless river through six regions; steer with up and down, or leave it and it steers itself.
 - Driftwood, crates, barrels, bundles and baskets float down with you: click one to throw a hook, or run the hull into it. The fishing rod brings in food on its own.
 - Build mode ({start} or the BUILD button): add hull, rooms, stairs and floors above from the bar at the bottom. Left alone, the crew build by their own plan.

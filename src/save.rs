@@ -45,6 +45,9 @@ pub struct Kept {
     /// The pace the river was going at.
     #[serde(default = "plain_pace")]
     pub speed: u8,
+    /// The milestones reached; an older save marks them on its first look.
+    #[serde(default)]
+    pub milestones: Option<u32>,
 }
 
 fn plain_pace() -> u8 {
@@ -80,6 +83,7 @@ impl Kept {
             dressed: w.dressed,
             notes: w.notes,
             speed: w.speed,
+            milestones: w.milestones,
         }
     }
 
@@ -101,6 +105,7 @@ impl Kept {
         w.steamer_mile = self.steamer_mile;
         w.dressed = self.dressed;
         w.notes = self.notes;
+        w.milestones = self.milestones;
         w.speed = self.speed.clamp(1, crate::MAX_SPEED);
         let x = w.boat.center().x;
         w.flotsam = crate::flotsam::Flotsam::new(x - 300.0);

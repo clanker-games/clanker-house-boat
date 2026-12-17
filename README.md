@@ -17,7 +17,7 @@ Numbers for the pace, the crew and the boat are in `tuning.toml`.
 - **Click** something floating: throw a hook at it.
 - **Point** at one of the crew: a card shows what they are doing and how fed, watered and rested they are. Point at something afloat to see what it is.
 - **Enter**, or the BUILD button: build mode. Pick a piece from the bar (digit keys, the wheel or a click), click the boat to build (or move with the arrows and press **Z**), right click to take a piece off, **X** to change floor.
-- **Z** outside build mode, or the LOG button: the voyage log, with the notes found in bottles. Z again or a click shuts it.
+- **Z** outside build mode, or the LOG button: the voyage log, with the milestones reached and the notes found in bottles. Z again or a click shuts it.
 - **X** outside build mode, or the ANCHOR button: drop the anchor and hold still for up to a minute.
 - Leave it for 30 seconds and a panel shows who is aboard and what each is doing; the crew steer, fish, hook and build by their own plan.
 

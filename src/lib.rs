@@ -15,6 +15,7 @@ pub mod ice;
 pub mod landmarks;
 pub mod landmarks_draw;
 pub mod lessons;
+pub mod milestones;
 pub mod pet;
 pub mod river;
 pub mod save;
@@ -136,6 +137,8 @@ pub struct LogLine {
 pub enum Event {
     /// A gull settled on the boat, crying once.
     Gull { x: f32, y: f32 },
+    /// The voyage reached milestone `n` of `milestones::ALL`.
+    Milestone { n: u32 },
     /// The boat reached landmark number `n`.
     Landmark { n: u32, kind: landmarks::Landmark },
     /// The crew traded at the market.
@@ -287,6 +290,10 @@ pub struct World {
     /// A gull sitting on the boat, or coming or going.
     #[serde(default)]
     pub gull: Option<gull::Gull>,
+    /// The milestones reached, as bits of `milestones::ALL`; none before the
+    /// first look, which marks what is already so without a word.
+    #[serde(default)]
+    pub milestones: Option<u32>,
 }
 
 fn one() -> u8 {
@@ -983,6 +990,7 @@ impl World {
             self.miles = mile;
             events.push(Event::Mile { mile });
         }
+        milestones::step(self, events);
         self.step_camera();
         self.prev_input = *input;
         Lessons::step_in(self, lessons::LESSONS, |w| &mut w.lessons);
@@ -1498,6 +1506,7 @@ impl Game for World {
             speed: 1,
             notes: 0,
             gull: None,
+            milestones: None,
             journal: false,
             steamer: None,
             steamer_mile: traffic::FIRST_MILE,
@@ -1565,7 +1574,7 @@ impl Game for World {
             Event::Gift => "gift",
             Event::Landmark { .. } => "landmark",
             Event::LockOpened { .. } | Event::FerryCrossed { .. } => "lock",
-            Event::Festival => "gift",
+            Event::Festival | Event::Milestone { .. } => "gift",
             Event::Picked { .. } => "picked",
             Event::Thunder { near: true } => "thunder_near",
             Event::Thunder { near: false } => "thunder_far",

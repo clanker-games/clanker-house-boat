@@ -265,6 +265,27 @@ fn journal(w: &World, d: &mut DrawList) {
         lines.push((part, WHITE));
     }
     lines.push((String::new(), WHITE));
+    let reached = crate::milestones::reached(w);
+    lines.push((
+        format!(
+            "MILESTONES  {} OF {}",
+            reached.len(),
+            crate::milestones::ALL.len()
+        ),
+        FIELD3,
+    ));
+    let mut told = if reached.is_empty() {
+        "None yet.".to_string()
+    } else {
+        format!("{}.", reached.join(", "))
+    };
+    if let Some(next) = crate::milestones::next(w) {
+        told.push_str(&format!(" Next: {}.", next.to_lowercase()));
+    }
+    for part in wrap(&told, most) {
+        lines.push((part, WHITE));
+    }
+    lines.push((String::new(), WHITE));
     let found = (w.notes as usize).min(crate::flotsam::NOTES.len());
     lines.push((
         format!(
@@ -279,7 +300,7 @@ fn journal(w: &World, d: &mut DrawList) {
             STONE3,
         ));
     }
-    let room = 16usize;
+    let room = 24usize;
     for note in crate::flotsam::NOTES[..found].iter().rev() {
         let parts = wrap(note, most);
         if lines.len() + parts.len() > room {
