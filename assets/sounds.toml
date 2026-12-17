@@ -21,6 +21,7 @@ thunder_near = { preset = "thunder_close", energy = -26, vary = 1.0 }  # lightni
 thunder_far = { preset = "thunder_far", energy = -26, vary = 1.0 }     # a far storm rumbling
 
 anchor_down = { preset = "splat", pitch = 0.5, stretch = 1.6, energy = -32.5, vary = 0.6 }  # the anchor into the water
+gull = { preset = "pipe", pitch = 2.3, stretch = 0.45, energy = -38, vary = 1.0 }  # a gull's cry as it lands on the rail
 anchor_up = { preset = "drag", pitch = 0.8, stretch = 1.2, energy = -33, vary = 0.6 }  # the rope hauled in
 [river]           # water along the hull: low, soft, steady
 loop = 4.0

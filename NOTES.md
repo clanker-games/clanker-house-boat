@@ -39,7 +39,7 @@ v0.3, dated today, and commits nothing. -->
 - Now and then on a fine day out of winter, a striped hot air balloon drifts slowly over the river, its shadow sliding along below it.
 - When the stores are full to spare, the crew dress the boat at dawn, a step at a time: bunting round the top floor, then flower boxes over the side, then a red stripe painted along the hull. Each costs some cloth and wood.
 - Rainy days in spring flood the river: it runs high, fast and muddy brown, and more driftwood comes down with it.
-- Now and then by day a gull glides in and sits on the rail of the top floor for a while, then flies off downstream, sooner if someone walks too close.
+- Now and then by day a gull glides in and sits on the rail of the top floor for a while, then flies off downstream, sooner if someone walks too close. It gives one quiet cry as it lands.
 - The crew panel shows how many things have been hauled aboard this voyage.
 - On the first fine morning after a wet day, out of winter, a rainbow stands over the river from 7 till 11. On clear nights a shooting star streaks across the sky now and then.
 - The new day's line in the log reads "clear skies ahead" in place of "a clear morning", since it shows at midnight.

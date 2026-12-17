@@ -20,13 +20,13 @@ fn count(w: &World, tag: &str) -> usize {
     d.tagged(tag).count()
 }
 
-/// Steps until a gull sits on the boat.
-fn until_sitting(w: &mut World) {
+/// Steps until a gull sits on the boat, and the events on the way.
+fn until_sitting(w: &mut World) -> Vec<house_boat::Event> {
     let mut events = Vec::new();
     for _ in 0..20000 {
         w.step(&Input::default(), &mut events);
         if w.gull.as_ref().is_some_and(|g| g.flight == Flight::Sitting) {
-            return;
+            return events;
         }
     }
     panic!("no gull sat down");
@@ -35,7 +35,11 @@ fn until_sitting(w: &mut World) {
 #[test]
 fn a_gull_lands_on_the_top_floor_sits_and_flies_off() {
     let mut w = world(4);
-    until_sitting(&mut w);
+    let cried = until_sitting(&mut w)
+        .iter()
+        .filter(|e| matches!(e, house_boat::Event::Gull { .. }))
+        .count();
+    assert_eq!(cried, 1, "one cry as it lands");
     let g = w.gull.clone().expect("gull");
     assert_eq!(g.floor, w.boat.top_floor());
     assert!(w.boat.has(g.floor, g.col, g.row));

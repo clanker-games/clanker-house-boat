@@ -134,6 +134,8 @@ pub struct LogLine {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Event {
+    /// A gull settled on the boat, crying once.
+    Gull { x: f32, y: f32 },
     /// The boat reached landmark number `n`.
     Landmark { n: u32, kind: landmarks::Landmark },
     /// The crew traded at the market.
@@ -972,7 +974,7 @@ impl World {
         if let Some(p) = &mut self.pet {
             p.step(&self.boat, &mut self.rng, night);
         }
-        gull::step(self);
+        gull::step(self, events);
         let mile = self.mile().floor() as u32;
         if mile > self.miles {
             self.miles = mile;
@@ -1561,6 +1563,7 @@ impl Game for World {
             Event::Thunder { near: false } => "thunder_far",
             Event::Steamer { .. } => "whistle",
             Event::Dog => "joined",
+            Event::Gull { .. } => "gull",
             Event::Anchor { down: true } => "anchor_down",
             Event::Anchor { down: false } => "anchor_up",
             Event::Mile { .. }
@@ -1576,7 +1579,8 @@ impl Game for World {
             | Event::Iced { x, y }
             | Event::Landed { x, y, .. }
             | Event::Picked { x, y, .. }
-            | Event::Steamer { x, y } => Some((x, y)),
+            | Event::Steamer { x, y }
+            | Event::Gull { x, y } => Some((x, y)),
             _ => None,
         }
     }

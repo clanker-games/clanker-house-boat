@@ -85,7 +85,7 @@ fn fair(w: &World) -> bool {
 }
 
 /// One step: maybe a gull comes, and the one there is glides, sits or goes.
-pub fn step(w: &mut World) {
+pub fn step(w: &mut World, events: &mut Vec<crate::Event>) {
     if w.gull.is_none() {
         if !w.tick.is_multiple_of(WINDOW) || !fair(w) {
             return;
@@ -151,6 +151,8 @@ pub fn step(w: &mut World) {
             if len <= GLIDE {
                 g.off = Vec2::ZERO;
                 g.flight = Flight::Sitting;
+                let at = perch(&w.boat, g);
+                events.push(crate::Event::Gull { x: at.x, y: at.y });
             } else {
                 g.off -= g.off / len * GLIDE;
             }
