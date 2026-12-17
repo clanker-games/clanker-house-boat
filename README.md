@@ -28,4 +28,4 @@ Ten landmarks in a lap of 20 miles, then round again further apart: the landing,
 cargo sim run --set start=homestead --input "wait:3000" --shot end
 ```
 
-Starts: `voyage` (the default), `homestead`, `auto`, `leaky`, `hungry`, and `near0` to `near9` for a boat just before each landmark (`near10` and up for the later laps). `--set day.weather=storm` and `--set day.start_hour=22` hold the weather and set the hour. docs/design.md is the design, docs/plan.md what is built, and NOTES.md what changed for players.
+Starts: `voyage` (the default), `homestead`, `auto`, `leaky`, `hungry`, and `near0` to `near9` for a boat just before each landmark (`near10` and up for the later laps). `--set day.weather=storm` and `--set day.start_hour=22` hold the weather and set the hour; `--set day.start_hour=200` starts on day 9, in winter. docs/design.md is the design, docs/plan.md what is built, and NOTES.md what changed for players.
