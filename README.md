@@ -14,6 +14,7 @@ Numbers for the pace, the crew and the boat are in `tuning.toml`.
 
 - **Up and down** (or W and S): steer across the river. Let go for 10 seconds and the helm goes to auto.
 - **Click** something floating: throw a hook at it.
+- **Point** at one of the crew: a card shows what they are doing and how fed, watered and rested they are.
 - **Enter**, or the BUILD button: build mode. Pick a piece from the bar (digit keys, the wheel or a click), click the boat to build (or move with the arrows and press **Z**), right click to take a piece off, **X** to change floor.
 - **X** outside build mode, or the ANCHOR button: drop the anchor and hold still for up to a minute.
 - Leave it for 30 seconds and a panel shows who is aboard and what each is doing; the crew steer, fish, hook and build by their own plan.

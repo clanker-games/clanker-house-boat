@@ -1041,6 +1041,7 @@ pub fn hud(w: &World, d: &mut DrawList) {
         build_bar(w, d);
     }
     log(w, d);
+    crew_card(w, d);
     let caps = crate::stores::caps(&w.boat);
     let mut x = 4.0;
     d.rect(Rect::new(0.0, 12.0, 5.0 * 76.0 + 4.0, 11.0), PANEL)
@@ -1363,5 +1364,67 @@ fn snow(d: &mut DrawList, t: f32, storm: bool) {
         };
         d.rect(Rect::new(x.floor(), y.floor(), size, size), SNOW2)
             .tag("snow", i);
+    }
+}
+
+/// The crew member under the pointer, if any: on a floor that shows, within a
+/// few pixels of where they are drawn.
+pub fn crew_under(w: &World, at: Vec2) -> Option<&crate::crew::Member> {
+    let shown = w.shown_floor();
+    w.crew
+        .iter()
+        .filter(|m| m.floor <= shown)
+        .map(|m| (m, (m.world(&w.boat) - at).length()))
+        .filter(|(_, d)| *d <= 6.0)
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(m, _)| m)
+}
+
+/// Pointing at one of the crew shows a card by them: their name, what they are
+/// doing, and how fed, watered and rested they are.
+fn crew_card(w: &World, d: &mut DrawList) {
+    if w.build.open {
+        return;
+    }
+    let Some(at) = World::pointer(&w.prev_input, w.camera) else {
+        return;
+    };
+    let Some(m) = crew_under(w, at) else {
+        return;
+    };
+    let p = fl(m.world(&w.boat) - w.camera);
+    d.rect_outline(Rect::new(p.x - 7.0, p.y - 7.0, 15.0, 15.0), WHITE)
+        .tag("crew_card", m.id);
+    let title = format!("{} {}", m.name().to_uppercase(), m.job.verb());
+    let wide = (8.0 * title.len() as f32 + 8.0).max(96.0);
+    let tall = 46.0;
+    let x = (p.x + 10.0).min(crate::VIEW_W - wide - 2.0);
+    let y = if p.y + 10.0 + tall > crate::VIEW_H - 2.0 {
+        p.y - 10.0 - tall
+    } else {
+        p.y + 10.0
+    };
+    d.rect(Rect::new(x, y, wide, tall), PANEL)
+        .tag("crew_card", m.id);
+    d.text(vec2(x + 4.0, y + 3.0), title, WHITE)
+        .tag("crew_card", m.id);
+    for (k, (name, v, color)) in [
+        ("FOOD", m.food, FIRE2),
+        ("WATER", m.water, WATER4),
+        ("REST", m.rest, FIELD3),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let row = y + 14.0 + 10.0 * k as f32;
+        d.text(vec2(x + 4.0, row), name, SNOW1)
+            .tag("crew_card", m.id);
+        let bar = Rect::new(x + 48.0, row + 1.0, 40.0, 5.0);
+        d.rect(bar, INK).tag("crew_card", m.id);
+        let fill = (v.clamp(0.0, 1.0) * 40.0).round();
+        if fill > 0.0 {
+            d.rect(Rect::new(bar.x, bar.y, fill, bar.h), color)
+                .tag("crew_card", m.id);
+        }
     }
 }

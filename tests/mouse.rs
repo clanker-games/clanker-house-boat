@@ -143,3 +143,46 @@ fn a_crate_cleared_from_full_stores_tips_the_extra_overboard() {
     }
     w.check_invariants().unwrap();
 }
+
+/// Pointing at one of the crew shows a card with their name and their needs;
+/// pointing at open water shows none.
+#[test]
+fn pointing_at_a_crew_member_shows_their_card() {
+    let mut w = World::new(1, Tuning::default());
+    let mut events = Vec::new();
+    for _ in 0..30 {
+        w.step(&Input::default(), &mut events);
+    }
+    let m = w.crew[0].clone();
+    let at = m.world(&w.boat) - w.camera;
+    let input = Input {
+        pointer: Some((at.x.round() as i32, at.y.round() as i32)),
+        ..Input::default()
+    };
+    w.step(&input, &mut events);
+    // Where they stand after the step.
+    let m = w.crew.iter().find(|c| c.id == m.id).unwrap().clone();
+    let at = m.world(&w.boat) - w.camera;
+    let input = Input {
+        pointer: Some((at.x.round() as i32, at.y.round() as i32)),
+        ..Input::default()
+    };
+    w.step(&input, &mut events);
+    let mut d = DrawList::default();
+    w.draw(&mut d);
+    assert!(d.tagged("crew_card").count() > 0, "no card");
+    let name = m.name().to_uppercase();
+    assert!(
+        d.tagged("crew_card")
+            .any(|c| matches!(&c.op, Op::Text { text, .. } if text.starts_with(&name))),
+        "the card does not name {name}"
+    );
+    let input = Input {
+        pointer: Some((2, 200)),
+        ..Input::default()
+    };
+    w.step(&input, &mut events);
+    let mut d = DrawList::default();
+    w.draw(&mut d);
+    assert_eq!(d.tagged("crew_card").count(), 0);
+}
