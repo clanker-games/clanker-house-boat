@@ -1,0 +1,2186 @@
+{
+  "snapshot": 1,
+  "game": "house_boat",
+  "frame": 648000,
+  "assets": "71880c6f2d759ba1",
+  "state": {
+    "rng": {
+      "state": 7674972387054280862
+    },
+    "tuning": {
+      "start": "voyage",
+      "river": {
+        "base_half_width": 118.0,
+        "meander": 120.0,
+        "current": 26.0
+      },
+      "boat": {
+        "steer_accel": 70.0,
+        "steer_max": 50.0,
+        "drag": 1.6,
+        "sail_push": 2.5,
+        "leak_drag": 0.04,
+        "knock_wait": 90,
+        "anchor_hold": 3600,
+        "anchor_rest": 1200
+      },
+      "camera": {
+        "boat_at": 200.0,
+        "follow": 0.04,
+        "idle_helm": 600,
+        "watch_after": 1800
+      },
+      "flotsam": {
+        "gap": 70.0,
+        "speed": 0.45,
+        "reach": 150.0,
+        "throw": 18,
+        "reel": 40,
+        "auto_every": 60
+      },
+      "day": {
+        "length": 14400,
+        "start_hour": 7.0,
+        "grow_steps": 7200,
+        "rain_every": 300,
+        "storm_every": 1500,
+        "season_days": 4,
+        "weather": ""
+      },
+      "build": {
+        "auto": true,
+        "auto_every": 600
+      },
+      "crew": {
+        "food_days": 0.45,
+        "water_days": 0.35,
+        "awake_days": 0.75,
+        "sleep_days": 0.25,
+        "walk": 1.6,
+        "repair_steps": 240,
+        "fish_every": 600
+      }
+    },
+    "ids": {
+      "next": 0
+    },
+    "tick": 648000,
+    "river": {
+      "seed": 2136808146,
+      "base_half_width": 118.0,
+      "meander": 120.0
+    },
+    "boat": {
+      "pos": {
+        "x": 336581.34,
+        "y": -127.67639
+      },
+      "vy": 4.9459677,
+      "vx": 27.26,
+      "cells": [
+        {
+          "floor": 0,
+          "col": 0,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 1,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 2,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 3,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 4,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 5,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 6,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 7,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 8,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 9,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 10,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 11,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 12,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 13,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 14,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 15,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 16,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 17,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 0,
+          "row": 2,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 1,
+          "row": 2,
+          "room": "lantern",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 2,
+          "row": 2,
+          "room": "barrel",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 3,
+          "row": 2,
+          "room": "crate",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 4,
+          "row": 2,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 5,
+          "row": 2,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 6,
+          "row": 2,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 7,
+          "row": 2,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 8,
+          "row": 2,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 9,
+          "row": 2,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 10,
+          "row": 2,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 11,
+          "row": 2,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 12,
+          "row": 2,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 13,
+          "row": 2,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 14,
+          "row": 2,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 15,
+          "row": 2,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 16,
+          "row": 2,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 17,
+          "row": 2,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 0,
+          "row": 3,
+          "room": "fishing",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 1,
+          "row": 3,
+          "room": "bed",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 2,
+          "row": 3,
+          "room": "fishing",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 3,
+          "row": 3,
+          "room": "bed",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 4,
+          "row": 3,
+          "room": "sail",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 5,
+          "row": 3,
+          "room": "lantern",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 6,
+          "row": 3,
+          "room": "barrel",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 7,
+          "row": 3,
+          "room": "lantern",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 8,
+          "row": 3,
+          "room": "stairs",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 9,
+          "row": 3,
+          "room": "crate",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 10,
+          "row": 3,
+          "room": "planter",
+          "leak": 0,
+          "fill": 1800
+        },
+        {
+          "floor": 0,
+          "col": 11,
+          "row": 3,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 12,
+          "row": 3,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 13,
+          "row": 3,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 14,
+          "row": 3,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 15,
+          "row": 3,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 16,
+          "row": 3,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 17,
+          "row": 3,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 0,
+          "row": 4,
+          "room": "bed",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 1,
+          "row": 4,
+          "room": "bed",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 2,
+          "row": 4,
+          "room": "barrel",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 3,
+          "row": 4,
+          "room": "crate",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 4,
+          "row": 4,
+          "room": "lantern",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 5,
+          "row": 4,
+          "room": "bed",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 6,
+          "row": 4,
+          "room": "planter",
+          "leak": 0,
+          "fill": 1800
+        },
+        {
+          "floor": 0,
+          "col": 7,
+          "row": 4,
+          "room": "crate",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 8,
+          "row": 4,
+          "room": "crate",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 9,
+          "row": 4,
+          "room": "barrel",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 10,
+          "row": 4,
+          "room": "planter",
+          "leak": 0,
+          "fill": 1800
+        },
+        {
+          "floor": 0,
+          "col": 11,
+          "row": 4,
+          "room": "barrel",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 12,
+          "row": 4,
+          "room": "bed",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 13,
+          "row": 4,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 14,
+          "row": 4,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 15,
+          "row": 4,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 16,
+          "row": 4,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 17,
+          "row": 4,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 0,
+          "row": 5,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 1,
+          "row": 5,
+          "room": "crate",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 2,
+          "row": 5,
+          "room": "crate",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 3,
+          "row": 5,
+          "room": "sail",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 4,
+          "row": 5,
+          "room": "barrel",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 5,
+          "row": 5,
+          "room": "bed",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 6,
+          "row": 5,
+          "room": "fishing",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 7,
+          "row": 5,
+          "room": "stove",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 8,
+          "row": 5,
+          "room": "workbench",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 9,
+          "row": 5,
+          "room": "fishing",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 10,
+          "row": 5,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 11,
+          "row": 5,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 12,
+          "row": 5,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 13,
+          "row": 5,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 14,
+          "row": 5,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 15,
+          "row": 5,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 16,
+          "row": 5,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 17,
+          "row": 5,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 0,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 1,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 2,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 3,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 4,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 5,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 6,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 7,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 8,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 9,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 10,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 11,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 12,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 13,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 14,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 15,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 16,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 17,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 0,
+          "row": 7,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 1,
+          "row": 7,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 2,
+          "row": 7,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 3,
+          "row": 7,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 4,
+          "row": 7,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 0,
+          "col": 5,
+          "row": 7,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 5,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 6,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 7,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 8,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 9,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 10,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 11,
+          "row": 1,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 3,
+          "row": 2,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 4,
+          "row": 2,
+          "room": "stairs",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 5,
+          "row": 2,
+          "room": "lantern",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 6,
+          "row": 2,
+          "room": "lantern",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 7,
+          "row": 2,
+          "room": "cabin",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 8,
+          "row": 2,
+          "room": "lantern",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 9,
+          "row": 2,
+          "room": "lantern",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 10,
+          "row": 2,
+          "room": "lantern",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 11,
+          "row": 2,
+          "room": "lantern",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 12,
+          "row": 2,
+          "room": "lantern",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 3,
+          "row": 3,
+          "room": "planter",
+          "leak": 0,
+          "fill": 1800
+        },
+        {
+          "floor": 1,
+          "col": 4,
+          "row": 3,
+          "room": "planter",
+          "leak": 0,
+          "fill": 1800
+        },
+        {
+          "floor": 1,
+          "col": 5,
+          "row": 3,
+          "room": "planter",
+          "leak": 0,
+          "fill": 1800
+        },
+        {
+          "floor": 1,
+          "col": 6,
+          "row": 3,
+          "room": "sail",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 7,
+          "row": 3,
+          "room": "planter",
+          "leak": 0,
+          "fill": 1800
+        },
+        {
+          "floor": 1,
+          "col": 8,
+          "row": 3,
+          "room": "cabin",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 9,
+          "row": 3,
+          "room": "cabin",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 10,
+          "row": 3,
+          "room": "cabin",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 11,
+          "row": 3,
+          "room": "planter",
+          "leak": 0,
+          "fill": 1800
+        },
+        {
+          "floor": 1,
+          "col": 12,
+          "row": 3,
+          "room": "cabin",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 3,
+          "row": 4,
+          "room": "planter",
+          "leak": 0,
+          "fill": 1800
+        },
+        {
+          "floor": 1,
+          "col": 4,
+          "row": 4,
+          "room": "cabin",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 5,
+          "row": 4,
+          "room": "cabin",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 6,
+          "row": 4,
+          "room": "cabin",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 7,
+          "row": 4,
+          "room": "cabin",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 8,
+          "row": 4,
+          "room": "lookout",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 9,
+          "row": 4,
+          "room": "cabin",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 10,
+          "row": 4,
+          "room": "planter",
+          "leak": 0,
+          "fill": 1800
+        },
+        {
+          "floor": 1,
+          "col": 11,
+          "row": 4,
+          "room": "planter",
+          "leak": 0,
+          "fill": 1800
+        },
+        {
+          "floor": 1,
+          "col": 12,
+          "row": 4,
+          "room": "cabin",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 3,
+          "row": 5,
+          "room": "cabin",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 4,
+          "row": 5,
+          "room": "planter",
+          "leak": 0,
+          "fill": 1800
+        },
+        {
+          "floor": 1,
+          "col": 5,
+          "row": 5,
+          "room": "lantern",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 6,
+          "row": 5,
+          "room": "cabin",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 7,
+          "row": 5,
+          "room": "cabin",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 8,
+          "row": 5,
+          "room": "cabin",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 9,
+          "row": 5,
+          "room": "lantern",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 10,
+          "row": 5,
+          "room": "planter",
+          "leak": 0,
+          "fill": 1800
+        },
+        {
+          "floor": 1,
+          "col": 11,
+          "row": 5,
+          "room": "cabin",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 12,
+          "row": 5,
+          "room": "planter",
+          "leak": 0,
+          "fill": 1800
+        },
+        {
+          "floor": 1,
+          "col": 3,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 4,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 5,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 6,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 7,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 8,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 9,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 10,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 11,
+          "row": 6,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 1,
+          "col": 12,
+          "row": 6,
+          "room": "lantern",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 2,
+          "col": 4,
+          "row": 2,
+          "room": "lookout",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 2,
+          "col": 5,
+          "row": 2,
+          "room": "planter",
+          "leak": 0,
+          "fill": 1800
+        },
+        {
+          "floor": 2,
+          "col": 6,
+          "row": 2,
+          "room": "planter",
+          "leak": 0,
+          "fill": 1800
+        },
+        {
+          "floor": 2,
+          "col": 7,
+          "row": 2,
+          "room": "planter",
+          "leak": 0,
+          "fill": 1800
+        },
+        {
+          "floor": 2,
+          "col": 8,
+          "row": 2,
+          "room": "planter",
+          "leak": 0,
+          "fill": 1800
+        },
+        {
+          "floor": 2,
+          "col": 9,
+          "row": 2,
+          "room": "planter",
+          "leak": 0,
+          "fill": 1800
+        },
+        {
+          "floor": 2,
+          "col": 10,
+          "row": 2,
+          "room": "planter",
+          "leak": 0,
+          "fill": 1800
+        },
+        {
+          "floor": 2,
+          "col": 4,
+          "row": 3,
+          "room": "planter",
+          "leak": 0,
+          "fill": 1800
+        },
+        {
+          "floor": 2,
+          "col": 5,
+          "row": 3,
+          "room": "lantern",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 2,
+          "col": 6,
+          "row": 3,
+          "room": "lantern",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 2,
+          "col": 7,
+          "row": 3,
+          "room": "planter",
+          "leak": 0,
+          "fill": 1800
+        },
+        {
+          "floor": 2,
+          "col": 8,
+          "row": 3,
+          "room": "lantern",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 2,
+          "col": 9,
+          "row": 3,
+          "room": "planter",
+          "leak": 0,
+          "fill": 1800
+        },
+        {
+          "floor": 2,
+          "col": 10,
+          "row": 3,
+          "room": "lantern",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 2,
+          "col": 4,
+          "row": 4,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 2,
+          "col": 5,
+          "row": 4,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 2,
+          "col": 6,
+          "row": 4,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 2,
+          "col": 7,
+          "row": 4,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 2,
+          "col": 8,
+          "row": 4,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 2,
+          "col": 9,
+          "row": 4,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 2,
+          "col": 10,
+          "row": 4,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 2,
+          "col": 4,
+          "row": 5,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 2,
+          "col": 5,
+          "row": 5,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 2,
+          "col": 6,
+          "row": 5,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 2,
+          "col": 7,
+          "row": 5,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 2,
+          "col": 8,
+          "row": 5,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 2,
+          "col": 9,
+          "row": 5,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        },
+        {
+          "floor": 2,
+          "col": 10,
+          "row": 5,
+          "room": "deck",
+          "leak": 0,
+          "fill": 0
+        }
+      ],
+      "knock_wait": 0,
+      "since_knock": 10000,
+      "struck": []
+    },
+    "camera": {
+      "x": 336525.0,
+      "y": -236.0
+    },
+    "camera_y": -235.94789,
+    "idle": 648000,
+    "miles": 140,
+    "hauled": 4459,
+    "thrown": 0,
+    "lessons": {
+      "taken": [
+        {
+          "lesson": "first_trip",
+          "step": 4,
+          "age": 0,
+          "skipped": false
+        }
+      ]
+    },
+    "prev_input": {
+      "left": false,
+      "right": false,
+      "up": false,
+      "down": false,
+      "a": false,
+      "b": false,
+      "start": false
+    },
+    "flotsam": {
+      "items": [
+        {
+          "id": 5145,
+          "kind": "Scrap",
+          "pos": {
+            "x": 336500.66,
+            "y": 92.427376
+          },
+          "roll": 1106571870,
+          "hooked": false
+        },
+        {
+          "id": 5146,
+          "kind": "Scrap",
+          "pos": {
+            "x": 336561.16,
+            "y": 67.270424
+          },
+          "roll": 4046486650,
+          "hooked": false
+        },
+        {
+          "id": 5154,
+          "kind": "Basket",
+          "pos": {
+            "x": 336881.03,
+            "y": 77.80415
+          },
+          "roll": 2906702661,
+          "hooked": false
+        },
+        {
+          "id": 5155,
+          "kind": "Driftwood",
+          "pos": {
+            "x": 336898.7,
+            "y": 64.77524
+          },
+          "roll": 549233138,
+          "hooked": false
+        },
+        {
+          "id": 5156,
+          "kind": "Driftwood",
+          "pos": {
+            "x": 336975.2,
+            "y": -62.071304
+          },
+          "roll": 4245566581,
+          "hooked": false
+        },
+        {
+          "id": 5157,
+          "kind": "Driftwood",
+          "pos": {
+            "x": 337030.75,
+            "y": -126.943085
+          },
+          "roll": 1301003231,
+          "hooked": false
+        },
+        {
+          "id": 5158,
+          "kind": "Scrap",
+          "pos": {
+            "x": 337093.75,
+            "y": -7.628887
+          },
+          "roll": 1668688763,
+          "hooked": false
+        },
+        {
+          "id": 5159,
+          "kind": "Scrap",
+          "pos": {
+            "x": 337138.1,
+            "y": -32.839115
+          },
+          "roll": 1884505719,
+          "hooked": false
+        },
+        {
+          "id": 5160,
+          "kind": "Driftwood",
+          "pos": {
+            "x": 337175.62,
+            "y": 50.255466
+          },
+          "roll": 3632895353,
+          "hooked": false
+        },
+        {
+          "id": 5161,
+          "kind": "Driftwood",
+          "pos": {
+            "x": 337232.1,
+            "y": -59.058296
+          },
+          "roll": 3358183778,
+          "hooked": false
+        },
+        {
+          "id": 5162,
+          "kind": "Driftwood",
+          "pos": {
+            "x": 337262.56,
+            "y": -47.386974
+          },
+          "roll": 3935442182,
+          "hooked": false
+        },
+        {
+          "id": 5163,
+          "kind": "Barrel",
+          "pos": {
+            "x": 337353.84,
+            "y": -119.57556
+          },
+          "roll": 1660869502,
+          "hooked": false
+        }
+      ],
+      "hooks": [],
+      "popups": [],
+      "spawned_to": 337333.53,
+      "next_id": 5164,
+      "auto_wait": 0,
+      "next_bottle": 338836.78
+    },
+    "stores": {
+      "wood": 160,
+      "scrap": 160,
+      "cloth": 115,
+      "food": 160,
+      "water": 75
+    },
+    "crew": [
+      {
+        "id": 0,
+        "name": 18,
+        "look": 2711063526,
+        "floor": 0,
+        "at": {
+          "x": 15.5,
+          "y": 4.1000004
+        },
+        "path": [
+          [
+            0,
+            15,
+            3
+          ]
+        ],
+        "job": "Wander",
+        "target": [
+          0,
+          15,
+          3
+        ],
+        "work": 0,
+        "food": 0.3698675,
+        "water": 0.467524,
+        "rest": 0.9444604,
+        "joined": 1
+      },
+      {
+        "id": 1,
+        "name": 1,
+        "look": 1336995041,
+        "floor": 0,
+        "at": {
+          "x": 4.5,
+          "y": 7.5
+        },
+        "path": [],
+        "job": "Wander",
+        "target": [
+          0,
+          4,
+          7
+        ],
+        "work": 114,
+        "food": 0.38972288,
+        "water": 0.4933319,
+        "rest": 0.9444604,
+        "joined": 1
+      },
+      {
+        "id": 2,
+        "name": 8,
+        "look": 3718633662,
+        "floor": 0,
+        "at": {
+          "x": 3.5,
+          "y": 6.5
+        },
+        "path": [],
+        "job": "Wander",
+        "target": [
+          0,
+          3,
+          6
+        ],
+        "work": 169,
+        "food": 0.3924048,
+        "water": 0.49523294,
+        "rest": 0.9444604,
+        "joined": 2
+      },
+      {
+        "id": 3,
+        "name": 15,
+        "look": 3279700156,
+        "floor": 1,
+        "at": {
+          "x": 7.5,
+          "y": 2.5
+        },
+        "path": [],
+        "job": "Wander",
+        "target": [
+          1,
+          7,
+          2
+        ],
+        "work": 0,
+        "food": 0.46045834,
+        "water": 0.5027708,
+        "rest": 0.9444604,
+        "joined": 5
+      },
+      {
+        "id": 4,
+        "name": 22,
+        "look": 630760896,
+        "floor": 1,
+        "at": {
+          "x": 9.5,
+          "y": 3.5
+        },
+        "path": [],
+        "job": "Wander",
+        "target": [
+          1,
+          9,
+          3
+        ],
+        "work": 76,
+        "food": 0.41583163,
+        "water": 0.49020696,
+        "rest": 0.9444604,
+        "joined": 5
+      },
+      {
+        "id": 5,
+        "name": 5,
+        "look": 4016400934,
+        "floor": 1,
+        "at": {
+          "x": 8.5,
+          "y": 1.5
+        },
+        "path": [],
+        "job": "Wander",
+        "target": [
+          1,
+          8,
+          1
+        ],
+        "work": 228,
+        "food": 0.63956827,
+        "water": 0.44298917,
+        "rest": 0.9444604,
+        "joined": 5
+      },
+      {
+        "id": 6,
+        "name": 12,
+        "look": 908012328,
+        "floor": 0,
+        "at": {
+          "x": 11.6866665,
+          "y": 1.5
+        },
+        "path": [
+          [
+            0,
+            12,
+            1
+          ],
+          [
+            0,
+            13,
+            1
+          ],
+          [
+            0,
+            14,
+            1
+          ],
+          [
+            0,
+            15,
+            1
+          ],
+          [
+            0,
+            16,
+            1
+          ],
+          [
+            0,
+            17,
+            1
+          ],
+          [
+            0,
+            17,
+            2
+          ],
+          [
+            0,
+            17,
+            3
+          ],
+          [
+            0,
+            17,
+            4
+          ]
+        ],
+        "job": "Wander",
+        "target": [
+          0,
+          17,
+          4
+        ],
+        "work": 0,
+        "food": 0.4061833,
+        "water": 0.629309,
+        "rest": 0.9444604,
+        "joined": 6
+      },
+      {
+        "id": 7,
+        "name": 19,
+        "look": 2932181158,
+        "floor": 0,
+        "at": {
+          "x": 14.5,
+          "y": 6.5
+        },
+        "path": [],
+        "job": "Wander",
+        "target": [
+          0,
+          14,
+          6
+        ],
+        "work": 181,
+        "food": 0.34336853,
+        "water": 0.46256518,
+        "rest": 0.9444604,
+        "joined": 7
+      }
+    ],
+    "next_crew": 8,
+    "log": [
+      {
+        "tick": 643508,
+        "text": "A castaway, dried off, wades for the bank. Build a bed to keep the next."
+      },
+      {
+        "tick": 643800,
+        "text": "Day 46: grey skies."
+      },
+      {
+        "tick": 644650,
+        "text": "A castaway, dried off, wades for the bank. Build a bed to keep the next."
+      },
+      {
+        "tick": 644958,
+        "text": "A note in a bottle: Another bottle. The note inside is too washed out to read."
+      },
+      {
+        "tick": 646198,
+        "text": "The old mill again. The miller waves; we have no wood to spare."
+      },
+      {
+        "tick": 647401,
+        "text": "Mae is thirsty."
+      }
+    ],
+    "day": 46,
+    "build": {
+      "open": false,
+      "tool": 0,
+      "floor": 0,
+      "cursor": [
+        11,
+        4
+      ],
+      "refused": null
+    },
+    "plan_wait": 520,
+    "landmarks": {
+      "next": 48,
+      "lock_wait": 0,
+      "lock_passed": 43,
+      "trade_wait": 145
+    },
+    "anchor": {
+      "held": 0,
+      "down": false,
+      "rest": 0
+    },
+    "pet": {
+      "at": {
+        "x": 13.5,
+        "y": 3.5
+      },
+      "to": {
+        "x": 13.5,
+        "y": 3.5
+      },
+      "wait": 1032,
+      "right": true
+    },
+    "dog_mile": 10,
+    "shore": {
+      "picked": [
+        1338,
+        1337,
+        1355,
+        1405,
+        1429,
+        1433,
+        1437,
+        1749,
+        2275,
+        2295,
+        2331,
+        2343,
+        2381,
+        2394,
+        2616,
+        2662,
+        2663,
+        2668,
+        3027,
+        3233,
+        3255,
+        3270,
+        3273,
+        3622
+      ]
+    },
+    "steamer": null,
+    "steamer_mile": 140,
+    "ice": {
+      "floes": [],
+      "next": 937
+    },
+    "dressed": 6,
+    "speed": 1,
+    "notes": 40,
+    "journal": false,
+    "gull": null,
+    "milestones": 98303,
+    "landed_sound": 647753,
+    "wedding": {
+      "names": [
+        "Pip",
+        "Tam"
+      ],
+      "day": 6,
+      "tick": 78600
+    }
+  }
+}

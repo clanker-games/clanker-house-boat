@@ -10,6 +10,14 @@ cargo play
 
 `cargo play --resume` picks the voyage up where the window was closed.
 
+To jump three hours into a voyage left to itself (mile 140, day 46, eight aboard, the boat grown and dressed), put the saved state where `--resume` looks:
+
+```
+mkdir -p out/live && cp saves/three-hours-in.json out/live/autosave.json && cargo play --resume
+```
+
+It was saved by this build; a later change to the world's shape may stop it loading.
+
 Numbers for the pace, the crew and the boat are in `tuning.toml`.
 
 ## Controls
