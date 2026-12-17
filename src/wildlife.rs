@@ -39,6 +39,7 @@ fn seen(w: &World, p: Vec2) -> bool {
 pub fn low(w: &World, d: &mut DrawList) {
     mist(w, d);
     lily_pads(w, d);
+    fish_shoals(w, d);
     swimmers(w, d);
     skaters(w, d);
     leaves(w, d);
@@ -52,6 +53,65 @@ pub fn low(w: &World, d: &mut DrawList) {
     folk(w, d);
     regatta(w, d);
     night_anglers(w, d);
+}
+
+/// Shoals of little fish under the surface on clear days outside winter,
+/// shadows holding against the current near the banks and darting now and then.
+fn fish_shoals(w: &World, d: &mut DrawList) {
+    use crate::weather::{Season, Weather};
+    if w.night()
+        || w.season() == Season::Winter
+        || !matches!(w.weather(), Weather::Clear | Weather::Cloudy)
+    {
+        return;
+    }
+    let t = w.tick as f32;
+    for (x, h) in stretches(w, 260.0, 0xF15B) {
+        if unit(h) >= 0.5 {
+            continue;
+        }
+        let top = hash(h, 1).is_multiple_of(2);
+        let cx = x + 30.0 + unit(hash(h, 2)) * 200.0;
+        let bank = if top {
+            w.river.top(cx)
+        } else {
+            w.river.bottom(cx)
+        };
+        let out = 16.0 + unit(hash(h, 3)) * 24.0;
+        // The shoal sways about its place, and every few seconds darts.
+        let dart = ((w.tick + u64::from(h % 300)) % 300) as f32 / 300.0;
+        let lunge = if dart > 0.9 {
+            (dart - 0.9) * 120.0
+        } else {
+            0.0
+        };
+        let c = vec2(
+            cx + trig::sin(t * 0.011 + unit(h) * 6.0) * 10.0 - lunge,
+            bank + if top { out } else { -out } + trig::sin(t * 0.017 + unit(h)) * 3.0,
+        );
+        if !seen(w, c) {
+            continue;
+        }
+        let count = 4 + hash(h, 4) % 4;
+        for k in 0..count {
+            let hk = hash(h, 10 + k);
+            let off = vec2(
+                (unit(hk) - 0.5) * 34.0 + trig::sin(t * 0.05 + k as f32) * 1.5,
+                (unit(hash(hk, 1)) - 0.5) * 16.0,
+            );
+            let p = fl(c + off);
+            let shade = Color::rgba(10, 30, 50, 110);
+            d.rect(Rect::new(p.x, p.y, 3.0, 1.0), shade)
+                .tag("shoal", hk);
+            let flick = if (w.tick / 8 + u64::from(k)).is_multiple_of(2) {
+                -1.0
+            } else {
+                1.0
+            };
+            d.rect(Rect::new(p.x + 3.0, p.y + flick * 0.5, 1.0, 1.0), shade)
+                .tag("shoal", hk);
+        }
+    }
 }
 
 /// Lily pads in the marsh shallows, still on the water while the boat goes

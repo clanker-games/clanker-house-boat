@@ -707,3 +707,36 @@ fn bats_come_out_at_dusk_in_summer_and_autumn() {
     assert_eq!(bats_seen(19.6, "rain"), 0, "bats in the rain");
     assert_eq!(bats_seen(8.0 * 24.0 + 19.6, "clear"), 0, "bats in winter");
 }
+
+fn shoals_seen(start_hour: f32, weather: &str) -> usize {
+    let mut t = Tuning {
+        start: "near2".into(),
+        ..Tuning::default()
+    };
+    t.day.start_hour = start_hour;
+    t.day.weather = weather.into();
+    let mut w = World::new(3, t);
+    let mut events = Vec::new();
+    let mut seen = 0;
+    for i in 0..1500 {
+        w.step(&Input::NONE, &mut events);
+        if i % 50 == 0 {
+            let mut d = DrawList::default();
+            w.draw(&mut d);
+            seen += d.tagged("shoal").count();
+        }
+    }
+    seen
+}
+
+#[test]
+fn shoals_of_fish_show_under_the_water_on_fine_days() {
+    assert!(shoals_seen(11.0, "clear") > 0, "no fish on a clear day");
+    assert_eq!(shoals_seen(23.0, "clear"), 0, "fish seen at night");
+    assert_eq!(shoals_seen(11.0, "storm"), 0, "fish seen in a storm");
+    assert_eq!(
+        shoals_seen(8.0 * 24.0 + 11.0, "clear"),
+        0,
+        "fish seen in winter"
+    );
+}
