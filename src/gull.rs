@@ -130,6 +130,7 @@ pub fn step(w: &mut World, events: &mut Vec<crate::Event>) {
         .crew
         .iter()
         .any(|m| m.floor == g.floor && m.world(&w.boat).distance(at) < SHY);
+    let mut landed = false;
     match g.flight {
         Flight::Coming => {
             let len = g.off.length();
@@ -153,6 +154,7 @@ pub fn step(w: &mut World, events: &mut Vec<crate::Event>) {
                 g.flight = Flight::Sitting;
                 let at = perch(&w.boat, g);
                 events.push(crate::Event::Gull { x: at.x, y: at.y });
+                landed = true;
             } else {
                 g.off -= g.off / len * GLIDE;
             }
@@ -170,7 +172,17 @@ pub fn step(w: &mut World, events: &mut Vec<crate::Event>) {
             }
         }
     }
+    // The dog takes a dim view of it, now and then.
+    if landed
+        && w.pet.is_some()
+        && crate::river::hash(w.river.seed, w.tick as u32).is_multiple_of(BARK_EVERY)
+    {
+        w.say("Biscuit barks at the gull on the rail. The gull doesn't care.");
+    }
 }
+
+/// One gull in this many gets barked at.
+pub const BARK_EVERY: u32 = 3;
 
 /// The gull, over the boat.
 pub fn draw(w: &World, d: &mut DrawList) {

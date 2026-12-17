@@ -12,6 +12,7 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - Snow lies on the open deck and roofs in winter: a white rim on each cell and drifted flecks that thicken through the season. The flower boxes on the hull lose their blooms till spring.
+- Biscuit the dog barks at some of the gulls that land on the rail.
 - A saved voyage three hours in, to start the window from with --resume (see README).
 - A run of hauls landing together makes one thump, not a pile of them, and the hull knocking a bank and the lock gates are a little softer, so the mix no longer clips.
 - A crew card says how many days they have been aboard.

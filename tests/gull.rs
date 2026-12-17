@@ -89,3 +89,41 @@ fn no_gulls_come_at_night() {
         assert!(w.gull.is_none());
     }
 }
+
+#[test]
+fn the_dog_barks_at_some_gulls_and_not_before_there_is_a_dog() {
+    let bark = "Biscuit barks at the gull on the rail. The gull doesn't care.";
+    for with_dog in [true, false] {
+        let mut w = world(4);
+        w.pet = with_dog.then(|| house_boat::pet::Pet::new(&w.boat));
+        let mut events = Vec::new();
+        let mut gulls = 0;
+        let mut barks = 0;
+        let mut dogless_barks = 0;
+        for _ in 0..200_000 {
+            let dogless = w.pet.is_none();
+            events.clear();
+            w.step(&Input::default(), &mut events);
+            gulls += events
+                .iter()
+                .filter(|e| matches!(e, house_boat::Event::Gull { .. }))
+                .count();
+            barks += w
+                .log
+                .iter()
+                .filter(|l| l.tick == w.tick && l.text == bark)
+                .count();
+            if dogless {
+                dogless_barks = barks;
+            }
+        }
+        assert!(gulls >= 3, "only {gulls} gulls");
+        if with_dog {
+            assert!(barks >= 1 && barks < gulls, "{barks} barks at {gulls} gulls");
+        }
+        // No bark before a dog is aboard (one may be found in the river).
+        if !with_dog {
+            assert_eq!(dogless_barks, 0);
+        }
+    }
+}
