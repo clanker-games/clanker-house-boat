@@ -275,6 +275,7 @@ fn dress(w: &World, d: &mut DrawList, f: u8, cells: &[&BoatCell], up: Vec2) {
             CELL,
         )
     };
+    let winter = w.season() == crate::weather::Season::Winter;
     if f == 0 {
         for c in cells.iter().filter(|c| !is(b, 0, c.col, c.row + 1)) {
             let r = edge(c);
@@ -292,7 +293,12 @@ fn dress(w: &World, d: &mut DrawList, f: u8, cells: &[&BoatCell], up: Vec2) {
                     let x = r.x + 3.0 + i as f32 * 3.0;
                     d.rect(Rect::new(x, r.bottom() - 2.0, 2.0, 2.0), LEAF3)
                         .tag("flower_box", 0);
-                    let bloom = [ROOF3, CLOTH2, FIRE1][(c.col as usize + i) % 3];
+                    // Bare of flowers in winter, with a cap of snow.
+                    let bloom = if winter {
+                        SNOW2
+                    } else {
+                        [ROOF3, CLOTH2, FIRE1][(c.col as usize + i) % 3]
+                    };
                     d.rect(Rect::new(x, r.bottom() - 3.0, 1.0, 1.0), bloom)
                         .tag("flower_box", 0);
                 }
