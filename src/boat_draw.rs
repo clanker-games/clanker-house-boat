@@ -728,7 +728,8 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
     let gathered = |m: &crate::crew::Member| m.job == crate::crew::Job::Gather && m.path.is_empty();
     let fiddler = w.crew.iter().filter(|m| gathered(m)).map(|m| m.id).min();
     // Cold enough to see your breath: winter mornings and evenings.
-    let cold = w.season() == crate::weather::Season::Winter && {
+    let winter = w.season() == crate::weather::Season::Winter;
+    let cold = winter && {
         let (_, hour) = w.clock();
         !(9.0..18.0).contains(&hour)
     };
@@ -783,6 +784,26 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
             .tag("crew", id);
         d.rect(Rect::new(p.x - 3.0, p.y - 3.0, 1.0, 2.0), hair)
             .tag("crew", id);
+        if winter {
+            // A knitted scarf and woolly hat, each in its own colors.
+            const WOOL: [Color; 5] = [
+                Color::rgb(196, 58, 52),
+                Color::rgb(60, 110, 170),
+                Color::rgb(222, 178, 60),
+                Color::rgb(80, 140, 90),
+                Color::rgb(150, 90, 160),
+            ];
+            let scarf = WOOL[(m.look % 5) as usize];
+            let cap = WOOL[((m.look / 5 + 2) % 5) as usize];
+            d.rect(Rect::new(p.x - 4.0, p.y - 2.0, 8.0, 1.0), scarf)
+                .tag("scarf", id);
+            d.rect(Rect::new(p.x + 2.0, p.y - 2.0, 1.0, 4.0), scarf)
+                .tag("scarf", id);
+            d.rect(Rect::new(p.x - 2.0, p.y - 4.0, 5.0, 2.0), cap)
+                .tag("scarf", id);
+            d.rect(Rect::new(p.x, p.y - 5.0, 1.0, 1.0), WHITE)
+                .tag("scarf", id);
+        }
         if cold {
             // Breath clouding in the cold air, now and then.
             let phase = (w.tick + u64::from(id) * 37) % 150;

@@ -12,6 +12,7 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - Snow lies on the open deck and roofs in winter: a white rim on each cell and drifted flecks that thicken through the season. The flower boxes on the hull lose their blooms till spring.
+- The crew wrap up in knitted scarves and woolly hats in winter.
 - Mist lies low on the water on still spring and autumn mornings, gone by half past eight.
 - In the voyage log, up and down page through the notes from bottles once there are more than fit.
 - Rain rings the water where it lands, thicker in a storm.

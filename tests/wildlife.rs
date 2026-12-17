@@ -490,3 +490,23 @@ fn mist_lies_on_the_water_on_still_spring_and_autumn_dawns() {
     assert_eq!(mist_at(autumn + 6.5, "rain"), 0, "mist in the rain");
     assert_eq!(mist_at(6.5, "clear"), 0, "mist on a summer dawn");
 }
+
+fn scarves_at(start_hour: f32) -> usize {
+    let mut t = Tuning::default();
+    t.day.start_hour = start_hour;
+    t.day.weather = "clear".into();
+    let mut w = World::new(5, t);
+    let mut events = Vec::new();
+    for _ in 0..60 {
+        w.step(&Input::NONE, &mut events);
+    }
+    let mut d = DrawList::default();
+    w.draw(&mut d);
+    d.tagged("scarf").count()
+}
+
+#[test]
+fn the_crew_wrap_up_in_scarves_and_hats_in_winter() {
+    assert!(scarves_at(8.0 * 24.0 + 12.0) > 0, "no scarves in winter");
+    assert_eq!(scarves_at(12.0), 0, "scarves in summer");
+}
