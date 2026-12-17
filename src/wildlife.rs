@@ -45,8 +45,39 @@ pub fn low(w: &World, d: &mut DrawList) {
 
 /// What flies, over everything.
 pub fn high(w: &World, d: &mut DrawList) {
+    rainbow(w, d);
     birds(w, d);
     balloon(w, d);
+}
+
+/// A rainbow over the river on a fine morning after rain, centered below the
+/// view so its arch spans the sky.
+fn rainbow(w: &World, d: &mut DrawList) {
+    let strength = w.rainbow();
+    if strength <= 0.0 {
+        return;
+    }
+    const BANDS: [(u8, u8, u8); 6] = [
+        (230, 70, 70),
+        (240, 150, 60),
+        (240, 220, 90),
+        (110, 200, 100),
+        (90, 140, 230),
+        (150, 100, 210),
+    ];
+    let center = w.camera + vec2(VIEW.x * 0.55, VIEW.y + 150.0);
+    for (k, &(r, g, b)) in BANDS.iter().enumerate() {
+        let radius = 330.0 - k as f32 * 3.0;
+        let points: Vec<Vec2> = (0..=48)
+            .map(|i| {
+                let a = core::f32::consts::PI * (1.12 + 0.76 * i as f32 / 48.0);
+                center + vec2(trig::cos(a), trig::sin(a)) * radius
+            })
+            .collect();
+        let alpha = (95.0 * strength) as u8;
+        d.stroke(&points, 3.0, Color::rgba(r, g, b, alpha))
+            .tag("rainbow", k as u32);
+    }
 }
 
 /// The steps a balloon takes to drift across the view, and how often one may.
@@ -447,6 +478,7 @@ pub fn glow(w: &World, d: &mut DrawList) {
     if !w.night() || w.weather() != crate::weather::Weather::Clear {
         return;
     }
+    shooting_star(w, d);
     let x = (w.camera.x + VIEW.x * 0.72).floor();
     let top = w.river.top(x) + 6.0;
     let bottom = w.river.bottom(x) - 6.0;
@@ -610,4 +642,41 @@ fn folk(w: &World, d: &mut DrawList) {
             }
         }
     }
+}
+
+/// Steps in each window of a clear night that may bring a shooting star, and
+/// how long one lasts.
+const STAR_EVERY: u64 = 600;
+const STAR_LIFE: u64 = 40;
+
+/// Now and then on a clear night a shooting star streaks across the sky.
+fn shooting_star(w: &World, d: &mut DrawList) {
+    let n = (w.tick / STAR_EVERY) as u32;
+    let h = hash(w.river.seed ^ 0x57A2, n);
+    if unit(h) >= 0.4 {
+        return;
+    }
+    let start_at = u64::from(hash(h, 1)) % (STAR_EVERY - STAR_LIFE);
+    let age = (w.tick % STAR_EVERY).wrapping_sub(start_at);
+    if age >= STAR_LIFE {
+        return;
+    }
+    let from = vec2(
+        120.0 + unit(hash(h, 2)) * (VIEW.x - 160.0),
+        10.0 + unit(hash(h, 3)) * 110.0,
+    );
+    let dir = vec2(-0.9, 0.45);
+    let k = age as f32;
+    let fade = 1.0 - k / STAR_LIFE as f32;
+    let head = w.camera + from + dir * (k * 6.0);
+    for t in 0..14u32 {
+        let a = fl(head - dir * (t as f32 * 2.0));
+        let glow = (1.0 - t as f32 / 14.0) * fade;
+        let c = Color::rgba(255, 250, 220, (255.0 * glow) as u8);
+        d.rect(Rect::new(a.x, a.y, 2.0, 1.0), c)
+            .tag("shooting_star", n);
+    }
+    let p = fl(head);
+    d.rect(Rect::new(p.x - 1.0, p.y - 1.0, 2.0, 2.0), WHITE)
+        .tag("shooting_star", n);
 }

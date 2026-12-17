@@ -129,3 +129,63 @@ fn a_balloon_drifts_over_on_some_fine_days_and_never_at_night_or_in_winter() {
     let rain: u32 = (1..=3).map(|s| balloon_frames(s, 8.0, "rain", 6000)).sum();
     assert_eq!(rain, 0);
 }
+
+/// A world at 9 in the morning of `day`, its weather from the seed.
+fn morning(seed: u64, day: u32) -> World {
+    let mut t = Tuning::default();
+    t.day.start_hour = (day - 1) as f32 * 24.0 + 9.0;
+    World::new(seed, t)
+}
+
+#[test]
+fn a_rainbow_stands_over_the_river_the_morning_after_rain() {
+    use house_boat::weather::{Season, Weather, of_day};
+    let mut found = 0;
+    for seed in 1..40u64 {
+        let w = World::new(seed, Tuning::default());
+        let s = w.river.seed;
+        for day in 2..13u32 {
+            let m = morning(seed, day);
+            let after_rain = of_day(s, day - 1).wet()
+                && matches!(of_day(s, day), Weather::Clear | Weather::Cloudy)
+                && m.season() != Season::Winter;
+            let mut d = DrawList::default();
+            m.draw(&mut d);
+            let drawn = d.tagged("rainbow").count();
+            if after_rain {
+                found += 1;
+                assert!(m.rainbow() > 0.5, "seed {seed} day {day}");
+                assert_eq!(drawn, 6);
+            } else {
+                assert_eq!(m.rainbow(), 0.0, "seed {seed} day {day}");
+                assert_eq!(drawn, 0);
+            }
+        }
+    }
+    assert!(found > 5, "only {found} rainbows");
+}
+
+#[test]
+fn shooting_stars_cross_a_clear_night_now_and_then() {
+    let mut t = Tuning::default();
+    t.day.weather = "clear".into();
+    t.day.start_hour = 23.0;
+    let mut w = World::new(5, t);
+    let mut events = Vec::new();
+    let mut seen = Vec::new();
+    for _ in 0..6000 {
+        w.step(&Input::default(), &mut events);
+        let mut d = DrawList::default();
+        w.draw(&mut d);
+        for id in d
+            .tagged("shooting_star")
+            .filter_map(|c| c.tag)
+            .map(|t| t.id)
+        {
+            if !seen.contains(&id) {
+                seen.push(id);
+            }
+        }
+    }
+    assert!((1..=8).contains(&seen.len()), "{} stars", seen.len());
+}

@@ -834,6 +834,37 @@ impl World {
             .unwrap_or_else(|| weather::of_day(self.river.seed, self.clock().0))
     }
 
+    /// How bright the rainbow is, 0 to 1: on the first fine morning after a
+    /// wet day, out of winter, one stands over the river from 7 till 11.
+    pub fn rainbow(&self) -> f32 {
+        use weather::{Season, Weather};
+        let (day, hour) = self.clock();
+        let today = self.weather();
+        if day < 2
+            || self.season() == Season::Winter
+            || !matches!(today, Weather::Clear | Weather::Cloudy)
+        {
+            return 0.0;
+        }
+        let fixed = Weather::ALL
+            .iter()
+            .any(|k| k.name() == self.tuning.day.weather);
+        let yesterday = if fixed {
+            today
+        } else {
+            weather::of_day(self.river.seed, day - 1)
+        };
+        if !yesterday.wet() {
+            return 0.0;
+        }
+        let strength = (hour - 7.0).min(11.0 - hour).clamp(0.0, 1.0);
+        if today == Weather::Cloudy {
+            strength * 0.6
+        } else {
+            strength
+        }
+    }
+
     /// The season of today.
     pub fn season(&self) -> weather::Season {
         weather::Season::of_day(self.clock().0, self.tuning.day.season_days)
@@ -957,7 +988,7 @@ impl World {
             let w = self.weather();
             events.push(Event::Dawn { day, weather: w });
             let line = match w {
-                Weather::Clear => format!("Day {day}: a clear morning."),
+                Weather::Clear => format!("Day {day}: clear skies ahead."),
                 Weather::Cloudy => format!("Day {day}: grey skies."),
                 Weather::Rain if self.flood() => {
                     format!("Day {day}: spring rain. The river runs high and fast.")

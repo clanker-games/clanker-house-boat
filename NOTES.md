@@ -41,6 +41,8 @@ v0.3, dated today, and commits nothing. -->
 - Rainy days in spring flood the river: it runs high, fast and muddy brown, and more driftwood comes down with it.
 - Now and then by day a gull glides in and sits on the rail of the top floor for a while, then flies off downstream, sooner if someone walks too close.
 - The crew panel shows how many things have been hauled aboard this voyage.
+- On the first fine morning after a wet day, out of winter, a rainbow stands over the river from 7 till 11. On clear nights a shooting star streaks across the sky now and then.
+- The new day's line in the log reads "clear skies ahead" in place of "a clear morning", since it shows at midnight.
 - Point at something afloat within a hook's reach and its name shows over it.
 - Point at one of the crew to see a card with their name, what they are doing, and bars for food, water and rest.
 - Folk on the banks by day: anglers sitting with a line in the water, people by the farms and the old town who wave as the boat goes by, and town children who run along the bank beside it. They stay in when it rains.
