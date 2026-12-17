@@ -779,3 +779,30 @@ fn cloud_shadows_slide_over_on_clear_days_only() {
         "shadows under a grey sky"
     );
 }
+
+fn star_glints_seen(start_hour: f32, weather: &str) -> usize {
+    let mut t = Tuning {
+        start: "homestead".into(),
+        ..Tuning::default()
+    };
+    t.day.start_hour = start_hour;
+    t.day.weather = weather.into();
+    let mut w = World::new(3, t);
+    let mut events = Vec::new();
+    for _ in 0..60 {
+        w.step(&Input::NONE, &mut events);
+    }
+    let mut d = DrawList::default();
+    w.draw(&mut d);
+    d.tagged("star_glint").count()
+}
+
+#[test]
+fn stars_glint_on_the_water_on_clear_nights() {
+    assert!(
+        star_glints_seen(23.0, "clear") > 0,
+        "no stars on a clear night"
+    );
+    assert_eq!(star_glints_seen(12.0, "clear"), 0, "stars at noon");
+    assert_eq!(star_glints_seen(23.0, "cloudy"), 0, "stars through cloud");
+}

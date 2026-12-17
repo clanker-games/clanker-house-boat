@@ -12,6 +12,7 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - Snow lies on the open deck and roofs in winter: a white rim on each cell and drifted flecks that thicken through the season. The flower boxes on the hull lose their blooms till spring.
+- Stars glint on the water on clear nights.
 - On clear days the shadows of passing clouds slide over the river, the banks and the boat.
 - Shoals of little fish show under the water near the banks on clear days, darting now and then.
 - On fine days outside winter, washing hangs out to dry on a line across the odd deck cell.

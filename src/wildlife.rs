@@ -55,6 +55,52 @@ pub fn low(w: &World, d: &mut DrawList) {
     night_anglers(w, d);
 }
 
+/// Stars caught on the water on clear nights: points of light fixed to the
+/// sky, so they keep their place on the screen as the river goes by beneath,
+/// and twinkle.
+fn star_glints(w: &World, d: &mut DrawList) {
+    use crate::weather::Weather;
+    let hour = w.clock().1;
+    if w.weather() != Weather::Clear || !(21.0..24.0).contains(&hour) && !(0.0..4.0).contains(&hour)
+    {
+        return;
+    }
+    const CELL: f32 = 24.0;
+    let cam = w.camera;
+    let hull = w.boat.hull_rect();
+    let hull = Rect::new(hull.x - 4.0, hull.y - 40.0, hull.w + 8.0, hull.h + 48.0);
+    let cols = (VIEW.x / CELL) as u32;
+    let rows = (VIEW.y / CELL) as u32;
+    for row in 0..rows {
+        for col in 0..cols {
+            let h = hash3(0x57A2, col, row);
+            if unit(h) >= 0.35 {
+                continue;
+            }
+            let p = vec2(
+                cam.x.floor() + col as f32 * CELL + unit(hash(h, 1)) * CELL,
+                cam.y.floor() + row as f32 * CELL + unit(hash(h, 2)) * CELL,
+            );
+            let top = w.river.top(p.x);
+            let bottom = w.river.bottom(p.x);
+            if p.y < top + 4.0 || p.y > bottom - 4.0 || hull.contains(p) {
+                continue;
+            }
+            let phase = (w.tick / 10 + u64::from(h % 97)) % 12;
+            let alpha = match phase {
+                0 => 220,
+                1 | 11 => 150,
+                _ => 70,
+            };
+            d.rect(
+                Rect::new(p.x.floor(), p.y.floor(), 1.0, 1.0),
+                Color::rgba(220, 230, 255, alpha),
+            )
+            .tag("star_glint", h);
+        }
+    }
+}
+
 /// Shoals of little fish under the surface on clear days outside winter,
 /// shadows holding against the current near the banks and darting now and then.
 fn fish_shoals(w: &World, d: &mut DrawList) {
@@ -1136,6 +1182,7 @@ pub fn lights(w: &World, d: &mut DrawList) {
 /// What glows over the dark: lit fireflies, and the moon's path on the water
 /// on a clear night, which stays where the eye is as the boat moves.
 pub fn glow(w: &World, d: &mut DrawList) {
+    star_glints(w, d);
     for (p, _, id) in anglers(w) {
         d.rect(
             Rect::new(p.x - 9.0, p.y - 1.0, 2.0, 2.0),
