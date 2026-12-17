@@ -41,7 +41,10 @@ fn right_speeds_up_and_left_slows_down() {
     assert_eq!(w.tick, t + 4, "four steps a frame");
     let mut d = DrawList::default();
     w.draw(&mut d);
-    assert!(d.tagged("speed").any(|c| matches!(&c.op, Op::Text { text, .. } if text.contains("X4"))));
+    assert!(
+        d.tagged("speed")
+            .any(|c| matches!(&c.op, Op::Text { text, .. } if text.contains("X4")))
+    );
     for _ in 0..5 {
         tap(&mut w, right());
     }

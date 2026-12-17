@@ -885,6 +885,31 @@ pub fn item(d: &mut DrawList, i: &Item, tick: u64) {
             )
             .tag("item", id);
         }
+        Kind::Bottle => {
+            // A green glass bottle on its side, corked, with a glint now and then.
+            let bob = if (tick / 30).is_multiple_of(2) {
+                0.0
+            } else {
+                1.0
+            };
+            let q = p + vec2(0.0, bob);
+            d.rect(Rect::new(q.x - 5.0, q.y - 2.0, 8.0, 4.0), LEAF3)
+                .tag("item", id);
+            d.rect(Rect::new(q.x - 4.0, q.y - 2.0, 6.0, 1.0), FOAM)
+                .tag("item", id);
+            d.rect(Rect::new(q.x + 3.0, q.y - 1.0, 2.0, 2.0), LEAF4)
+                .tag("item", id);
+            d.rect(Rect::new(q.x + 5.0, q.y - 1.0, 1.0, 2.0), WOOD3)
+                .tag("item", id);
+            d.rect(Rect::new(q.x - 3.0, q.y, 4.0, 1.0), CLOTH2)
+                .tag("item", id);
+            if (tick + u64::from(id) * 37) % 150 < 8 {
+                d.rect(Rect::new(q.x - 3.0, q.y - 5.0, 1.0, 3.0), WHITE)
+                    .tag("item", id);
+                d.rect(Rect::new(q.x - 4.0, q.y - 4.0, 3.0, 1.0), WHITE)
+                    .tag("item", id);
+            }
+        }
         Kind::Dog => {
             // A dog's head above the water, paddling, ears flopping.
             let paddle = if (tick / 10).is_multiple_of(2) {

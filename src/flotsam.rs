@@ -23,6 +23,8 @@ pub enum Kind {
     Castaway,
     /// A dog paddling in the river: it comes aboard as the ship's dog.
     Dog,
+    /// A bottle with a note in it, from a boat that went down the river before.
+    Bottle,
 }
 
 impl Kind {
@@ -36,7 +38,7 @@ impl Kind {
             Kind::Bundle => Stores::new(0, 0, 2 + r, 0, 0),
             Kind::Basket => Stores::new(0, 0, 0, 3 + r, 0),
             Kind::Scrap => Stores::new(0, 2 + r, 0, 0, 0),
-            Kind::Castaway | Kind::Dog => Stores::new(0, 0, 0, 0, 0),
+            Kind::Castaway | Kind::Dog | Kind::Bottle => Stores::new(0, 0, 0, 0, 0),
         }
     }
 
@@ -50,6 +52,7 @@ impl Kind {
             Kind::Scrap => "scrap",
             Kind::Castaway => "castaway",
             Kind::Dog => "dog",
+            Kind::Bottle => "bottle",
         }
     }
 
@@ -66,9 +69,29 @@ impl Kind {
 /// One floating thing in this many is a castaway, past mile 2.
 pub const CASTAWAY_ONE_IN: u32 = 90;
 
-/// Whether the crew want this thing: a castaway or a dog always, else something the stores have room for.
+/// The notes in the bottles, found in this order: a boat that went down the
+/// river before, writing back to whoever comes after.
+pub const NOTES: [&str; 12] = [
+    "\"We set off from the high stream in spring. The water was cold, and so were we.\"",
+    "\"Traded a fiddle string for a whole basket of apples at the market. Worth it.\"",
+    "\"The herons don't mind you if you drift by quietly.\"",
+    "\"Lost our good rope at the old lock. The keeper laughed. A kind laugh.\"",
+    "\"Fog for three days. We sang so other boats would hear us coming.\"",
+    "\"The dog jumped in after a duck and came back with a stick. Very proud.\"",
+    "\"The lighthouse parcels always have socks in them. Always.\"",
+    "\"Built a second floor, then a third. The low bridge taught us to fold them.\"",
+    "\"Winter. Ice knocked a hole in the bow and we patched it with a door.\"",
+    "\"Someone on the bank waved every morning for a week. We never learned their name.\"",
+    "\"They say the festival lanterns float all the way to the sea.\"",
+    "\"We never went back. Nobody does. It is better further on.\"",
+];
+
+/// One floating thing in this many is a bottle with a note, past mile 1.
+pub const BOTTLE_ONE_IN: u32 = 70;
+
+/// Whether the crew want this thing: a castaway, a dog or a bottle always, else something the stores have room for.
 fn wanted(i: &Item, stores: &Stores, caps: &Stores) -> bool {
-    if matches!(i.kind, Kind::Castaway | Kind::Dog) {
+    if matches!(i.kind, Kind::Castaway | Kind::Dog | Kind::Bottle) {
         return true;
     }
     let got = i.kind.yield_of(i.roll);
@@ -208,8 +231,13 @@ impl Flotsam {
                 pick -= n;
             }
             // Now and then, past the first miles, someone in the water.
-            if x > crate::river::MILE * 2.0 && rng.u32().is_multiple_of(CASTAWAY_ONE_IN) {
+            let rare = rng.u32();
+            if x > crate::river::MILE * 2.0 && rare.is_multiple_of(CASTAWAY_ONE_IN) {
                 kind = Kind::Castaway;
+            } else if x > crate::river::MILE
+                && (rare / CASTAWAY_ONE_IN).is_multiple_of(BOTTLE_ONE_IN)
+            {
+                kind = Kind::Bottle;
             }
             let pos = vec2(x, y);
             if river.in_water(pos) {

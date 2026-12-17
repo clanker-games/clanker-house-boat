@@ -275,6 +275,9 @@ pub struct World {
     /// faster. Right speeds up and left slows down, outside build mode.
     #[serde(default = "one")]
     pub speed: u8,
+    /// Notes found in bottles so far, read in turn.
+    #[serde(default)]
+    pub notes: u32,
 }
 
 fn one() -> u8 {
@@ -644,6 +647,14 @@ impl World {
             self.hauled += 1;
             if l.kind == flotsam::Kind::Castaway {
                 self.rescue(events);
+            }
+            if l.kind == flotsam::Kind::Bottle {
+                let note = flotsam::NOTES
+                    .get(self.notes as usize)
+                    .copied()
+                    .unwrap_or("Another bottle. The note inside is too washed out to read.");
+                self.notes += 1;
+                self.say(format!("A note in a bottle: {note}"));
             }
             if l.kind == flotsam::Kind::Dog && self.pet.is_none() {
                 self.pet = Some(pet::Pet::new(&self.boat));
@@ -1382,6 +1393,7 @@ impl Game for World {
             ice: ice::Ice::default(),
             dressed: 0,
             speed: 1,
+            notes: 0,
             steamer: None,
             steamer_mile: traffic::FIRST_MILE,
             lessons: Lessons::default(),
