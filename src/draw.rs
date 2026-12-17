@@ -69,6 +69,7 @@ pub fn world(w: &World, d: &mut DrawList) {
     land(w, d);
     water(w, d);
     ripples(w, d);
+    rain_rings(w, d);
     rocks(w, d);
     shore(w, d);
     crate::landmarks_draw::low(w, d);
@@ -553,6 +554,50 @@ fn ripples(w: &World, d: &mut DrawList) {
             };
             d.rect(Rect::new(x.floor(), y, len, 1.0), color)
                 .tag("ripple", 0);
+        }
+    }
+}
+
+/// Rings where the rain lands on the water, spreading and fading.
+fn rain_rings(w: &World, d: &mut DrawList) {
+    use crate::weather::Weather;
+    let kind = w.weather();
+    if !matches!(kind, Weather::Rain | Weather::Storm) || w.season() == Season::Winter {
+        return;
+    }
+    const LIFE: u64 = 36;
+    let cam = w.camera;
+    let river = &w.river;
+    let (cw, ch) = (24.0, 14.0);
+    let share = if kind == Weather::Storm { 0.7 } else { 0.4 };
+    let c0 = index_of(cam.x - cw, cw);
+    let c1 = index_of(cam.x + VIEW_W, cw);
+    let r0 = index_of(cam.y, ch);
+    let r1 = index_of(cam.y + VIEW_H, ch);
+    for cx in c0..=c1 {
+        for cy in r0..=r1 {
+            let cell = hash3(river.seed ^ 0x5A1D, cx as u32, cy as u32);
+            // Each cell starts a ring at its own moment in every LIFE steps.
+            let shifted = w.tick + u64::from(cell % LIFE as u32);
+            let round = (shifted / LIFE) as u32;
+            let h = hash(cell, round);
+            if unit(h) > share {
+                continue;
+            }
+            let k = (shifted % LIFE) as f32 / LIFE as f32;
+            let x = cx as f32 * cw + unit(hash(h, 1)) * cw;
+            let y = cy as f32 * ch + unit(hash(h, 2)) * ch;
+            if (y - river.center(x)).abs() > river.half_width(x) - 6.0 {
+                continue;
+            }
+            let rw = 1.0 + (k * 7.0).floor();
+            let rh = 1.0 + (k * 3.0).floor();
+            let a = (150.0 * (1.0 - k)) as u8;
+            d.rect_outline(
+                Rect::new((x - rw / 2.0).floor(), (y - rh / 2.0).floor(), rw, rh),
+                Color::rgba(176, 204, 228, a),
+            )
+            .tag("rain_ring", 0);
         }
     }
 }

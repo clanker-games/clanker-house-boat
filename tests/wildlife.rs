@@ -431,3 +431,31 @@ fn breath_clouds_on_cold_winter_mornings_only() {
     assert_eq!(breath_at(8.0 * 24.0 + 13.0), 0, "breath at winter noon");
     assert_eq!(breath_at(7.0), 0, "breath on a summer morning");
 }
+
+fn rings_in(start_hour: f32, weather: &str) -> usize {
+    let mut t = Tuning::default();
+    t.day.start_hour = start_hour;
+    t.day.weather = weather.into();
+    let mut w = World::new(3, t);
+    let mut events = Vec::new();
+    for _ in 0..60 {
+        w.step(&Input::NONE, &mut events);
+    }
+    let mut d = DrawList::default();
+    w.draw(&mut d);
+    d.tagged("rain_ring").count()
+}
+
+#[test]
+fn rain_rings_the_water_but_not_snow_or_sun() {
+    let rain = rings_in(10.0, "rain");
+    let storm = rings_in(10.0, "storm");
+    assert!(rain > 10, "only {rain} rings in rain");
+    assert!(storm > rain, "{storm} rings in a storm, {rain} in rain");
+    assert_eq!(rings_in(10.0, "clear"), 0, "rings on a clear day");
+    assert_eq!(
+        rings_in(8.0 * 24.0 + 10.0, "rain"),
+        0,
+        "rings in winter snow"
+    );
+}

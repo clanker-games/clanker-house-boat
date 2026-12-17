@@ -12,6 +12,7 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - Snow lies on the open deck and roofs in winter: a white rim on each cell and drifted flecks that thicken through the season. The flower boxes on the hull lose their blooms till spring.
+- Rain rings the water where it lands, thicker in a storm.
 - The crew's breath clouds in the cold of winter mornings and evenings.
 - Dragonflies dart over the shallows by the banks on summer days.
 - Fallen leaves float down the river in autumn, and blossom petals in spring.
