@@ -53,3 +53,31 @@ fn a_scenario_has_no_lesson() {
     go(&mut w, 30);
     assert_eq!(shown(&w), None);
 }
+
+fn shows_hint(w: &World) -> bool {
+    let mut d = DrawList::default();
+    w.draw(&mut d);
+    d.commands().iter().any(|c| match &c.op {
+        Op::Text { text, .. } => text.contains("hook it"),
+        _ => false,
+    })
+}
+
+#[test]
+fn the_lesson_waits_while_the_screen_is_for_watching() {
+    let mut w = World::new(3, Tuning::default());
+    let mut events = Vec::new();
+    w.step(&Input::NONE, &mut events);
+    assert!(shows_hint(&w));
+    for _ in 0..w.tuning.camera.watch_after {
+        w.step(&Input::NONE, &mut events);
+    }
+    assert!(w.watching());
+    assert!(!shows_hint(&w));
+    let steer = Input {
+        up: true,
+        ..Input::default()
+    };
+    w.step(&steer, &mut events);
+    assert!(shows_hint(&w));
+}

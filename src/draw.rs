@@ -99,7 +99,8 @@ pub fn world(w: &World, d: &mut DrawList) {
     if let (Some(now), Some(marker)) = (
         w.lessons.now(crate::lessons::LESSONS),
         w.lessons.marker(crate::lessons::LESSONS, w),
-    ) {
+    ) && !w.watching()
+    {
         let view = Rect::new(cam.x, cam.y, VIEW_W, crate::VIEW_H);
         marker.draw(view, now.age, &crate::lessons::STYLE, d);
     }
@@ -1192,7 +1193,12 @@ pub fn hud(w: &World, d: &mut DrawList) {
             .tag("speed", u32::from(w.speed));
     }
 
-    if let Some(hints) = w.lessons.line(crate::lessons::LESSONS) {
+    // While the screen is for watching, the lesson waits for a touch.
+    if let Some(hints) = w
+        .lessons
+        .line(crate::lessons::LESSONS)
+        .filter(|_| !w.watching())
+    {
         crate::lessons::BAR.draw(&crate::lessons::BAR.fit(hints), d);
     }
     if w.watching() {
