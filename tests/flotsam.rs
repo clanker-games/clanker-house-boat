@@ -104,3 +104,34 @@ fn a_long_watch_keeps_few_things_afloat_and_stores_under_caps() {
         "the autopilot hooked only {landed} things in five minutes"
     );
 }
+
+#[test]
+fn hauls_close_together_make_one_thump_not_a_pile() {
+    let tuning = Tuning {
+        start: "auto".into(),
+        ..Tuning::default()
+    };
+    let mut w = World::new(4, tuning);
+    let mut events = Vec::new();
+    let mut sounded: Vec<u64> = Vec::new();
+    for _ in 0..20000 {
+        events.clear();
+        w.step(&Input::NONE, &mut events);
+        for e in &events {
+            if let house_boat::Event::Landed { quiet: q, .. } = e {
+                if *q {
+                    let last = *sounded.last().expect("a sound before a quiet haul");
+                    assert!(w.tick < last + house_boat::LANDED_GAP);
+                    assert_eq!(World::sound(e), None);
+                } else {
+                    sounded.push(w.tick);
+                    assert_eq!(World::sound(e), Some("landed"));
+                }
+            }
+        }
+    }
+    assert!(sounded.len() > 10);
+    for pair in sounded.windows(2) {
+        assert!(pair[1] - pair[0] >= house_boat::LANDED_GAP);
+    }
+}

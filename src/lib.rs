@@ -4,6 +4,9 @@
 //! draw, called in a fixed order from `step` and `draw` here.
 
 pub mod birthday;
+
+/// Steps after a haul's sound before another haul makes one.
+pub const LANDED_GAP: u64 = 12;
 pub mod boat;
 pub mod boat_draw;
 pub mod build;
@@ -197,6 +200,9 @@ pub enum Event {
         water: u32,
         x: f32,
         y: f32,
+        /// Landed so soon after another that it makes no sound of its own,
+        /// so a run of hauls does not pile up into one loud thump.
+        quiet: bool,
     },
     /// A crew member caught a fish.
     Fish { who: u32 },
@@ -300,6 +306,9 @@ pub struct World {
     /// first look, which marks what is already so without a word.
     #[serde(default)]
     pub milestones: Option<u32>,
+    /// The step the last haul that made a sound came aboard.
+    #[serde(default)]
+    pub landed_sound: u64,
     /// The wedding on deck, once it has been.
     #[serde(default)]
     pub wedding: Option<wedding::Wedding>,
@@ -726,7 +735,12 @@ impl World {
                     "The dog scrambles aboard and shakes itself dry. The crew name it Biscuit.",
                 );
             }
+            let quiet = self.landed_sound > 0 && self.tick < self.landed_sound + LANDED_GAP;
+            if !quiet {
+                self.landed_sound = self.tick;
+            }
             events.push(Event::Landed {
+                quiet,
                 kind: l.kind,
                 wood: g.wood,
                 scrap: g.scrap,
@@ -1619,6 +1633,7 @@ impl Game for World {
             notes: 0,
             gull: None,
             milestones: None,
+            landed_sound: 0,
             wedding: None,
             journal: false,
             steamer: None,
@@ -1673,6 +1688,7 @@ impl Game for World {
 
     fn sound(event: &Event) -> Option<&'static str> {
         Some(match event {
+            Event::Landed { quiet: true, .. } => return None,
             Event::Landed { .. } => "landed",
             Event::Hooked { .. } => "hook",
             Event::Built { .. } => "built",
