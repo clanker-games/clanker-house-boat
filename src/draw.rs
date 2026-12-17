@@ -227,6 +227,89 @@ pub fn log(w: &World, d: &mut DrawList) {
     }
 }
 
+/// The voyage log: how far, who is aboard, what has been passed, and the
+/// notes found in bottles, latest first.
+fn journal(w: &World, d: &mut DrawList) {
+    if !w.journal {
+        return;
+    }
+    d.camera(Vec2::ZERO);
+    let wide = 420.0;
+    let most = ((wide - 20.0) / 8.0) as usize;
+    let mut lines: Vec<(String, Color)> = Vec::new();
+    let (day, _) = w.clock();
+    let head = format!(
+        "Day {day} of the voyage, mile {:.1}, {} hauled aboard.",
+        w.mile(),
+        w.hauled
+    );
+    for part in wrap(&head, most) {
+        lines.push((part, WHITE));
+    }
+    let names: Vec<&str> = w.crew.iter().map(|m| m.name()).collect();
+    let mut aboard = format!("{} aboard: {}", names.len(), names.join(", "));
+    if w.pet.is_some() {
+        aboard.push_str(", and Biscuit the dog");
+    }
+    aboard.push('.');
+    for part in wrap(&aboard, most) {
+        lines.push((part, WHITE));
+    }
+    let passed = w.landmarks.next;
+    let last = passed
+        .checked_sub(1)
+        .map(|n| crate::landmarks::at(n).0.name())
+        .unwrap_or("nothing yet");
+    for part in wrap(&format!("{passed} landmarks passed. Last: {last}."), most) {
+        lines.push((part, WHITE));
+    }
+    lines.push((String::new(), WHITE));
+    let found = (w.notes as usize).min(crate::flotsam::NOTES.len());
+    lines.push((
+        format!(
+            "NOTES FROM BOTTLES  {found} OF {}",
+            crate::flotsam::NOTES.len()
+        ),
+        FIELD3,
+    ));
+    if found == 0 {
+        lines.push((
+            "None found yet. Watch the water for green glass.".into(),
+            STONE3,
+        ));
+    }
+    let room = 16usize;
+    for note in crate::flotsam::NOTES[..found].iter().rev() {
+        let parts = wrap(note, most);
+        if lines.len() + parts.len() > room {
+            break;
+        }
+        for part in parts {
+            lines.push((part, SAND1));
+        }
+    }
+    let tall = 16.0 + 11.0 * lines.len() as f32 + 4.0;
+    let left = ((crate::VIEW_W - wide) * 0.5).floor();
+    let top = ((crate::VIEW_H - tall) * 0.5).floor();
+    d.rect(Rect::new(left, top, wide, tall), PANEL)
+        .tag("journal", 0);
+    d.rect_outline(Rect::new(left, top, wide, tall), WOOD3)
+        .tag("journal", 0);
+    d.text(vec2(left + 6.0, top + 4.0), "VOYAGE LOG", FIRE1)
+        .tag("journal", 0);
+    let close = "{a} TO CLOSE";
+    d.text(
+        vec2(left + wide - 6.0 - 8.0 * 10.0, top + 4.0),
+        close,
+        STONE3,
+    )
+    .tag("journal", 0);
+    for (k, (text, color)) in lines.into_iter().enumerate() {
+        d.text(vec2(left + 8.0, top + 18.0 + 11.0 * k as f32), text, color)
+            .tag("journal", 1 + k as u32);
+    }
+}
+
 /// Splits a line into pieces of at most `most` characters, at spaces.
 fn wrap(text: &str, most: usize) -> Vec<String> {
     let mut out = Vec::new();
@@ -1086,6 +1169,7 @@ pub fn hud(w: &World, d: &mut DrawList) {
         build_bar(w, d);
     }
     log(w, d);
+    journal(w, d);
     crew_card(w, d);
     hover_name(w, d);
     let caps = crate::stores::caps(&w.boat);
@@ -1199,6 +1283,12 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
         d.rect_outline(r, WOOD3).tag("hud", 7);
         d.text(vec2(r.x + 4.0, r.y + 3.0), "BUILD {start}", WHITE)
             .tag("hud", 7);
+        let r = crate::journal_rect();
+        let color = if w.journal { FIRE2 } else { WHITE };
+        d.rect(r, PANEL).tag("hud", 9);
+        d.rect_outline(r, WOOD3).tag("hud", 9);
+        d.text(vec2(r.x + 4.0, r.y + 3.0), "LOG    {a}", color)
+            .tag("hud", 9);
         let r = crate::anchor_rect();
         let (words, color) = if w.anchor.down {
             ("WEIGH  {b}", FIRE2)

@@ -1,0 +1,152 @@
+//! The voyage log opens on {a} or its button, shows the voyage and the notes
+//! found in bottles, and shuts on another press or a click anywhere.
+use engine::prelude::*;
+use house_boat::{Tuning, World, journal_rect};
+
+fn world() -> World {
+    let mut t = Tuning::default();
+    t.day.weather = "clear".into();
+    World::new(3, t)
+}
+
+fn press(w: &mut World, input: Input) {
+    let mut events = Vec::new();
+    w.step(&input, &mut events);
+    let rest = Input {
+        pointer: input.pointer,
+        ..Input::default()
+    };
+    w.step(&rest, &mut events);
+}
+
+fn texts(w: &World) -> Vec<String> {
+    let mut d = DrawList::default();
+    w.draw(&mut d);
+    d.tagged("journal")
+        .filter_map(|c| match &c.op {
+            Op::Text { text, .. } => Some(text.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn the_log_opens_and_shuts_on_its_key() {
+    let mut w = world();
+    assert!(texts(&w).is_empty());
+    press(
+        &mut w,
+        Input {
+            a: true,
+            ..Input::default()
+        },
+    );
+    assert!(w.journal);
+    let lines = texts(&w);
+    assert!(lines.iter().any(|t| t.contains("VOYAGE LOG")));
+    assert!(lines.iter().any(|t| t.contains("aboard")));
+    assert!(lines.iter().any(|t| t.contains("None found yet")));
+    press(
+        &mut w,
+        Input {
+            a: true,
+            ..Input::default()
+        },
+    );
+    assert!(!w.journal);
+}
+
+#[test]
+fn the_button_opens_it_and_a_click_elsewhere_shuts_it_without_a_hook() {
+    let mut w = world();
+    let b = journal_rect().center();
+    press(
+        &mut w,
+        Input {
+            mouse_left: true,
+            pointer: Some((b.x as i32, b.y as i32)),
+            ..Input::default()
+        },
+    );
+    assert!(w.journal);
+    // A click on the water shuts it, and throws nothing.
+    let thrown = w.thrown;
+    let anchored = w.anchor.down;
+    let item = *w.flotsam.items.first().expect("something afloat");
+    let p = item.pos - w.camera;
+    press(
+        &mut w,
+        Input {
+            mouse_left: true,
+            pointer: Some((p.x as i32, p.y as i32)),
+            ..Input::default()
+        },
+    );
+    assert!(!w.journal);
+    assert_eq!(w.thrown, thrown);
+    assert_eq!(w.anchor.down, anchored);
+}
+
+#[test]
+fn the_notes_found_show_latest_first() {
+    let mut w = world();
+    w.notes = 3;
+    press(
+        &mut w,
+        Input {
+            a: true,
+            ..Input::default()
+        },
+    );
+    let lines = texts(&w);
+    assert!(lines.iter().any(|t| t.contains("3 OF 12")));
+    let first = lines
+        .iter()
+        .position(|t| t.contains("herons"))
+        .expect("third note");
+    let second = lines
+        .iter()
+        .position(|t| t.contains("fiddle string"))
+        .expect("second note");
+    assert!(first < second);
+}
+
+#[test]
+fn it_shuts_in_build_mode_and_when_left_to_watch() {
+    let mut w = world();
+    press(
+        &mut w,
+        Input {
+            a: true,
+            ..Input::default()
+        },
+    );
+    press(
+        &mut w,
+        Input {
+            start: true,
+            ..Input::default()
+        },
+    );
+    assert!(!w.journal);
+    press(
+        &mut w,
+        Input {
+            start: true,
+            ..Input::default()
+        },
+    );
+    press(
+        &mut w,
+        Input {
+            a: true,
+            ..Input::default()
+        },
+    );
+    assert!(w.journal);
+    let mut events = Vec::new();
+    for _ in 0..w.tuning.camera.watch_after + 5 {
+        w.step(&Input::default(), &mut events);
+    }
+    assert!(!w.journal);
+}

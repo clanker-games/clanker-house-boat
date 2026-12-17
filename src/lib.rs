@@ -279,6 +279,9 @@ pub struct World {
     /// Notes found in bottles so far, read in turn.
     #[serde(default)]
     pub notes: u32,
+    /// Whether the voyage log is open.
+    #[serde(default)]
+    pub journal: bool,
     /// A gull sitting on the boat, or coming or going.
     #[serde(default)]
     pub gull: Option<gull::Gull>,
@@ -503,6 +506,27 @@ impl World {
                 }
             }
         }
+    }
+
+    /// Opens and shuts the voyage log on {a} or its button; a click anywhere
+    /// else shuts it too. It shuts by itself in build mode and once the
+    /// player has left the game be long enough to be watching. Returns
+    /// whether it took the press.
+    fn step_journal(&mut self, input: &Input, pressed: &Input) -> bool {
+        if self.build.open || self.watching() {
+            self.journal = false;
+            return false;
+        }
+        let on_button = World::screen_pointer(input).is_some_and(|p| journal_rect().contains(p));
+        if pressed.a || (pressed.mouse_left && on_button) {
+            self.journal = !self.journal;
+            return true;
+        }
+        if self.journal && pressed.mouse_left {
+            self.journal = false;
+            return true;
+        }
+        false
     }
 
     /// Drops or weighs the anchor on {b} or its button, and holds the boat while
@@ -889,7 +913,7 @@ impl World {
     /// One step of the world at the plain pace.
     fn step_once(&mut self, input: &Input, events: &mut Vec<Event>) {
         self.tick += 1;
-        let pressed = input.newly_pressed(&self.prev_input);
+        let mut pressed = input.newly_pressed(&self.prev_input);
         // Left and right outside build mode set the pace and leave watching be.
         let touched = input.axis_y() != 0.0
             || (self.build.open && input.axis_x() != 0.0)
@@ -930,6 +954,10 @@ impl World {
         }
         self.hold_at_lock(events);
         self.step_shore(events);
+        if self.step_journal(input, &pressed) {
+            pressed.a = false;
+            pressed.mouse_left = false;
+        }
         self.step_anchor(input, &pressed, events);
         self.step_build(input, &pressed, events);
         self.step_flotsam(input, &pressed, events);
@@ -1460,6 +1488,7 @@ impl Game for World {
             speed: 1,
             notes: 0,
             gull: None,
+            journal: false,
             steamer: None,
             steamer_mile: traffic::FIRST_MILE,
             lessons: Lessons::default(),
@@ -1659,6 +1688,12 @@ impl Game for World {
         goals.reach("mile_3", self.miles >= 3);
         self.lessons.goals(lessons::LESSONS, goals);
     }
+}
+
+/// The button that opens the voyage log, over the anchor button.
+pub fn journal_rect() -> Rect {
+    let a = anchor_rect();
+    Rect::new(a.x, a.y - a.h - 3.0, a.w, a.h)
 }
 
 /// The button that drops and weighs the anchor, over the build button.
