@@ -1279,7 +1279,14 @@ fn lights(w: &World, d: &mut DrawList) {
         return;
     }
     let warm = Color::rgb(255, 196, 120);
-    d.lights_soft(amb, Color::rgb(255, 230, 190), Color::rgb(96, 96, 96));
+    // Lamps show less as the sky brightens: full at night, faint at dawn and
+    // at the start of dusk, where full lamps would wash the boat orange.
+    let night_lum = 56.0;
+    let lum = 0.3 * amb.r as f32 + 0.59 * amb.g as f32 + 0.11 * amb.b as f32;
+    let dark = ((255.0 - lum) / (255.0 - night_lum)).clamp(0.0, 1.0);
+    let k = dark;
+    let scaled = |r: f32, g: f32, b: f32| Color::rgb((r * k) as u8, (g * k) as u8, (b * k) as u8);
+    d.lights_soft(amb, scaled(255.0, 230.0, 190.0), scaled(96.0, 96.0, 96.0));
     let b = &w.boat;
     // A little light round the boat, so it never goes quite black.
     d.light(b.center(), 46.0, Color::rgb(70, 64, 60))

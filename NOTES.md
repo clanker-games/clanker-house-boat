@@ -47,6 +47,7 @@ v0.3, dated today, and commits nothing. -->
 
 ## Fixes
 
+- Lamps fade in as the light goes and out as it comes back, so a big boat is no longer washed orange at seven in the morning.
 - The crew leave a ripe planter until the food stores have room, so a full boat no longer fills the log with planter picking.
 - The crew list says "singing along" for those at the evening tune, which fits the panel.
 - Taking a crate or barrel off a boat with full stores no longer leaves more aboard than the rest can hold: the extra goes over the side, and the log says so.

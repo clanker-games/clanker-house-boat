@@ -20,7 +20,7 @@ Numbers for the pace, the crew and the boat are in `tuning.toml`.
 
 ## Along the river
 
-Ten landmarks in a lap of 20 miles, then round again further apart: the landing, a sunken barge, the floating market, the old lock, a low bridge, the heron colony, the lighthouse, the old mill, the rope ferry and the lantern festival. Castaways float by now and then, a dog is in the water around mile 6, and the seasons turn every four days.
+Ten landmarks in a lap of 20 miles, then round again further apart: the landing, a sunken barge, the floating market, the old lock, a low bridge, the heron colony, the lighthouse, the old mill, the rope ferry and the lantern festival. Castaways float by now and then, a dog is in the water around mile 6, a paddle steamer overtakes every few miles, and folk on the banks wave as you pass. The seasons turn every four days: summer storms bring lightning, winter brings ice floes and slower fishing. Of an evening the crew gather by a lantern for a fiddle tune.
 
 ## For a look without playing
 
