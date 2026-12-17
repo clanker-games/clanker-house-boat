@@ -36,6 +36,19 @@ pub struct Kept {
     /// Where the next steamer comes; one going by is not kept.
     #[serde(default = "first_steamer_mile")]
     pub steamer_mile: u32,
+    /// How far the crew have dressed the boat.
+    #[serde(default)]
+    pub dressed: u8,
+    /// Notes found in bottles so far.
+    #[serde(default)]
+    pub notes: u32,
+    /// The pace the river was going at.
+    #[serde(default = "plain_pace")]
+    pub speed: u8,
+}
+
+fn plain_pace() -> u8 {
+    1
 }
 
 fn first_steamer_mile() -> u32 {
@@ -64,6 +77,9 @@ impl Kept {
             pet: w.pet.clone(),
             dog_mile: w.dog_mile,
             steamer_mile: w.steamer_mile,
+            dressed: w.dressed,
+            notes: w.notes,
+            speed: w.speed,
         }
     }
 
@@ -83,6 +99,9 @@ impl Kept {
         w.pet = self.pet;
         w.dog_mile = self.dog_mile;
         w.steamer_mile = self.steamer_mile;
+        w.dressed = self.dressed;
+        w.notes = self.notes;
+        w.speed = self.speed.clamp(1, crate::MAX_SPEED);
         let x = w.boat.center().x;
         w.flotsam = crate::flotsam::Flotsam::new(x - 300.0);
         w.camera_y = w.boat.center().y - crate::VIEW_H * 0.5;
