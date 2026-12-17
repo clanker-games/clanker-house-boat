@@ -912,18 +912,24 @@ impl World {
     /// and gone by first light.
     pub fn aurora(&self) -> f32 {
         let (day, hour) = self.clock();
-        if !self.night()
-            || self.season() != weather::Season::Winter
-            || self.weather() != Weather::Clear
-        {
-            return 0.0;
-        }
-        // The night belongs to the evening it began on.
+        // The night belongs to the evening it began on, and so does its sky.
         let evening = if hour < 12.0 {
             day.saturating_sub(1)
         } else {
             day
         };
+        let fixed = Weather::ALL
+            .iter()
+            .any(|k| k.name() == self.tuning.day.weather);
+        let sky = if fixed {
+            self.weather()
+        } else {
+            weather::of_day(self.river.seed, evening)
+        };
+        let season = weather::Season::of_day(evening, self.tuning.day.season_days);
+        if !self.night() || season != weather::Season::Winter || sky != Weather::Clear {
+            return 0.0;
+        }
         if river::unit(river::hash3(self.river.seed, evening, 0xA0A0)) >= 0.5 {
             return 0.0;
         }
@@ -932,7 +938,11 @@ impl World {
         } else {
             hour + 3.5
         };
-        let before_dawn = if hour < 12.0 { 6.0 - hour } else { 30.0 - hour };
+        let mut before_dawn = if hour < 12.0 { 6.0 - hour } else { 30.0 - hour };
+        // If the new day after midnight brings cloud, they fade within the hour.
+        if hour < 12.0 && self.weather() != Weather::Clear {
+            before_dawn = before_dawn.min(1.0 - hour);
+        }
         after_dusk.min(before_dawn).clamp(0.0, 1.0)
     }
 
