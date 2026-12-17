@@ -615,3 +615,35 @@ fn children_swim_by_the_bank_on_clear_summer_afternoons_only() {
         "swimming in autumn"
     );
 }
+
+fn marsh_tags(start_hour: f32, tags: &[&str]) -> Vec<usize> {
+    let mut t = Tuning {
+        start: "near4".into(),
+        ..Tuning::default()
+    };
+    t.day.start_hour = start_hour;
+    let mut w = World::new(5, t);
+    let mut events = Vec::new();
+    let mut seen = vec![0; tags.len()];
+    for i in 0..3000 {
+        w.step(&Input::NONE, &mut events);
+        if i % 5 == 0 {
+            let mut d = DrawList::default();
+            w.draw(&mut d);
+            for (n, tag) in tags.iter().enumerate() {
+                seen[n] += d.tagged(tag).count();
+            }
+        }
+    }
+    seen
+}
+
+#[test]
+fn lily_pads_float_in_the_marsh_and_frogs_jump_off_as_the_boat_comes() {
+    let summer = marsh_tags(11.0, &["lily", "frog", "frog_ring"]);
+    assert!(summer[0] > 0, "no lily pads in the marsh");
+    assert!(summer[1] > 0, "no frogs on the pads");
+    assert!(summer[2] > 0, "no frog ever jumped off");
+    let winter = marsh_tags(8.0 * 24.0 + 11.0, &["lily", "frog"]);
+    assert_eq!(winter, vec![0, 0], "lily pads in winter");
+}

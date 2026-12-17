@@ -38,6 +38,7 @@ fn seen(w: &World, p: Vec2) -> bool {
 /// Everything on the water and the banks, under the boat.
 pub fn low(w: &World, d: &mut DrawList) {
     mist(w, d);
+    lily_pads(w, d);
     swimmers(w, d);
     leaves(w, d);
     dragonflies(w, d);
@@ -50,6 +51,87 @@ pub fn low(w: &World, d: &mut DrawList) {
     folk(w, d);
     regatta(w, d);
     night_anglers(w, d);
+}
+
+/// Lily pads in the marsh shallows, still on the water while the boat goes
+/// by. Some flower in summer, and a frog sits on a few until the hull comes
+/// close, when it is gone with a ring on the water. None in winter.
+fn lily_pads(w: &World, d: &mut DrawList) {
+    use crate::weather::Season;
+    let season = w.season();
+    if season == Season::Winter {
+        return;
+    }
+    let pad = Color::rgb(70, 130, 70);
+    let pad_dark = Color::rgb(46, 96, 52);
+    let hull = w.boat.hull_rect();
+    for (x, h) in stretches(w, 90.0, 0x1171) {
+        if w.river.region(x + 45.0) != Region::Marsh || unit(h) >= 0.7 {
+            continue;
+        }
+        let side = if hash(h, 1).is_multiple_of(2) {
+            1.0
+        } else {
+            -1.0
+        };
+        let count = 2 + hash(h, 2) % 4;
+        for k in 0..count {
+            let hk = hash(h, 10 + k);
+            let px = x + unit(hk) * 90.0;
+            let edge = w.river.center(px) + side * w.river.half_width(px);
+            let p = fl(vec2(px, edge - side * (6.0 + unit(hash(hk, 1)) * 22.0)));
+            if !seen(w, p) {
+                continue;
+            }
+            let r = 2.5 + unit(hash(hk, 2)) * 2.0;
+            d.circle(p, r, pad).tag("lily", hk);
+            // The notch in the pad.
+            d.rect(Rect::new(p.x, p.y - 0.5, r, 1.0), pad_dark)
+                .tag("lily", hk);
+            if season == Season::Summer && hash(hk, 3).is_multiple_of(3) {
+                let petal = if hash(hk, 4).is_multiple_of(2) {
+                    Color::rgb(244, 236, 240)
+                } else {
+                    Color::rgb(236, 160, 190)
+                };
+                d.rect(Rect::new(p.x - 1.0, p.y - 2.0, 3.0, 2.0), petal)
+                    .tag("lily", hk);
+                d.rect(
+                    Rect::new(p.x, p.y - 2.0, 1.0, 1.0),
+                    Color::rgb(240, 210, 80),
+                )
+                .tag("lily", hk);
+            } else if hash(hk, 5).is_multiple_of(5) {
+                // A frog sits on it until the bow comes within 40 px, then it
+                // is gone with a ring that spreads as the boat comes on. It
+                // comes back once the boat is well past.
+                let bow = hull.x + hull.w;
+                let ahead = p.x - bow;
+                if ahead > 40.0 || p.x < hull.x - 160.0 {
+                    d.rect(
+                        Rect::new(p.x - 1.0, p.y - 1.0, 3.0, 2.0),
+                        Color::rgb(120, 170, 60),
+                    )
+                    .tag("frog", hk);
+                    d.rect(Rect::new(p.x - 1.0, p.y - 1.0, 1.0, 1.0), INK)
+                        .tag("frog", hk);
+                } else if ahead > 0.0 {
+                    let k = 1.0 - ahead / 40.0;
+                    let rr = r + 2.0 + k * 5.0;
+                    d.rect_outline(
+                        Rect::new(
+                            (p.x - rr).floor(),
+                            (p.y - rr * 0.5).floor(),
+                            (rr * 2.0).floor(),
+                            rr.floor(),
+                        ),
+                        Color::rgba(200, 225, 240, (100.0 * (1.0 - k)) as u8),
+                    )
+                    .tag("frog_ring", hk);
+                }
+            }
+        }
+    }
 }
 
 /// Children splashing in the shallows by the bank on warm summer
