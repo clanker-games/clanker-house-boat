@@ -1042,6 +1042,7 @@ pub fn hud(w: &World, d: &mut DrawList) {
     }
     log(w, d);
     crew_card(w, d);
+    hover_name(w, d);
     let caps = crate::stores::caps(&w.boat);
     let mut x = 4.0;
     d.rect(Rect::new(0.0, 12.0, 5.0 * 76.0 + 4.0, 11.0), PANEL)
@@ -1427,4 +1428,33 @@ fn crew_card(w: &World, d: &mut DrawList) {
                 .tag("crew_card", m.id);
         }
     }
+}
+
+/// The name of the floating thing under the pointer, over it, when a hook can
+/// reach it: drawn with the HUD so night and rain leave it readable.
+fn hover_name(w: &World, d: &mut DrawList) {
+    if w.build.open {
+        return;
+    }
+    let Some(at) = World::pointer(&w.prev_input, w.camera) else {
+        return;
+    };
+    let from = w.boat.center();
+    let Some(i) = w.flotsam.items.iter().find(|i| {
+        (i.pos - at).length() <= i.kind.radius() + 8.0
+            && !i.hooked
+            && (i.pos - from).length() <= w.reach()
+    }) else {
+        return;
+    };
+    let name = i.kind.name().to_uppercase();
+    let wide = 8.0 * name.len() as f32;
+    let p = fl(i.pos - w.camera);
+    let top = vec2(
+        (p.x - wide * 0.5).clamp(2.0, crate::VIEW_W - wide - 2.0),
+        (p.y - i.kind.radius() - 16.0).max(26.0),
+    );
+    d.rect(Rect::new(top.x - 2.0, top.y - 1.0, wide + 3.0, 10.0), PANEL)
+        .tag("hover_name", i.id);
+    d.text(top, name, WHITE).tag("hover_name", i.id);
 }

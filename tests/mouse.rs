@@ -186,3 +186,40 @@ fn pointing_at_a_crew_member_shows_their_card() {
     w.draw(&mut d);
     assert_eq!(d.tagged("crew_card").count(), 0);
 }
+
+/// Pointing at something afloat within reach of a hook names it over it.
+#[test]
+fn pointing_at_something_afloat_names_it() {
+    let tuning = Tuning {
+        start: "homestead".into(),
+        ..Tuning::default()
+    };
+    let mut w = World::new(2, tuning);
+    let mut events = Vec::new();
+    for _ in 0..30 {
+        w.step(&Input::default(), &mut events);
+    }
+    let from = w.boat.center();
+    let reach = w.reach();
+    let item = w
+        .flotsam
+        .items
+        .iter()
+        .find(|i| !i.hooked && (i.pos - from).length() < reach * 0.8)
+        .expect("nothing afloat in reach")
+        .clone();
+    let p = item.pos - w.camera;
+    let input = Input {
+        pointer: Some((p.x.round() as i32, p.y.round() as i32)),
+        ..Input::default()
+    };
+    w.step(&input, &mut events);
+    let mut d = DrawList::default();
+    w.draw(&mut d);
+    let name = item.kind.name().to_uppercase();
+    assert!(
+        d.tagged("hover_name")
+            .any(|c| matches!(&c.op, Op::Text { text, .. } if *text == name)),
+        "no {name} over the thing pointed at"
+    );
+}
