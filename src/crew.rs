@@ -230,7 +230,11 @@ pub enum Deed {
     Harvested,
     WentToBed,
     WokeUp,
-    Hungry,
+    /// Off to eat or drink with little left in them: which of the two is low.
+    Hungry {
+        food: bool,
+        water: bool,
+    },
     /// The first of the evening to sit down by the lantern.
     StruckUp,
 }
@@ -547,7 +551,10 @@ fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) ->
                 return Some(Deed::WentToBed);
             }
             if (job == Job::Eat || job == Job::Drink) && m.food.min(m.water) < 0.15 {
-                return Some(Deed::Hungry);
+                return Some(Deed::Hungry {
+                    food: m.food < 0.15,
+                    water: m.water < 0.15,
+                });
             }
             return None;
         }

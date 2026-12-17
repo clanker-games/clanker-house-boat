@@ -1156,7 +1156,11 @@ impl World {
                 Some(Deed::WentToBed) if night => {
                     said.push(format!("{name} turned in for the night."))
                 }
-                Some(Deed::Hungry) => said.push(format!("{name} is hungry and thirsty.")),
+                Some(Deed::Hungry { food, water }) => said.push(match (food, water) {
+                    (true, true) => format!("{name} is hungry and thirsty."),
+                    (true, false) => format!("{name} is hungry."),
+                    _ => format!("{name} is thirsty."),
+                }),
                 Some(Deed::StruckUp) => {
                     events.push(Event::Tune { who });
                     said.push(format!("{name} gets out the fiddle by the lantern."));
