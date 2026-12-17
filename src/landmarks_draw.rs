@@ -95,6 +95,71 @@ pub fn lights(w: &World, d: &mut DrawList) {
     }
 }
 
+/// Fireworks over the lantern festival after dark: a spark climbs from the
+/// bank, bursts into a ring in the festival's colors, and falls fading.
+pub fn fireworks(w: &World, d: &mut DrawList) {
+    if !w.night() {
+        return;
+    }
+    const LIFE: u64 = 100;
+    const RISE: u64 = 24;
+    for (n, kind, lx) in near(w) {
+        if kind != Landmark::Lanterns {
+            continue;
+        }
+        let (colors, _) = landmarks::festival_colors(n);
+        // Four launchers along the festival bank, each on its own beat.
+        for k in 0..4u32 {
+            let beat = w.tick + u64::from(k) * 37 + u64::from(n) * 11;
+            let round = (beat / LIFE) as u32;
+            let age = beat % LIFE;
+            let x =
+                lx - 120.0 + roll(n, 700 + k) * 260.0 + (roll(n, 710 + round * 4 + k) - 0.5) * 60.0;
+            if !(w.camera.x - 60.0..w.camera.x + crate::VIEW_W + 60.0).contains(&x) {
+                continue;
+            }
+            // Now and then a launcher rests a beat.
+            if roll(n, 720 + round * 4 + k) < 0.25 {
+                continue;
+            }
+            let (bank, dir) = bank_at(w, n, x);
+            let base = vec2(x, bank + dir * 8.0);
+            let high = 50.0 + roll(n, 730 + round * 4 + k) * 40.0;
+            // Seen from above, a rocket climbs out over the water, not off the map.
+            let top = base + vec2(0.0, -dir * high);
+            let color = colors[((round + k) % 4) as usize];
+            let id = n * 64 + k;
+            if age < RISE {
+                let p = base + (top - base) * (age as f32 / RISE as f32);
+                d.rect(
+                    Rect::new(p.x.floor(), p.y.floor(), 1.0, 2.0),
+                    Color::rgb(255, 240, 200),
+                )
+                .blend(Blend::Add)
+                .tag("firework", id);
+                continue;
+            }
+            let k2 = (age - RISE) as f32 / (LIFE - RISE) as f32;
+            let r = 4.0 + 20.0 * (1.0 - (1.0 - k2) * (1.0 - k2));
+            let fall = 10.0 * k2 * k2;
+            let a = (230.0 * (1.0 - k2)) as u8;
+            let spark = Color::rgba(color.r, color.g, color.b, a);
+            for s in 0..12u32 {
+                let (sn, cs) = trig::sin_cos(s as f32 / 12.0 * core::f32::consts::TAU);
+                let p = top + vec2(cs * r, sn * r + fall);
+                d.rect(Rect::new(p.x.floor(), p.y.floor(), 2.0, 2.0), spark)
+                    .blend(Blend::Add)
+                    .tag("firework", id);
+            }
+            if age == RISE || age == RISE + 1 {
+                d.circle(top, 10.0, Color::rgba(255, 240, 210, 90))
+                    .blend(Blend::Add)
+                    .tag("firework", id);
+            }
+        }
+    }
+}
+
 /// The lighthouse's sweeping beam, over the dark.
 pub fn beam(w: &World, d: &mut DrawList) {
     if !w.night() {

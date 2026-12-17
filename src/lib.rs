@@ -1530,6 +1530,9 @@ impl World {
                     _ => "The lantern festival{lap}! This year the lanterns are green and gold.",
                 };
                 self.say(line.replace("{lap}", lap));
+                if self.night() {
+                    self.say("Fireworks go up from the bank.");
+                }
             }
         }
     }
