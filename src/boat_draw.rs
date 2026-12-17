@@ -728,6 +728,10 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
     let gathered = |m: &crate::crew::Member| m.job == crate::crew::Job::Gather && m.path.is_empty();
     let fiddler = w.crew.iter().filter(|m| gathered(m)).map(|m| m.id).min();
     // Cold enough to see your breath: winter mornings and evenings.
+    // A steamer close alongside: those on deck wave to it.
+    let alongside = w
+        .steamer
+        .is_some_and(|s| (s.pos.x - w.boat.center().x).abs() < 110.0);
     let winter = w.season() == crate::weather::Season::Winter;
     let cold = winter && {
         let (_, hour) = w.clock();
@@ -772,8 +776,16 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
         // Arms and shoulders, then the head with its hair, seen from above.
         d.rect(Rect::new(p.x - 5.0, p.y - 1.0 + step, 2.0, 3.0), skin)
             .tag("crew", id);
-        d.rect(Rect::new(p.x + 3.0, p.y - 1.0 - step, 2.0, 3.0), skin)
-            .tag("crew", id);
+        if alongside && !walking {
+            // Waving to the steamer going by, the arm up and down.
+            let up = (w.tick / 12 + u64::from(id)).is_multiple_of(2);
+            let tip = if up { vec2(7.0, -7.0) } else { vec2(8.0, -4.0) };
+            d.line(p + vec2(4.0, -1.0), p + tip, skin)
+                .tag("crew_wave", id);
+        } else {
+            d.rect(Rect::new(p.x + 3.0, p.y - 1.0 - step, 2.0, 3.0), skin)
+                .tag("crew", id);
+        }
         d.rect(Rect::new(p.x - 4.0, p.y - 2.0, 8.0, 5.0), shirt)
             .tag("crew", id);
         d.rect(Rect::new(p.x - 4.0, p.y + 2.0, 8.0, 1.0), INK)
