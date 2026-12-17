@@ -54,10 +54,12 @@ pub fn world(w: &World, d: &mut DrawList) {
     ripples(w, d);
     rocks(w, d);
     crate::landmarks_draw::low(w, d);
+    crate::wildlife::low(w, d);
     flotsam(w, d);
     crate::boat_draw::boat(w, d);
     trees(w, d);
     crate::landmarks_draw::high(w, d);
+    crate::wildlife::high(w, d);
     lights(w, d);
     crate::landmarks_draw::beam(w, d);
     weather(w, d);
@@ -814,7 +816,7 @@ pub fn hud(w: &World, d: &mut DrawList) {
     log(w, d);
     let caps = crate::stores::caps(&w.boat);
     let mut x = 4.0;
-    d.rect(Rect::new(0.0, 12.0, 5.0 * 66.0 + 4.0, 11.0), PANEL)
+    d.rect(Rect::new(0.0, 12.0, 5.0 * 76.0 + 4.0, 11.0), PANEL)
         .tag("hud", 3);
     for g in Good::ALL {
         good_icon(d, vec2(x, 14.0), g);
@@ -829,7 +831,7 @@ pub fn hud(w: &World, d: &mut DrawList) {
         };
         d.text(vec2(x + 10.0, 14.0), format!("{have}/{cap}"), color)
             .tag("hud", 4);
-        x += 66.0;
+        x += 76.0;
     }
     // The next landmark and how far off it is.
     let (next, miles) = w.landmarks.next_ahead(w.boat.center().x);

@@ -376,10 +376,19 @@ impl Default for BuildMode {
     }
 }
 
+/// The crew the crew's own plan makes room for.
+pub const PLAN_CREW: usize = 8;
+
 /// The crew's own plan for growing the boat while it is left to itself: the
 /// next piece worth building, if the stores have it. Hull first while the boat
-/// is small, then the rooms a boat needs, then wider and taller.
-pub fn next_by_plan(boat: &Boat, river: &River, stores: &Stores) -> Option<(Tool, u8, i32, i32)> {
+/// is small, then the rooms a boat needs, then wider and taller, and then more
+/// of everything as the crew grows, so a boat left for hours keeps changing.
+pub fn next_by_plan(
+    boat: &Boat,
+    river: &River,
+    stores: &Stores,
+    crew: usize,
+) -> Option<(Tool, u8, i32, i32)> {
     let hull = boat.hull_count();
     let want: &[(Room, usize)] = &[
         (Room::Crate, 2),
@@ -400,6 +409,16 @@ pub fn next_by_plan(boat: &Boat, river: &River, stores: &Stores) -> Option<(Tool
         (Room::Bed, 3),
         (Room::Sail, 2),
     ];
+    // Past the first list, enough for the crew there is. The crew's own plan
+    // stops at a bed each for eight; more is the player's to build.
+    let grown: [(Room, usize); 6] = [
+        (Room::Bed, crew.min(PLAN_CREW - 1)),
+        (Room::Planter, crew + 1),
+        (Room::Barrel, crew / 2 + 2),
+        (Room::Crate, 3 + hull / 25),
+        (Room::Fishing, 2 + crew / 3),
+        (Room::Lantern, 2 + hull / 15),
+    ];
     let decks = boat.hull().filter(|c| c.room == Room::Deck).count();
     // Grow the hull when there is little open deck left.
     if (hull < 15 || decks < 3)
@@ -409,7 +428,7 @@ pub fn next_by_plan(boat: &Boat, river: &River, stores: &Stores) -> Option<(Tool
             .has(&Tool::Hull.cost())
             .then_some((Tool::Hull, 0, spot.0, spot.1));
     }
-    for &(room, n) in want {
+    for &(room, n) in want.iter().chain(grown.iter()) {
         if boat.count(room) >= n {
             continue;
         }
@@ -452,7 +471,7 @@ pub fn next_by_plan(boat: &Boat, river: &River, stores: &Stores) -> Option<(Tool
         let on = |f: u8| boat.cells.iter().filter(|c| c.floor == f).count();
         for f in 1..FLOORS {
             let below = on(f - 1);
-            let limit = if f == 1 { hull / 3 } else { on(1) / 2 };
+            let limit = if f == 1 { hull / 2 } else { on(1) / 2 };
             if on(f) >= limit || below == 0 {
                 continue;
             }
@@ -469,6 +488,9 @@ pub fn next_by_plan(boat: &Boat, river: &River, stores: &Stores) -> Option<(Tool
             (Room::Lookout, 1),
             (Room::Cabin, 8),
             (Room::Sail, 3),
+            (Room::Planter, 6 + crew),
+            (Room::Cabin, 8 + crew),
+            (Room::Lantern, 6 + hull / 10),
         ];
         for &(room, n) in up {
             if boat.count(room) >= n {
@@ -508,7 +530,9 @@ pub fn next_by_plan(boat: &Boat, river: &River, stores: &Stores) -> Option<(Tool
         }
     }
     let spot = hull_spot(boat, river)?;
-    (stores.has(&Tool::Hull.cost()) && hull < 60).then_some((Tool::Hull, 0, spot.0, spot.1))
+    // Longer as the crew grows, up to what the river can take.
+    let most = 50 + 8 * crew.min(PLAN_CREW);
+    (stores.has(&Tool::Hull.cost()) && hull < most).then_some((Tool::Hull, 0, spot.0, spot.1))
 }
 
 /// The next floor cell above: beside the others, toward the middle of the boat.

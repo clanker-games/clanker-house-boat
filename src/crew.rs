@@ -242,8 +242,12 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
         let in_bed = ship
             .boat
             .cell(m.floor, m.at.x.floor() as i32, m.at.y.floor() as i32)
-            .is_some_and(|c| c.room == Room::Bed);
-        let gain = if in_bed { 1.0 } else { 0.5 };
+            .map(|c| c.room);
+        let gain = match in_bed {
+            Some(Room::Bed) => 1.0,
+            Some(Room::Cabin) => 0.8,
+            _ => 0.5,
+        };
         m.rest = (m.rest + gain / (t.sleep_days * day)).min(1.0);
     } else {
         m.rest = (m.rest - 1.0 / (t.awake_days * day)).max(0.0);

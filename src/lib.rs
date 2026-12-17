@@ -18,6 +18,7 @@ pub mod save;
 pub mod scenarios;
 pub mod stores;
 pub mod weather;
+pub mod wildlife;
 
 use landmarks::Landmark;
 
@@ -300,7 +301,7 @@ impl World {
                 } else {
                     self.plan_wait = self.tuning.build.auto_every;
                     if let Some((tool, f, col, row)) =
-                        build::next_by_plan(&self.boat, &self.river, &self.stores)
+                        build::next_by_plan(&self.boat, &self.river, &self.stores, self.crew.len())
                     {
                         self.try_build(tool, f, col, row, true, events);
                     }
@@ -709,12 +710,16 @@ impl World {
         let lap = if n >= 7 { " again" } else { "" };
         match kind {
             Landmark::Landing => {
-                let who = self.add_crew();
-                events.push(Event::Joined { who });
-                let name = self.member(who).map(|m| m.name()).unwrap_or("Someone");
-                self.say(format!(
-                    "{name}, a fisher stranded at the landing, comes aboard."
-                ));
+                if n < 7 || self.crew.len() < self.crew_room() {
+                    let who = self.add_crew();
+                    events.push(Event::Joined { who });
+                    let name = self.member(who).map(|m| m.name()).unwrap_or("Someone");
+                    self.say(format!(
+                        "{name}, a fisher stranded at the landing, comes aboard."
+                    ));
+                } else {
+                    self.say("A fisher at the landing waves: no bed spare, so they wait for the next boat.");
+                }
             }
             Landmark::Barge => {
                 let half = self.river.half_width(lx);

@@ -4,9 +4,9 @@
 
 Read this first. Update it and commit before a session ends.
 
-- In hand: M8.
-- Done: M1 (river, drift, autopilot, drawing), M2 (flotsam, hooks, stores, fishing, clock), M3 (build mode, costs, floors over stairs, the crew's own building plan while watched), M4 (crew needs, jobs, walking with stairs, sleep, leaks and repairs, planters, rain into barrels, weather, night lights, the log), M5 (bare cells come away unless they hold up a floor or split the boat, the floor view, lookouts reach further, 16 px cells with redrawn rooms and crew), M6 (the seven landmarks by mile, laps after mile 13, straight reaches where they need it, `nearN` starts), M7 (save slots and saves at dawn, landmarks and the lock; event sounds and the river and rain voices; the crew panel after 30 s idle; the first-trip lesson; castaways who join when there is a bed; HUD panels that hold over fog).
-- Next: M8, a long voyage and balance. Wildlife and bank life from M7 are not drawn yet beyond the herons.
+- In hand: polish after M8.
+- Done: M1 (river, drift, autopilot, drawing), M2 (flotsam, hooks, stores, fishing, clock), M3 (build mode, costs, floors over stairs, the crew's own building plan while watched), M4 (crew needs, jobs, walking with stairs, sleep, leaks and repairs, planters, rain into barrels, weather, night lights, the log), M5 (bare cells come away unless they hold up a floor or split the boat, the floor view, lookouts reach further, 16 px cells with redrawn rooms and crew), M6 (the seven landmarks by mile, laps after mile 13, straight reaches where they need it, `nearN` starts), M7 (save slots and saves at dawn, landmarks and the lock; event sounds and the river and rain voices; the crew panel after 30 s idle; the first-trip lesson; castaways who join when there is a bed; HUD panels that hold over fog), M8 (the crew's plan keeps growing the boat with its crew up to eight, beds for each, more floors; the landing fisher joins on later laps only with a bed spare; cabins rest nearly as well as beds; ducks, deer, sheep, jumping fish and gulls; an hour-long voyage test).
+- Next: play it in a window and hear it; tune sizes, speeds and sound levels by eye and ear. An hour left alone reaches mile 44 with 8 crew and about 200 cells; whether that pace feels right is the owner's call.
 - Known wrong: nothing yet. Nothing has been played in a window or heard; the cloud machine has no display or sound device. Sound levels are set by `cargo sim sound` numbers only.
 
 ## Milestones
