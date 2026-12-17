@@ -952,6 +952,16 @@ impl World {
         after_dusk.min(before_dawn).clamp(0.0, 1.0)
     }
 
+    /// Whether the last landmark passed or the next is on screen, or nearly.
+    pub fn landmark_near(&self) -> bool {
+        let near = |k: u32| {
+            let x = landmarks::at(k).1;
+            (self.camera.x - 300.0..self.camera.x + VIEW_W + 300.0).contains(&x)
+        };
+        let next = self.landmarks.next;
+        near(next) || next.checked_sub(1).is_some_and(near)
+    }
+
     /// A regatta racing past, if one is: which one, and how far across the
     /// view it has come, 0 to 1. Now and then on a fine day out of winter a
     /// fleet of little sailboats overtakes the boat.
@@ -964,12 +974,7 @@ impl World {
             return None;
         }
         // Not through a landmark: the lock, the bridge or the ferry rope.
-        let near = |k: u32| {
-            let x = landmarks::at(k).1;
-            (self.camera.x - 300.0..self.camera.x + VIEW_W + 300.0).contains(&x)
-        };
-        let next = self.landmarks.next;
-        if near(next) || next.checked_sub(1).is_some_and(near) {
+        if self.landmark_near() {
             return None;
         }
         let n = (self.tick / REGATTA_EVERY) as u32;

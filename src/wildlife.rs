@@ -45,6 +45,7 @@ pub fn low(w: &World, d: &mut DrawList) {
     sheep(w, d);
     folk(w, d);
     regatta(w, d);
+    night_anglers(w, d);
 }
 
 /// What flies, over everything.
@@ -459,8 +460,91 @@ fn fireflies(w: &World) -> Vec<(Vec2, bool, u32)> {
     out
 }
 
+/// Anglers out at night in a little moored boat near the bank, a lantern on
+/// the bow, in the farmland, the town, the marsh and the delta: where each is,
+/// which bank it is by (1 the lower), and its id.
+fn anglers(w: &World) -> Vec<(Vec2, f32, u32)> {
+    let mut out = Vec::new();
+    if !w.night() || w.weather() == crate::weather::Weather::Storm {
+        return out;
+    }
+    // Not moored at a landmark: each keeps its own place, clear of them.
+    let next = w.landmarks.next;
+    let marks: Vec<f32> = (next.saturating_sub(1)..=next + 1)
+        .map(|k| crate::landmarks::at(k).1)
+        .collect();
+    for (x, h) in stretches(w, 700.0, 0xA791) {
+        let chance = match w.river.region(x) {
+            Region::Farmland | Region::Town => 0.35,
+            Region::Marsh | Region::Delta => 0.25,
+            _ => 0.0,
+        };
+        if unit(h) >= chance {
+            continue;
+        }
+        let side = if hash(h, 1).is_multiple_of(2) {
+            1.0
+        } else {
+            -1.0
+        };
+        let px = x + 100.0 + unit(hash(h, 2)) * 500.0;
+        if marks.iter().any(|m| (m - px).abs() < 500.0) {
+            continue;
+        }
+        let py = w.river.center(px) + side * (w.river.half_width(px) - 16.0);
+        let p = fl(vec2(px, py));
+        if seen(w, p) {
+            out.push((p, side, h));
+        }
+    }
+    out
+}
+
+/// A night angler's boat: the hull, the angler with a rod out over the water,
+/// the line and its float bobbing, and the lantern on the bow.
+fn night_anglers(w: &World, d: &mut DrawList) {
+    for (p, side, id) in anglers(w) {
+        // Moored against the current, bow upstream.
+        d.rect(Rect::new(p.x - 9.0, p.y - 3.0, 18.0, 7.0), INK)
+            .blend(Blend::Darker)
+            .tag("night_angler", id);
+        d.rect(Rect::new(p.x - 8.0, p.y - 3.0, 16.0, 6.0), WOOD1)
+            .tag("night_angler", id);
+        d.rect(Rect::new(p.x - 10.0, p.y - 2.0, 2.0, 4.0), WOOD1)
+            .tag("night_angler", id);
+        d.rect(Rect::new(p.x - 7.0, p.y - 2.0, 14.0, 4.0), WOOD2)
+            .tag("night_angler", id);
+        d.rect(Rect::new(p.x - 1.0, p.y - 2.0, 1.0, 4.0), WOOD1)
+            .tag("night_angler", id);
+        person(
+            d,
+            p + vec2(3.0, 0.0),
+            hash(id, 5),
+            None,
+            -side,
+            "night_angler",
+            id,
+        );
+        // The rod's line out toward the middle of the river, and its float.
+        let tip = p + vec2(4.0, -side * 10.0);
+        d.line(p + vec2(4.0, 0.0), tip, WOOD0)
+            .tag("night_angler", id);
+        let bob = trig::sin(w.tick as f32 * 0.06 + (id % 50) as f32) * 0.6;
+        let float = fl(tip + vec2(10.0, -side * 6.0 + bob));
+        d.line(tip, float, Color::rgba(220, 220, 210, 120))
+            .tag("night_angler_line", id);
+        d.rect(Rect::new(float.x, float.y, 1.0, 1.0), ROOF2)
+            .tag("night_angler_line", id);
+    }
+}
+
 /// The fireflies' light, inside the dark.
 pub fn lights(w: &World, d: &mut DrawList) {
+    for (p, _, id) in anglers(w) {
+        d.light(p + vec2(-8.0, 0.0), 20.0, Color::rgb(255, 190, 100))
+            .bands(3)
+            .tag("night_angler_light", id);
+    }
     for (p, lit, id) in fireflies(w) {
         if lit {
             d.light(p, 7.0, Color::rgb(200, 255, 120))
@@ -473,6 +557,13 @@ pub fn lights(w: &World, d: &mut DrawList) {
 /// What glows over the dark: lit fireflies, and the moon's path on the water
 /// on a clear night, which stays where the eye is as the boat moves.
 pub fn glow(w: &World, d: &mut DrawList) {
+    for (p, _, id) in anglers(w) {
+        d.rect(
+            Rect::new(p.x - 9.0, p.y - 1.0, 2.0, 2.0),
+            Color::rgb(255, 230, 150),
+        )
+        .tag("night_angler_lantern", id);
+    }
     for (p, lit, id) in fireflies(w) {
         if lit {
             d.rect(Rect::new(p.x, p.y, 1.0, 1.0), Color::rgb(230, 255, 150))

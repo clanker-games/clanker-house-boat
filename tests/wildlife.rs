@@ -295,3 +295,36 @@ fn no_regatta_in_winter() {
         assert!(w.regatta().is_none());
     }
 }
+
+#[test]
+fn night_anglers_sit_by_the_banks_of_the_lowlands_at_night_only() {
+    let mut nights = 0;
+    for start in ["near2", "near3", "near8"] {
+        for (hour, night) in [(22.0, true), (12.0, false)] {
+            let mut t = Tuning {
+                start: start.into(),
+                ..Tuning::default()
+            };
+            t.day.start_hour = hour;
+            t.day.weather = "clear".into();
+            let mut w = World::new(3, t);
+            let mut events = Vec::new();
+            let mut seen = 0;
+            for i in 0..3000 {
+                w.step(&Input::NONE, &mut events);
+                if i % 50 == 0 {
+                    let mut d = DrawList::default();
+                    w.draw(&mut d);
+                    if d.tagged("night_angler").count() > 0 {
+                        assert!(w.night(), "an angler by day");
+                        seen += 1;
+                    }
+                }
+            }
+            if night && seen > 0 {
+                nights += 1;
+            }
+        }
+    }
+    assert!(nights >= 1, "no night anglers");
+}
