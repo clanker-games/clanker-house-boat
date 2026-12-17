@@ -357,9 +357,13 @@ const PANEL: Color = Color::rgba(26, 28, 44, 210);
 /// While watching: who is aboard and what each is doing, bottom right.
 fn crew_panel(w: &World, d: &mut DrawList) {
     d.camera(Vec2::ZERO);
-    let rows: Vec<_> = w.crew.iter().take(7).collect();
+    // Eight rows at most: past that, seven and a line for the rest.
+    let more = w.crew.len().saturating_sub(8);
+    let shown = if more > 0 { 7 } else { 8 };
+    let rows: Vec<_> = w.crew.iter().take(shown).collect();
+    let lines = rows.len() + usize::from(more > 0);
     let wide = 212.0;
-    let tall = 13.0 + 11.0 * rows.len() as f32;
+    let tall = 13.0 + 11.0 * lines as f32;
     let top = crate::VIEW_H - tall - 3.0;
     let left = crate::VIEW_W - wide - 3.0;
     d.rect(Rect::new(left, top, wide, tall), PANEL)
@@ -386,6 +390,12 @@ fn crew_panel(w: &World, d: &mut DrawList) {
         let line = format!("{} {}", m.name(), m.job.verb());
         d.text(vec2(left + 12.0, y), line, WHITE)
             .tag("crew", 1 + k as u32);
+    }
+    let rest = w.crew.len() - rows.len();
+    if rest > 0 {
+        let y = top + 13.0 + 11.0 * rows.len() as f32;
+        d.text(vec2(left + 12.0, y), format!("and {rest} more"), STONE3)
+            .tag("crew", 1 + rows.len() as u32);
     }
 }
 

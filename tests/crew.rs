@@ -125,3 +125,35 @@ fn a_castaway_stays_if_there_is_a_bed_and_goes_ashore_if_not() {
     assert_eq!(w.crew.len(), before + 1);
     assert!(events.iter().any(|e| matches!(e, Event::Joined { .. })));
 }
+
+/// The crew panel's rows, as text.
+fn panel_rows(w: &World) -> Vec<String> {
+    let mut d = DrawList::default();
+    w.draw(&mut d);
+    d.tagged("crew")
+        .filter_map(|c| match &c.op {
+            Op::Text { text, .. } => Some(text.clone()),
+            _ => None,
+        })
+        .filter(|t| t != "ABOARD")
+        .collect()
+}
+
+#[test]
+fn the_crew_panel_shows_eight_and_counts_the_rest() {
+    let mut w = World::new(3, Tuning::default());
+    w.idle = w.tuning.camera.watch_after;
+    let add = |w: &mut World, n: usize| {
+        while w.crew.len() < n {
+            let id = w.crew.len() as u32 + 50;
+            let m = house_boat::crew::new_member(id, (id % 12) as u8, id, &w.boat);
+            w.crew.push(m);
+        }
+    };
+    add(&mut w, 8);
+    assert_eq!(panel_rows(&w).len(), 8);
+    add(&mut w, 10);
+    let rows = panel_rows(&w);
+    assert_eq!(rows.len(), 8, "{rows:?}");
+    assert_eq!(rows.last().map(String::as_str), Some("and 3 more"));
+}
