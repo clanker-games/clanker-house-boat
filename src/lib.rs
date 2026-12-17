@@ -1,24 +1,59 @@
-//! The game. It is empty so far: the world clears the canvas.
+//! House Boat: a houseboat that only drifts downstream. See docs/design.md.
 //!
-//! Its tuning is `tuning.toml`, its asset files go in `assets/`, and its tests are
-//! in `tests/`. `cargo sim` runs it headless; `cargo play` opens its window.
+//! `World` holds the whole state; each system is a module with its own step and
+//! draw, called in a fixed order from `step` and `draw` here.
+
+pub mod boat;
+pub mod boat_draw;
+pub mod colors;
+pub mod draw;
+pub mod river;
+pub mod scenarios;
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-/// The numbers a person tunes while watching.
-///
-/// `tuning.toml` is the only place the values live. It is embedded here as the
-/// default, `play` watches it on disk, and `sim` replaces or overrides it per run.
+use boat::{Boat, BoatTuning, Knock};
+use river::River;
+
+/// The canvas: 640 by 360, shown ×2 in a 1280 by 720 window.
+pub const VIEW_W: f32 = 640.0;
+pub const VIEW_H: f32 = 360.0;
+
+/// The numbers a person tunes while watching. `tuning.toml` is the only place they live.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Tuning {
-    pub bg_color: Color,
+    /// Where a new game starts: "voyage", or a scenario of `scenarios.rs`.
+    pub start: String,
+    pub river: RiverTuning,
+    pub boat: BoatTuning,
+    pub camera: CameraTuning,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RiverTuning {
+    /// Half the width of a straight reach, pixels.
+    pub base_half_width: f32,
+    /// How far the middle line wanders, pixels.
+    pub meander: f32,
+    /// The base current, pixels a second.
+    pub current: f32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CameraTuning {
+    /// How far in from the left of the screen the boat's middle sits, pixels.
+    pub boat_at: f32,
+    /// How much of the gap to its aim the camera closes each step, across.
+    pub follow: f32,
+    /// Steps with no input before the autopilot takes the helm.
+    pub idle_helm: u32,
 }
 
 impl Default for Tuning {
-    /// The embedded `tuning.toml`. Panics if that file is not a complete tuning,
-    /// which any test that makes a world would catch.
     fn default() -> Self {
         match parse_tuning(include_str!("../tuning.toml")) {
             Ok(tuning) => tuning,
@@ -27,49 +62,183 @@ impl Default for Tuning {
     }
 }
 
-/// A fact the game emits during a step. None yet.
+/// A fact the game emits during a step.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
-pub enum Event {}
+pub enum Event {
+    /// The hull hit a bank or a rock and a cell sprang a leak.
+    Knocked { col: i32, row: i32, rock: bool, x: f32, y: f32 },
+    /// The boat passed a mile.
+    Mile { mile: u32 },
+}
 
 /// The whole state of the game.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct World {
     pub rng: Rng,
     pub tuning: Tuning,
+    pub ids: Ids,
+    /// Steps since frame 0.
+    pub tick: u64,
+    pub river: River,
+    pub boat: Boat,
+    /// The camera's top-left in the world, in whole pixels.
+    pub camera: Vec2,
+    /// The camera's aim across, with its fraction kept.
+    pub camera_y: f32,
+    /// Steps since the player last steered or pressed anything.
+    pub idle: u32,
+    /// Miles passed, whole.
+    pub miles: u32,
+    pub prev_input: Input,
+}
+
+impl World {
+    /// The steering of this step: the player's, or the autopilot's.
+    fn steer(&self, input: &Input) -> f32 {
+        let player = input.axis_y();
+        if player != 0.0 {
+            return player;
+        }
+        if self.helm_is_auto() {
+            boat::autopilot(&self.boat, &self.river, 220.0, None)
+        } else {
+            0.0
+        }
+    }
+
+    /// Whether the autopilot has the helm.
+    pub fn helm_is_auto(&self) -> bool {
+        self.idle >= self.tuning.camera.idle_helm
+    }
+
+    fn step_camera(&mut self) {
+        let c = self.boat.center();
+        let ahead = self.river.center(c.x + 260.0);
+        let aim = c.y * 0.65 + ahead * 0.35 - VIEW_H * 0.5;
+        self.camera_y += (aim - self.camera_y) * self.tuning.camera.follow;
+        self.camera = vec2((c.x - self.tuning.camera.boat_at).floor(), self.camera_y.floor());
+    }
+
+    /// The highest floor drawn in full; floors above it show as outlines.
+    pub fn shown_floor(&self) -> u8 {
+        self.boat.top_floor()
+    }
+
+    /// Whether the stove has a fire in it.
+    pub fn stove_lit(&self) -> bool {
+        false
+    }
+
+    /// The mile the boat is at, with its fraction.
+    pub fn mile(&self) -> f32 {
+        River::mile(self.boat.center().x)
+    }
 }
 
 impl Game for World {
-    const NAME: &'static str = "house-boat";
+    const NAME: &'static str = "house_boat";
     const TITLE: &'static str = "House Boat";
+    const CANVAS_SIZE: (u32, u32) = (640, 360);
+    const POINTER: bool = true;
+    const KEYS: bool = true;
 
-    /// Every file in `assets/`, by its path from that folder,
-    /// embedded with `include_bytes!`. A test fails on a file there that this list
-    /// leaves out. None yet.
-    const ASSETS: &'static [AssetFile<'static>] = &[];
+    const ASSETS: &'static [AssetFile<'static>] =
+        &[AssetFile { name: "palette.txt", bytes: include_bytes!("../assets/palette.txt") }];
 
     type Tuning = Tuning;
     type Event = Event;
     type Frame = DrawList;
 
     fn new(seed: u64, tuning: Tuning) -> Self {
-        World {
-            rng: Rng::new(seed),
+        let mut rng = Rng::new(seed);
+        let river = River::new(rng.u32(), tuning.river.base_half_width, tuning.river.meander);
+        let boat = Boat::starter(vec2(120.0 - 6.0 * boat::CELL, river.center(150.0) - 4.5 * boat::CELL));
+        let mut world = World {
+            rng,
             tuning,
+            ids: Ids::default(),
+            tick: 0,
+            river,
+            boat,
+            camera: Vec2::ZERO,
+            camera_y: 0.0,
+            idle: 0,
+            miles: 0,
+            prev_input: Input::NONE,
+        };
+        world.camera_y = world.boat.center().y - VIEW_H * 0.5;
+        world.step_camera();
+        let start = world.tuning.start.clone();
+        if start != "voyage" {
+            scenarios::build(&mut world, &start);
         }
+        world
     }
 
-    fn step(&mut self, _input: &Input, _events: &mut Vec<Event>) {}
+    fn step(&mut self, input: &Input, events: &mut Vec<Event>) {
+        self.tick += 1;
+        let pressed = input.newly_pressed(&self.prev_input);
+        let touched = input.axis_y() != 0.0
+            || input.axis_x() != 0.0
+            || pressed.a
+            || pressed.b
+            || pressed.start
+            || pressed.mouse_left
+            || pressed.mouse_right;
+        self.idle = if touched { 0 } else { self.idle.saturating_add(1) };
+
+        let steer = self.steer(input);
+        let knock = boat::drift(&mut self.boat, &self.river, steer, self.tuning.river.current, &self.tuning.boat);
+        if let Knock::Hit { col, row, rock } = knock
+            && let Some((c, r)) = boat::nearest_hull_cell(&self.boat, col, row)
+        {
+            if let Some(cell) = self.boat.cell_mut(0, c, r) {
+                cell.leak = (cell.leak + 1).min(3);
+            }
+            let at = self.boat.cell_rect(c, r).center();
+            events.push(Event::Knocked { col: c, row: r, rock, x: at.x, y: at.y });
+        }
+        let mile = self.mile().floor() as u32;
+        if mile > self.miles {
+            self.miles = mile;
+            events.push(Event::Mile { mile });
+        }
+        self.step_camera();
+        self.prev_input = *input;
+    }
 
     fn draw(&self, d: &mut DrawList) {
-        d.clear(self.tuning.bg_color);
+        draw::world(self, d);
+        draw::hud(self, d);
     }
 
     fn set_tuning(&mut self, tuning: Tuning) {
+        self.river.base_half_width = tuning.river.base_half_width;
+        self.river.meander = tuning.river.meander;
         self.tuning = tuning;
     }
 
     fn check_invariants(&self) -> Result<(), String> {
+        if self.boat.hull_count() == 0 {
+            return Err("the boat has no hull cells".into());
+        }
+        for c in &self.boat.cells {
+            if !(0..boat::GRID_W).contains(&c.col) || !(0..boat::GRID_H).contains(&c.row) || c.floor >= boat::FLOORS {
+                return Err(format!("boat cell {},{} on floor {} is off the grid", c.col, c.row, c.floor));
+            }
+            if c.floor > 0 && !self.boat.has(c.floor - 1, c.col, c.row) {
+                return Err(format!("boat cell {},{} on floor {} has nothing under it", c.col, c.row, c.floor));
+            }
+        }
+        if !self.boat.connected(0) {
+            return Err("the hull is in two pieces".into());
+        }
         Ok(())
+    }
+
+    fn goals(&self, goals: &mut Goals) {
+        goals.reach("mile_1", self.miles >= 1);
+        goals.reach("mile_3", self.miles >= 3);
     }
 }

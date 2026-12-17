@@ -4,9 +4,9 @@
 
 Read this first. Update it and commit before a session ends.
 
-- In hand: M1.
-- Done: nothing yet.
-- Next: M1, the river and the drift.
+- In hand: M2.
+- Done: M1 (river, drift, autopilot, drawing).
+- Next: M2, flotsam and stores.
 - Known wrong: nothing yet. Nothing has been played in a window; the cloud machine has no display or sound device.
 
 ## Milestones

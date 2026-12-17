@@ -1,0 +1,50 @@
+# House Boat's ground colors: KEY NAME #rrggbb, at most 32. Each material is a
+# ramp, dark to light, so a shadow (Blend::Darker) steps it down one and stays in
+# the palette. src/colors.rs holds these and the figures' colors (leaves, roofs,
+# cloth, fire), which shadows never fall on; a test keeps the two in step.
+k ink          #1a1c2c
+W white        #f2efe6
+# water, deep to shallow, and foam
+a water0       #173550
+b water1       #1f4763
+c water2       #285b78
+d water3       #35718a
+e water4       #4f8f9e
+f foam         #a8d0cc
+# grass of the woods
+g grass0       #223a1f
+h grass1       #2f5129
+i grass2       #436b35
+j grass3       #5f8a43
+# farm fields
+l field0       #5a5426
+m field1       #7a7333
+n field2       #9c9343
+o field3       #bdb25f
+# sand and mud of the banks
+p sand0        #5e4630
+q sand1        #7d6040
+r sand2        #9c7d55
+s sand3        #bea074
+# marsh
+t marsh0       #26332a
+u marsh1       #374a36
+v marsh2       #4c6345
+w marsh3       #6c7f55
+# stone
+x stone0       #34343e
+y stone1       #4d505c
+z stone2       #6e737e
+A stone3       #979ca4
+# wood of the boat
+B wood0        #3d2618
+C wood1        #5c3b22
+D wood2        #7d532e
+E wood3        #a2703f
+ramp water a b c d e f
+ramp grass g h i j
+ramp field l m n o
+ramp sand p q r s
+ramp marsh t u v w
+ramp stone x y z A
+ramp wood B C D E

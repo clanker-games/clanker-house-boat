@@ -1,1 +1,23 @@
-bg_color = "#202838"
+# The numbers a person tunes while watching. Every field is present; an unknown
+# one is an error.
+
+# Where a new game starts: "voyage", or a scenario of src/scenarios.rs.
+start = "voyage"
+
+[river]
+base_half_width = 118.0   # half the width of a straight reach, pixels
+meander = 120.0           # how far the middle line wanders, pixels
+current = 26.0            # the base current, pixels a second
+
+[boat]
+steer_accel = 70.0        # pixels a second squared, for a boat of 15 cells
+steer_max = 50.0          # the most speed across, pixels a second
+drag = 1.6                # how fast the speed across dies with no steering, a share a second
+sail_push = 2.5           # pixels a second each sail adds
+leak_drag = 0.04          # share of speed each point of leak takes
+knock_wait = 90           # steps between knocks that can hurt the hull
+
+[camera]
+boat_at = 200.0           # how far in from the left the boat's middle sits, pixels
+follow = 0.04             # share of the gap to its aim the camera closes each step
+idle_helm = 600           # steps with no input before the autopilot steers

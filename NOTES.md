@@ -11,6 +11,8 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- A houseboat drifts down an endless river through six regions; steer with up and down, or leave it and it steers itself.
+
 ## Interface
 
 ## Fixes
