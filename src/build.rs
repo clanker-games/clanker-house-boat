@@ -497,11 +497,15 @@ pub fn next_by_plan(
                 continue;
             }
             let tool = Tool::Room(room);
+            // Cabins under the floors above; planters, sails and the lookout
+            // as high as they go, in the sun and the wind.
+            let high = !matches!(room, Room::Cabin | Room::Lantern);
             let spot = boat
                 .cells
                 .iter()
                 .filter(|c| c.floor > 0)
-                .find(|c| place_ok(boat, river, tool, c.floor, c.col, c.row).is_ok());
+                .filter(|c| place_ok(boat, river, tool, c.floor, c.col, c.row).is_ok())
+                .max_by_key(|c| if high { c.floor } else { FLOORS - c.floor });
             if let Some(c) = spot {
                 return stores
                     .has(&tool.cost())
@@ -525,6 +529,38 @@ pub fn next_by_plan(
                     .find(|c| place_ok(boat, river, tool, f, c.col, c.row).is_ok());
                 if let Some(c) = spot {
                     return stores.has(&tool.cost()).then_some((tool, f, c.col, c.row));
+                }
+            }
+        }
+        // Last, the roof: a garden with lamps and a lookout on the top floor,
+        // once there is a floor over a floor.
+        let top = boat.top_floor();
+        if top >= 2 {
+            let roof = on(top);
+            let has = |room: Room| {
+                boat.cells
+                    .iter()
+                    .filter(|c| c.floor == top && c.room == room)
+                    .count()
+            };
+            for (room, n) in [
+                (Room::Lookout, 1),
+                (Room::Planter, roof / 3),
+                (Room::Lantern, roof / 7),
+            ] {
+                if has(room) >= n {
+                    continue;
+                }
+                let tool = Tool::Room(room);
+                let spot = boat
+                    .cells
+                    .iter()
+                    .filter(|c| c.floor == top)
+                    .find(|c| place_ok(boat, river, tool, top, c.col, c.row).is_ok());
+                if let Some(c) = spot {
+                    return stores
+                        .has(&tool.cost())
+                        .then_some((tool, top, c.col, c.row));
                 }
             }
         }

@@ -32,6 +32,7 @@ v0.3, dated today, and commits nothing. -->
 - Of an evening, before dark, the crew put the rods away and gather by a lantern or the stove while one plays the fiddle; a tune plays while they sit. A tune rests them nearly as well as a sit down.
 - Each time round the landmarks change a little: the barge spills more, the keeper's parcel grows, more herons stand in the shallows, and the lantern festival comes in blue and silver, then green and gold.
 - In the old town, chimneys smoke in the mornings and evenings, and most of the day in winter.
+- Left to their own plan, the crew finish a third floor as a roof garden: planters, lamps and a lookout up top. Cabins stay on the floor below.
 - In winter, ice floes come down the river. They can't be hooked; the helm steers round them when there is room, and one that grinds along the hull springs a leak. Fish bite half as often in winter. The last floes melt in spring.
 - Summer storms flash with lightning, and the thunder rolls in a moment later, sharp when the strike is near and low when it is far. Winter storms stay quiet.
 - Every six to ten miles from mile 4 a paddle steamer comes up from behind, whistles, and churns past close alongside with its passengers waving. The helm keeps to the far bank and the crew stop building until it is by.
