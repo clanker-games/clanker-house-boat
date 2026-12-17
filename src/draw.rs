@@ -144,11 +144,20 @@ fn weather(w: &World, d: &mut DrawList) {
                 )
                 .tag("rain", i);
             }
-            // Now and then a flash in a storm.
-            if storm && crate::river::hash((w.tick / 6) as u32, 991).is_multiple_of(900) {
-                d.rect(Rect::new(0.0, 0.0, vw, vh), Color::rgba(255, 255, 255, 120))
-                    .blend(Blend::Add)
-                    .tag("flash", 0);
+            // Now and then lightning: a flash, a flicker, and it fades.
+            if let Some(age) = w.lightning_age() {
+                let a = match age {
+                    0..=1 => 150.0,
+                    2..=3 => 40.0,
+                    4..=5 => 110.0,
+                    _ => 110.0 * (12 - age) as f32 / 6.0,
+                };
+                d.rect(
+                    Rect::new(0.0, 0.0, vw, vh),
+                    Color::rgba(235, 240, 255, a as u8),
+                )
+                .blend(Blend::Add)
+                .tag("flash", 0);
             }
         }
         Weather::Fog => {

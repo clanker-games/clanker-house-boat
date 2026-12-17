@@ -140,6 +140,8 @@ pub enum Event {
     LockOpened { n: u32 },
     /// The lighthouse keeper's gift came aboard.
     Gift,
+    /// Thunder after a flash of lightning.
+    Thunder { near: bool },
     /// Someone struck up a tune of an evening.
     Tune { who: u32 },
     /// A dog came aboard.
@@ -743,6 +745,25 @@ impl World {
         self.crew.iter().find(|m| m.id == id)
     }
 
+    /// Steps since the last flash of lightning, if one lit the sky in the
+    /// last 12 steps.
+    pub fn lightning_age(&self) -> Option<u64> {
+        if !self.lightning() {
+            return None;
+        }
+        let b = self.tick / 6;
+        (0..=2u64)
+            .filter(|&k| k <= b)
+            .find(|&k| weather::flash_in_block(self.river.seed, b - k))
+            .map(|k| self.tick - (b - k) * 6)
+            .filter(|&age| age < 12)
+    }
+
+    /// Whether this is weather with lightning: a storm out of winter.
+    fn lightning(&self) -> bool {
+        self.weather() == Weather::Storm && self.season() != weather::Season::Winter
+    }
+
     pub fn weather(&self) -> Weather {
         Weather::ALL
             .into_iter()
@@ -790,6 +811,23 @@ impl World {
             let caps = stores::caps(&self.boat);
             let barrels = self.boat.count(Room::Barrel) as u32;
             self.stores.add(Good::Water, barrels, &caps);
+        }
+        // Thunder after each flash: soon after for a near one, later for a far one.
+        if self.lightning() && self.tick.is_multiple_of(6) {
+            let b = self.tick / 6;
+            for back in 1..=21u64 {
+                if back > b {
+                    break;
+                }
+                let fb = b - back;
+                if weather::flash_in_block(self.river.seed, fb) {
+                    let delay = weather::thunder_delay(self.river.seed, fb);
+                    let due = fb * 6 + delay;
+                    if due / 6 == b {
+                        events.push(Event::Thunder { near: delay < 40 });
+                    }
+                }
+            }
         }
         // A storm knocks the hull now and then.
         if weather == Weather::Storm && self.tick.is_multiple_of(u64::from(t.storm_every.max(1))) {
@@ -1310,6 +1348,8 @@ impl Game for World {
             Event::LockOpened { .. } | Event::FerryCrossed { .. } => "lock",
             Event::Festival => "gift",
             Event::Picked { .. } => "picked",
+            Event::Thunder { near: true } => "thunder_near",
+            Event::Thunder { near: false } => "thunder_far",
             Event::Steamer { .. } => "whistle",
             Event::Dog => "joined",
             Event::Anchor { down: true } => "anchor_down",

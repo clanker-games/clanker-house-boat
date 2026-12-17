@@ -121,3 +121,15 @@ pub fn ambient(hour: f32, weather: Weather) -> Color {
         Weather::Storm => mix(c, Color::rgb(70, 78, 100), 0.5),
     }
 }
+
+/// Lightning in a storm comes in blocks of six steps: whether block `b` opens
+/// with a flash. About one every 45 seconds.
+pub fn flash_in_block(seed: u32, b: u64) -> bool {
+    crate::river::hash3(seed ^ 0x11, b as u32, (b >> 32) as u32).is_multiple_of(450)
+}
+
+/// Steps from a flash to its thunder: a near strike cracks at once, a far one
+/// rolls in up to two seconds later.
+pub fn thunder_delay(seed: u32, b: u64) -> u64 {
+    10 + u64::from(crate::river::hash3(seed ^ 0x7B, b as u32, 5) % 110)
+}
