@@ -10,6 +10,7 @@ pub mod colors;
 pub mod crew;
 pub mod draw;
 pub mod flotsam;
+pub mod ice;
 pub mod landmarks;
 pub mod landmarks_draw;
 pub mod lessons;
@@ -160,6 +161,8 @@ pub enum Event {
         x: f32,
         y: f32,
     },
+    /// An ice floe ground along the hull and a cell sprang a leak.
+    Iced { x: f32, y: f32 },
     /// The hull hit a bank or a rock and a cell sprang a leak.
     Knocked {
         col: i32,
@@ -261,6 +264,9 @@ pub struct World {
     /// The mile at which the next steamer comes up behind.
     #[serde(default = "first_steamer_mile")]
     pub steamer_mile: u32,
+    /// Ice floes on the river in winter.
+    #[serde(default)]
+    pub ice: ice::Ice,
 }
 
 fn first_steamer_mile() -> u32 {
@@ -293,6 +299,7 @@ impl World {
                 .as_ref()
                 .and_then(|s| s.keep_clear(&self.boat, &self.river));
             let want = clear
+                .or_else(|| self.ice.dodge(&self.boat, &self.river))
                 .or_else(|| self.flotsam.wanted_ahead(&self.boat, &self.stores, &caps))
                 .or_else(|| {
                     self.shore.wanted_ahead(
@@ -560,6 +567,28 @@ impl World {
     pub fn reach(&self) -> f32 {
         let lookouts = self.boat.count(Room::Lookout).min(2) as f32;
         self.tuning.flotsam.reach * (1.0 + 0.4 * lookouts)
+    }
+
+    /// Winter floes: they come down with the current, the hull shoves them
+    /// aside, and the first touch of each springs a leak.
+    fn step_ice(&mut self, events: &mut Vec<Event>) {
+        let winter = self.season() == weather::Season::Winter;
+        self.ice.step(
+            &self.river,
+            winter,
+            self.camera.x,
+            VIEW_W,
+            self.tuning.river.current,
+            self.tuning.flotsam.speed,
+        );
+        for s in self.ice.shove(&self.boat, &self.river) {
+            if let Some(cell) = self.boat.cell_mut(0, s.col, s.row) {
+                cell.leak = (cell.leak + 1).min(3);
+            }
+            let at = self.boat.cell_rect(s.col, s.row).center();
+            events.push(Event::Iced { x: at.x, y: at.y });
+            self.say("Ice grinds along the hull. A leak!");
+        }
     }
 
     fn step_flotsam(&mut self, input: &Input, pressed: &Input, events: &mut Vec<Event>) {
@@ -849,6 +878,10 @@ impl World {
         let mut crew_t = self.tuning.crew.clone();
         if landmarks::in_span(Landmark::Herons, self.boat.center().x).is_some() {
             crew_t.fish_every = (crew_t.fish_every / 2).max(1);
+        }
+        // In winter the fish lie deep and bite half as often.
+        if self.season() == weather::Season::Winter {
+            crew_t.fish_every = crew_t.fish_every.saturating_mul(2);
         }
         for i in 0..self.crew.len() {
             let others: Vec<Member> = self
@@ -1237,6 +1270,7 @@ impl Game for World {
             pet: None,
             dog_mile: pet::FIRST_MILE,
             shore: shore::Shore::default(),
+            ice: ice::Ice::default(),
             steamer: None,
             steamer_mile: traffic::FIRST_MILE,
             lessons: Lessons::default(),
@@ -1306,6 +1340,7 @@ impl Game for World {
         self.step_anchor(input, &pressed, events);
         self.step_build(input, &pressed, events);
         self.step_flotsam(input, &pressed, events);
+        self.step_ice(events);
         self.step_landmarks(events);
         self.step_traffic(events);
         self.step_living(events);
@@ -1337,6 +1372,7 @@ impl Game for World {
             Event::Hooked { .. } => "hook",
             Event::Built { .. } => "built",
             Event::Knocked { .. } => "knocked",
+            Event::Iced { .. } => "iced",
             Event::Fish { .. } => "fish",
             Event::Refused { .. } => "refused",
             Event::Cleared { .. } => "cleared",
@@ -1364,6 +1400,7 @@ impl Game for World {
     fn sound_at(event: &Event) -> Option<(f32, f32)> {
         match *event {
             Event::Knocked { x, y, .. }
+            | Event::Iced { x, y }
             | Event::Landed { x, y, .. }
             | Event::Picked { x, y, .. }
             | Event::Steamer { x, y } => Some((x, y)),

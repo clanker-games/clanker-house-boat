@@ -75,6 +75,11 @@ pub fn world(w: &World, d: &mut DrawList) {
     crate::wildlife::low(w, d);
     anchor_rope(w, d);
     flotsam(w, d);
+    crate::ice::draw(
+        &w.ice,
+        Rect::new(cam.x - 20.0, cam.y - 20.0, VIEW_W + 40.0, VIEW_H + 40.0),
+        d,
+    );
     crate::traffic::draw(w, d);
     crate::boat_draw::boat(w, d);
     trees(w, d);
