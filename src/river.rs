@@ -233,6 +233,11 @@ impl River {
         if n < 2 {
             return ReachKind::Straight;
         }
+        // The landmarks that need it get a straight, calm reach.
+        let x0 = n as f32 * REACH;
+        if crate::landmarks::between(x0 - REACH * 0.5, x0 + REACH * 1.5).iter().any(|l| l.1.wants_straight()) {
+            return ReachKind::Straight;
+        }
         let region = self.region(n as f32 * REACH + REACH * 0.5);
         let r = unit(hash(self.seed ^ 0xA11, n as u32));
         let rapids = region.rapids();

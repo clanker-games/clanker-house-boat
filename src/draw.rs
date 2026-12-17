@@ -53,10 +53,13 @@ pub fn world(w: &World, d: &mut DrawList) {
     water(w, d);
     ripples(w, d);
     rocks(w, d);
+    crate::landmarks_draw::low(w, d);
     flotsam(w, d);
     crate::boat_draw::boat(w, d);
     trees(w, d);
+    crate::landmarks_draw::high(w, d);
     lights(w, d);
+    crate::landmarks_draw::beam(w, d);
     weather(w, d);
     d.camera(cam);
     hooks(w, d);
@@ -570,6 +573,12 @@ pub fn hud(w: &World, d: &mut DrawList) {
         d.text(vec2(x + 10.0, 14.0), format!("{have}/{cap}"), color).tag("hud", 4);
         x += 66.0;
     }
+    // The next landmark and how far off it is.
+    let (next, miles) = w.landmarks.next_ahead(w.boat.center().x);
+    let line = format!("NEXT: {} {:.1} MI", next.name().to_uppercase(), miles);
+    let wide = 8.0 * line.len() as f32 + 6.0;
+    d.rect(Rect::new(crate::VIEW_W - wide, 12.0, wide, 11.0), INK).blend(Blend::Darker).tag("hud", 5);
+    d.text(vec2(crate::VIEW_W - wide + 3.0, 14.0), line, FIELD3).tag("hud", 5);
 }
 
 /// In build mode: where hull could go, and the piece at the cursor, green if it
@@ -719,4 +728,5 @@ fn lights(w: &World, d: &mut DrawList) {
             _ => {}
         }
     }
+    crate::landmarks_draw::lights(w, d);
 }

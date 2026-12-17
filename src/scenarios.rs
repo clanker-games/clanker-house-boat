@@ -1,5 +1,7 @@
 //! The starts that tests and `sim` begin from, named by `start` in the tuning.
 
+use engine::prelude::*;
+
 use crate::World;
 use crate::boat::Room;
 use crate::build::{self, Tool};
@@ -11,6 +13,24 @@ const PLENTY: Stores = Stores::new(999, 999, 999, 999, 999);
 fn put(world: &mut World, tool: Tool, floor: u8, col: i32, row: i32) {
     let mut s = PLENTY;
     build::build(&mut world.boat, &mut s, tool, floor, col, row);
+}
+
+/// Moves the boat to a little before landmark `n`, as if it had come all the way.
+fn move_to(world: &mut World, n: u32) {
+    let (kind, lx) = crate::landmarks::at(n);
+    let center = world.boat.center();
+    let x = lx - kind.reached_before() - 260.0;
+    let y = world.river.center(x);
+    world.boat.pos += vec2(x - center.x, y - center.y);
+    world.landmarks.next = n;
+    if n > 3 {
+        world.landmarks.lock_passed = Some(3);
+    }
+    world.miles = crate::river::River::mile(x) as u32;
+    world.flotsam.items.clear();
+    world.flotsam.spawned_to = x - 300.0;
+    world.camera_y = y - crate::VIEW_H * 0.5;
+    world.step_camera_now();
 }
 
 /// A boat of 7 by 4 with what a crew of three needs, and an upper floor.
@@ -80,6 +100,13 @@ pub fn build(world: &mut World, name: &str) {
             }
             world.tuning.build.auto = false;
             world.idle = world.tuning.camera.idle_helm;
+        }
+        // The homestead boat a little before landmark number N: `near0` to `near6`.
+        other if other.starts_with("near") => {
+            let n: u32 = other[4..].parse().unwrap_or_else(|_| panic!("no scenario named {other}"));
+            homestead(world);
+            world.idle = world.tuning.camera.idle_helm;
+            move_to(world, n);
         }
         other => panic!("no scenario named {other}"),
     }

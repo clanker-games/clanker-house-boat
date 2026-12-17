@@ -175,6 +175,12 @@ impl Flotsam {
         self.items.retain(|i| i.pos.x > behind || i.hooked);
     }
 
+    /// Puts one item in the water, for a landmark.
+    pub fn put(&mut self, kind: Kind, pos: Vec2, roll: u32) {
+        self.items.push(Item { id: self.next_id, kind, pos, roll, hooked: false });
+        self.next_id += 1;
+    }
+
     /// Moves the items with the current, keeping them off the banks.
     pub fn drift(&mut self, river: &River, current: f32, t: &FlotsamTuning) {
         for i in &mut self.items {

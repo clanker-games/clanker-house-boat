@@ -10,10 +10,14 @@ pub mod colors;
 pub mod crew;
 pub mod draw;
 pub mod flotsam;
+pub mod landmarks;
+pub mod landmarks_draw;
 pub mod river;
 pub mod scenarios;
 pub mod stores;
 pub mod weather;
+
+use landmarks::Landmark;
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -107,6 +111,14 @@ pub struct LogLine {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Event {
+    /// The boat reached landmark number `n`.
+    Landmark { n: u32, kind: landmarks::Landmark },
+    /// The crew traded at the market.
+    Traded { gave: Good, got: Good },
+    /// The lock filled and its gates opened.
+    LockOpened { n: u32 },
+    /// The lighthouse keeper's gift came aboard.
+    Gift,
     /// The hull hit a bank or a rock and a cell sprang a leak.
     Knocked { col: i32, row: i32, rock: bool, x: f32, y: f32 },
     /// The boat passed a mile.
@@ -163,6 +175,7 @@ pub struct World {
     pub build: BuildMode,
     /// Steps until the crew's next build of their own.
     pub plan_wait: u32,
+    pub landmarks: landmarks::Landmarks,
 }
 
 impl World {
@@ -297,6 +310,14 @@ impl World {
                 }
             }
         }
+    }
+
+    /// Puts the camera on the boat at once, for a scenario's start.
+    pub fn step_camera_now(&mut self) {
+        let follow = self.tuning.camera.follow;
+        self.tuning.camera.follow = 1.0;
+        self.step_camera();
+        self.tuning.camera.follow = follow;
     }
 
     fn step_camera(&mut self) {
@@ -440,6 +461,11 @@ impl World {
         let caps = stores::caps(&self.boat);
         let night = self.night();
         let mut said: Vec<String> = Vec::new();
+        // Among the herons the fish bite twice as often.
+        let mut crew_t = self.tuning.crew.clone();
+        if landmarks::in_span(Landmark::Herons, self.boat.center().x).is_some() {
+            crew_t.fish_every = (crew_t.fish_every / 2).max(1);
+        }
         for i in 0..self.crew.len() {
             let others: Vec<Member> = self.crew.iter().filter(|o| o.id != self.crew[i].id).cloned().collect();
             let mut ship = crew::Ship {
@@ -454,7 +480,7 @@ impl World {
             let m = &mut self.crew[i];
             let who = m.id;
             let name = m.name();
-            match crew::step(m, &others, &mut ship, &self.tuning.crew) {
+            match crew::step(m, &others, &mut ship, &crew_t) {
                 Some(Deed::Fished) => {
                     events.push(Event::Fish { who });
                     let at = m.world(&self.boat) + vec2(10.0, 6.0);
@@ -487,7 +513,13 @@ impl World {
 
     /// The highest floor drawn in full; floors above it show as outlines.
     pub fn shown_floor(&self) -> u8 {
-        if self.build.open { self.build.floor } else { self.boat.top_floor() }
+        if self.build.open {
+            self.build.floor
+        } else if self.folded() {
+            0
+        } else {
+            self.boat.top_floor()
+        }
     }
 
     /// Whether the stove has a fire in it.
@@ -495,6 +527,136 @@ impl World {
         let (_, hour) = self.clock();
         let mealtime = (6.5..8.5).contains(&hour) || (17.5..20.5).contains(&hour);
         mealtime || self.night() || self.crew.iter().any(|m| m.job == crew::Job::Eat)
+    }
+
+    /// Holds the boat at a closed lock gate until the lock has filled.
+    fn hold_at_lock(&mut self, events: &mut Vec<Event>) {
+        let right = self.boat.hull_rect().right();
+        let Some((n, lx)) = self.landmarks.lock_ahead(right) else { return };
+        let gate = landmarks::gate_x(lx);
+        if right <= gate - 6.0 {
+            return;
+        }
+        self.boat.pos.x -= right - (gate - 6.0);
+        self.boat.vx = 0.0;
+        self.landmarks.lock_wait += 1;
+        if self.landmarks.lock_wait == 1 {
+            self.say("The lock gates close. We wait while it fills.");
+        }
+        if self.landmarks.lock_wait >= landmarks::LOCK_STEPS {
+            self.landmarks.lock_wait = 0;
+            self.landmarks.lock_passed = Some(n);
+            events.push(Event::LockOpened { n });
+            self.say("The gates swing open. On we go.");
+        }
+    }
+
+    /// Whether the boat is under a low bridge, with its upper floors folded down.
+    pub fn folded(&self) -> bool {
+        let hull = self.boat.hull_rect();
+        landmarks::between(hull.x - 80.0, hull.right() + 80.0).iter().any(|&(_, k, lx)| {
+            k == Landmark::Bridge && hull.right() > lx - 34.0 && hull.x < lx + 34.0
+        })
+    }
+
+    fn step_landmarks(&mut self, events: &mut Vec<Event>) {
+        let x = self.boat.center().x;
+        loop {
+            let n = self.landmarks.next;
+            let (kind, lx) = landmarks::at(n);
+            if x < lx - kind.reached_before() {
+                break;
+            }
+            self.landmarks.next += 1;
+            events.push(Event::Landmark { n, kind });
+            self.reach_landmark(n, kind, lx, events);
+        }
+        // At the market, the crew trade what there is plenty of for what is short.
+        if landmarks::in_span(Landmark::Market, x).is_some() {
+            if self.landmarks.trade_wait > 0 {
+                self.landmarks.trade_wait -= 1;
+            } else {
+                self.landmarks.trade_wait = 240;
+                self.trade(events);
+            }
+        }
+    }
+
+    fn reach_landmark(&mut self, n: u32, kind: Landmark, lx: f32, events: &mut Vec<Event>) {
+        let lap = if n >= 7 { " again" } else { "" };
+        match kind {
+            Landmark::Landing => {
+                let who = self.add_crew();
+                events.push(Event::Joined { who });
+                let name = self.member(who).map(|m| m.name()).unwrap_or("Someone");
+                self.say(format!("{name}, a fisher stranded at the landing, comes aboard."));
+            }
+            Landmark::Barge => {
+                let half = self.river.half_width(lx);
+                let side = if landmarks::top_side(n) { -1.0 } else { 1.0 };
+                for i in 0..12u32 {
+                    let k = match i % 6 {
+                        0 => flotsam::Kind::Crate,
+                        3 => flotsam::Kind::Barrel,
+                        _ => flotsam::Kind::Scrap,
+                    };
+                    let px = lx - 120.0 + i as f32 * 40.0 + self.rng.range_f32(-10.0, 10.0);
+                    let py = self.river.center(px) + side * half * self.rng.range_f32(0.1, 0.6);
+                    let roll = self.rng.u32();
+                    self.flotsam.put(k, vec2(px, py), roll);
+                }
+                self.say(format!("We pass the sunken barge{lap}. Scrap in the water!"));
+            }
+            Landmark::Market => self.say(format!("The floating market{lap}. We trade what we have spare.")),
+            Landmark::Lock => self.say(format!("The old lock{lap} ahead.")),
+            Landmark::Bridge => {
+                let line = if self.boat.top_floor() > 0 {
+                    "The low bridge! The top floors fold down and everyone ducks."
+                } else {
+                    "Under the low bridge. Everyone ducks."
+                };
+                self.say(line);
+            }
+            Landmark::Herons => self.say(format!("The heron colony{lap}: calm water, full of fish.")),
+            Landmark::Lighthouse => {
+                let caps = stores::caps(&self.boat);
+                let gift = [(Good::Food, 10), (Good::Water, 10), (Good::Cloth, 6), (Good::Scrap, 6)];
+                let at = self.boat.center();
+                for (k, (g, n)) in gift.into_iter().enumerate() {
+                    let got = self.stores.add(g, n, &caps);
+                    if got > 0 {
+                        self.flotsam.popups.push(flotsam::Popup { pos: at + vec2(0.0, -10.0 * k as f32), good: g, amount: got, age: 0 });
+                    }
+                }
+                events.push(Event::Gift);
+                self.say("The lighthouse keeper rows out with a parcel for us.");
+            }
+        }
+    }
+
+    /// One trade at the market: two of the fullest good for one of the emptiest.
+    fn trade(&mut self, events: &mut Vec<Event>) {
+        let caps = stores::caps(&self.boat);
+        let full = |g: Good| self.stores.get(g) as f32 / caps.get(g).max(1) as f32;
+        // Food and water are kept unless nearly full; they and cloth are wanted most.
+        let vital = |g: Good| matches!(g, Good::Food | Good::Water);
+        let give = Good::ALL
+            .into_iter()
+            .filter(|&g| self.stores.get(g) >= 4 && full(g) > if vital(g) { 0.9 } else { 0.5 })
+            .max_by(|a, b| full(*a).total_cmp(&full(*b)));
+        let want = |g: Good| full(g) - if vital(g) || g == Good::Cloth { 0.25 } else { 0.0 };
+        let get = Good::ALL.into_iter().filter(|&g| full(g) < 0.6 && Some(g) != give).min_by(|a, b| want(*a).total_cmp(&want(*b)));
+        let (Some(give), Some(get)) = (give, get) else { return };
+        if give == get {
+            return;
+        }
+        let back = if get == Good::Cloth { 1 } else { 2 };
+        *self.stores.get_mut(give) -= 3;
+        let got = self.stores.add(get, back, &caps);
+        events.push(Event::Traded { gave: give, got: get });
+        let at = self.boat.center() + vec2(0.0, -12.0);
+        self.flotsam.popups.push(flotsam::Popup { pos: at, good: get, amount: got, age: 0 });
+        self.say(format!("Traded 3 {} for {} {}.", give.name(), back, get.name()));
     }
 
     /// The mile the boat is at, with its fraction.
@@ -540,6 +702,7 @@ impl Game for World {
             log: Vec::new(),
             day: 1,
             build: BuildMode::new(),
+            landmarks: landmarks::Landmarks::default(),
             plan_wait: 0,
         };
         world.add_crew();
@@ -575,8 +738,10 @@ impl Game for World {
             let at = self.boat.cell_rect(c, r).center();
             events.push(Event::Knocked { col: c, row: r, rock, x: at.x, y: at.y });
         }
+        self.hold_at_lock(events);
         self.step_build(input, &pressed, events);
         self.step_flotsam(input, &pressed, events);
+        self.step_landmarks(events);
         self.step_living(events);
         for m in &mut self.crew {
             crew::settle(m, &self.boat);

@@ -42,7 +42,7 @@ pub fn boat(w: &World, d: &mut DrawList) {
         crew_on_floor(w, d, f, off);
     }
     // Floors above the one shown: only their outline, so the boat's size still reads.
-    for c in b.cells.iter().filter(|c| c.floor > top) {
+    for c in b.cells.iter().filter(|c| c.floor > top && !w.folded()) {
         let r = b.cell_rect(c.col, c.row);
         let r = Rect::new(r.x, r.y - lift(c.floor) + off.y, r.w, r.h);
         d.rect_outline(r, CLOTH0).tag("ghost_floor", c.floor as u32);
