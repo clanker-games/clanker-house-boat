@@ -21,3 +21,16 @@ knock_wait = 90           # steps between knocks that can hurt the hull
 boat_at = 200.0           # how far in from the left the boat's middle sits, pixels
 follow = 0.04             # share of the gap to its aim the camera closes each step
 idle_helm = 600           # steps with no input before the autopilot steers
+
+[flotsam]
+gap = 70.0
+speed = 0.45
+reach = 150.0
+throw = 18
+reel = 40
+auto_every = 60
+
+[day]
+length = 14400
+start_hour = 7.0
+fish_every = 900

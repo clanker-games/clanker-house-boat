@@ -7,13 +7,17 @@ pub mod boat;
 pub mod boat_draw;
 pub mod colors;
 pub mod draw;
+pub mod flotsam;
 pub mod river;
 pub mod scenarios;
+pub mod stores;
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use boat::{Boat, BoatTuning, Knock};
+use boat::{Boat, BoatTuning, Knock, Room};
+use flotsam::{Flotsam, FlotsamTuning, Kind};
+use stores::{Good, Stores};
 use river::River;
 
 /// The canvas: 640 by 360, shown ×2 in a 1280 by 720 window.
@@ -29,6 +33,20 @@ pub struct Tuning {
     pub river: RiverTuning,
     pub boat: BoatTuning,
     pub camera: CameraTuning,
+    pub flotsam: FlotsamTuning,
+    pub day: DayTuning,
+}
+
+/// The clock and the fishing.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DayTuning {
+    /// Steps in a whole day.
+    pub length: u32,
+    /// The hour a new game starts at.
+    pub start_hour: f32,
+    /// Steps between fish on each fishing spot.
+    pub fish_every: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -70,6 +88,12 @@ pub enum Event {
     Knocked { col: i32, row: i32, rock: bool, x: f32, y: f32 },
     /// The boat passed a mile.
     Mile { mile: u32 },
+    /// A hook was thrown at a floating thing.
+    Hooked { item: u32 },
+    /// A floating thing came aboard.
+    Landed { kind: Kind, wood: u32, scrap: u32, cloth: u32, food: u32, water: u32, x: f32, y: f32 },
+    /// A fishing spot caught a fish.
+    Fish { col: i32, row: i32 },
 }
 
 /// The whole state of the game.
@@ -91,6 +115,10 @@ pub struct World {
     /// Miles passed, whole.
     pub miles: u32,
     pub prev_input: Input,
+    pub flotsam: Flotsam,
+    pub stores: Stores,
+    /// Steps until the next fish, per fishing spot, in the order of the boat's cells.
+    pub fish_wait: u32,
 }
 
 impl World {
@@ -101,7 +129,9 @@ impl World {
             return player;
         }
         if self.helm_is_auto() {
-            boat::autopilot(&self.boat, &self.river, 220.0, None)
+            let caps = stores::caps(&self.boat);
+            let want = self.flotsam.wanted_ahead(&self.boat, &self.stores, &caps);
+            boat::autopilot(&self.boat, &self.river, 220.0, want)
         } else {
             0.0
         }
@@ -118,6 +148,72 @@ impl World {
         let aim = c.y * 0.65 + ahead * 0.35 - VIEW_H * 0.5;
         self.camera_y += (aim - self.camera_y) * self.tuning.camera.follow;
         self.camera = vec2((c.x - self.tuning.camera.boat_at).floor(), self.camera_y.floor());
+    }
+
+    /// How many hooks can be out at once: one, and one more per fishing spot.
+    pub fn max_hooks(&self) -> usize {
+        1 + self.boat.count(Room::Fishing)
+    }
+
+    /// The pointer in world pixels, if it is over the canvas.
+    pub fn pointer(input: &Input, camera: Vec2) -> Option<Vec2> {
+        input.pointer.map(|(x, y)| vec2(x as f32, y as f32) + camera)
+    }
+
+    fn step_flotsam(&mut self, input: &Input, pressed: &Input, events: &mut Vec<Event>) {
+        let t = &self.tuning.flotsam;
+        self.flotsam.spawn(&mut self.rng, &self.river, self.camera.x, VIEW_W, t);
+        self.flotsam.drift(&self.river, self.tuning.river.current, t);
+        let caps = stores::caps(&self.boat);
+        let max_hooks = self.max_hooks();
+        if pressed.mouse_left
+            && let Some(at) = World::pointer(input, self.camera)
+            && let Some(item) = self.flotsam.throw_at(&self.boat, at, max_hooks, t)
+        {
+            events.push(Event::Hooked { item });
+        }
+        if self.helm_is_auto() {
+            self.flotsam.auto_throw(&self.boat, &self.stores, &caps, max_hooks, t);
+        }
+        for l in self.flotsam.haul(&self.boat, &mut self.stores, &caps, t) {
+            let g = l.got;
+            events.push(Event::Landed {
+                kind: l.kind,
+                wood: g.wood,
+                scrap: g.scrap,
+                cloth: g.cloth,
+                food: g.food,
+                water: g.water,
+                x: l.at.x,
+                y: l.at.y,
+            });
+        }
+    }
+
+    fn step_fishing(&mut self, events: &mut Vec<Event>) {
+        self.fish_wait = self.fish_wait.saturating_sub(1);
+        if self.fish_wait > 0 {
+            return;
+        }
+        self.fish_wait = self.tuning.day.fish_every;
+        let caps = stores::caps(&self.boat);
+        let spots: Vec<(i32, i32)> =
+            self.boat.cells.iter().filter(|c| c.room == Room::Fishing).map(|c| (c.col, c.row)).collect();
+        for (col, row) in spots {
+            let n = self.stores.add(Good::Food, 1, &caps);
+            if n > 0 {
+                let at = self.boat.cell_rect(col, row).center() + vec2(10.0, 8.0);
+                self.flotsam.popups.push(flotsam::Popup { pos: at, good: Good::Food, amount: n, age: 0 });
+                events.push(Event::Fish { col, row });
+            }
+        }
+    }
+
+    /// The day, from 1, and the hour, 0 to 24.
+    pub fn clock(&self) -> (u32, f32) {
+        let len = self.tuning.day.length.max(1) as f32;
+        let hours = self.tuning.day.start_hour + self.tick as f32 / len * 24.0;
+        (1 + (hours / 24.0) as u32, hours % 24.0)
     }
 
     /// The highest floor drawn in full; floors above it show as outlines.
@@ -166,7 +262,11 @@ impl Game for World {
             idle: 0,
             miles: 0,
             prev_input: Input::NONE,
+            flotsam: Flotsam::new(0.0),
+            stores: stores::START,
+            fish_wait: 0,
         };
+        world.fish_wait = world.tuning.day.fish_every;
         world.camera_y = world.boat.center().y - VIEW_H * 0.5;
         world.step_camera();
         let start = world.tuning.start.clone();
@@ -199,6 +299,8 @@ impl Game for World {
             let at = self.boat.cell_rect(c, r).center();
             events.push(Event::Knocked { col: c, row: r, rock, x: at.x, y: at.y });
         }
+        self.step_flotsam(input, &pressed, events);
+        self.step_fishing(events);
         let mile = self.mile().floor() as u32;
         if mile > self.miles {
             self.miles = mile;
@@ -229,6 +331,12 @@ impl Game for World {
             }
             if c.floor > 0 && !self.boat.has(c.floor - 1, c.col, c.row) {
                 return Err(format!("boat cell {},{} on floor {} has nothing under it", c.col, c.row, c.floor));
+            }
+        }
+        let caps = stores::caps(&self.boat);
+        for g in Good::ALL {
+            if self.stores.get(g) > caps.get(g) {
+                return Err(format!("{} is {} over its cap of {}", g.name(), self.stores.get(g), caps.get(g)));
             }
         }
         if !self.boat.connected(0) {

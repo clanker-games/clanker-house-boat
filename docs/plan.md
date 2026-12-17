@@ -4,9 +4,9 @@
 
 Read this first. Update it and commit before a session ends.
 
-- In hand: M2.
-- Done: M1 (river, drift, autopilot, drawing).
-- Next: M2, flotsam and stores.
+- In hand: M3.
+- Done: M1 (river, drift, autopilot, drawing), M2 (flotsam, hooks, stores, fishing, clock).
+- Next: M3, building.
 - Known wrong: nothing yet. Nothing has been played in a window; the cloud machine has no display or sound device.
 
 ## Milestones

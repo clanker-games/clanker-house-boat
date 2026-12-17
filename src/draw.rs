@@ -5,7 +5,14 @@ use engine::prelude::*;
 
 use crate::colors::*;
 use crate::river::{REACH, River, Region, hash, hash3, index_of, unit};
+use crate::flotsam::{Item, Kind};
+use crate::stores::Good;
 use crate::{VIEW_H, VIEW_W, World};
+
+/// A point with both parts rounded down to whole pixels.
+pub fn fl(p: Vec2) -> Vec2 {
+    vec2(p.x.floor(), p.y.floor())
+}
 
 /// The width of a strip of water, in pixels.
 const STRIP: f32 = 2.0;
@@ -44,7 +51,9 @@ pub fn world(w: &World, d: &mut DrawList) {
     water(w, d);
     ripples(w, d);
     rocks(w, d);
+    flotsam(w, d);
     crate::boat_draw::boat(w, d);
+    hooks(w, d);
     trees(w, d);
 }
 
@@ -322,14 +331,160 @@ pub fn reach_on_screen(w: &World) -> i32 {
     index_of(w.camera.x + VIEW_W * 0.5, REACH)
 }
 
-/// The line across the top: where the boat is and who has the helm.
+/// The color that stands for a good.
+pub fn good_color(g: Good) -> Color {
+    match g {
+        Good::Wood => WOOD3,
+        Good::Scrap => STONE3,
+        Good::Cloth => CLOTH2,
+        Good::Food => FIELD3,
+        Good::Water => WATER4,
+    }
+}
+
+/// A small mark for a good, 7 pixels across, at its top left.
+pub fn good_icon(d: &mut DrawList, at: Vec2, g: Good) {
+    let c = good_color(g);
+    match g {
+        Good::Wood => {
+            d.rect(Rect::new(at.x, at.y + 2.0, 7.0, 3.0), WOOD2).tag("hud", 0);
+            d.rect(Rect::new(at.x, at.y + 2.0, 7.0, 1.0), c).tag("hud", 0);
+            d.rect(Rect::new(at.x + 6.0, at.y + 2.0, 1.0, 3.0), WOOD4).tag("hud", 0);
+        }
+        Good::Scrap => {
+            d.rect(Rect::new(at.x, at.y + 3.0, 4.0, 3.0), STONE2).tag("hud", 0);
+            d.rect(Rect::new(at.x + 3.0, at.y + 1.0, 4.0, 3.0), c).tag("hud", 0);
+        }
+        Good::Cloth => {
+            d.circle(at + vec2(3.5, 3.5), 3.0, CLOTH1).tag("hud", 0);
+            d.rect(Rect::new(at.x + 3.0, at.y + 1.0, 1.0, 5.0), c).tag("hud", 0);
+        }
+        Good::Food => {
+            d.circle(at + vec2(3.5, 3.5), 3.0, c).tag("hud", 0);
+            d.rect(Rect::new(at.x + 3.0, at.y, 1.0, 2.0), LEAF3).tag("hud", 0);
+        }
+        Good::Water => {
+            d.circle(at + vec2(3.5, 4.0), 2.5, c).tag("hud", 0);
+            d.rect(Rect::new(at.x + 3.0, at.y + 1.0, 1.0, 2.0), c).tag("hud", 0);
+        }
+    }
+}
+
+/// One floating thing, drawn at its place.
+pub fn item(d: &mut DrawList, i: &Item, tick: u64) {
+    let p = fl(i.pos + vec2(0.0, if (tick / 45 + i.roll as u64).is_multiple_of(2) { 0.0 } else { 1.0 }));
+    let id = i.id;
+    match i.kind {
+        Kind::Driftwood => {
+            let long = 10.0 + (i.roll % 5) as f32;
+            let tilt = (i.roll % 3) as f32 - 1.0;
+            d.line(p - vec2(long * 0.5, tilt * 2.0), p + vec2(long * 0.5, tilt * 2.0), WOOD1).tag("item", id);
+            d.line(p - vec2(long * 0.5, tilt * 2.0 + 1.0), p + vec2(long * 0.5, tilt * 2.0 - 1.0), WOOD2).tag("item", id);
+            d.line(p - vec2(long * 0.5, tilt * 2.0 - 1.0), p + vec2(long * 0.5, tilt * 2.0 + 1.0), WOOD0).tag("item", id);
+            d.rect(Rect::new(p.x + long * 0.5 - 1.0, p.y + tilt * 2.0 - 1.0, 2.0, 2.0), WOOD3).tag("item", id);
+        }
+        Kind::Crate => {
+            let r = Rect::new(p.x - 4.0, p.y - 4.0, 9.0, 9.0);
+            d.rect(r, WOOD3).tag("item", id);
+            d.rect_outline(r, WOOD1).tag("item", id);
+            d.line(vec2(r.x + 1.0, r.y + 1.0), vec2(r.right() - 2.0, r.bottom() - 2.0), WOOD1).tag("item", id);
+        }
+        Kind::Barrel => {
+            d.circle(p, 4.5, WOOD1).tag("item", id);
+            d.circle(p, 3.5, WOOD3).tag("item", id);
+            d.rect(Rect::new(p.x - 4.0, p.y - 0.5, 9.0, 1.0), STONE1).tag("item", id);
+        }
+        Kind::Bundle => {
+            d.circle(p, 4.0, CLOTH0).tag("item", id);
+            d.circle(p + vec2(-0.5, -0.5), 3.0, CLOTH1).tag("item", id);
+            d.rect(Rect::new(p.x - 0.5, p.y - 4.0, 1.0, 8.0), ROOF1).tag("item", id);
+        }
+        Kind::Basket => {
+            d.circle(p, 4.0, WOOD2).tag("item", id);
+            d.circle(p, 3.0, WOOD3).tag("item", id);
+            d.circle(p + vec2(-1.0, -1.0), 1.2, FIELD3).tag("item", id);
+            d.circle(p + vec2(1.0, 0.5), 1.2, ROOF3).tag("item", id);
+        }
+        Kind::Scrap => {
+            d.rect(Rect::new(p.x - 3.0, p.y - 2.0, 5.0, 3.0), STONE1).tag("item", id);
+            d.rect(Rect::new(p.x, p.y - 1.0, 4.0, 3.0), STONE2).tag("item", id);
+            d.rect(Rect::new(p.x + 1.0, p.y - 1.0, 2.0, 1.0), STONE3).tag("item", id);
+        }
+    }
+}
+
+/// The floating things, with their shadows and a ring of foam each.
+fn flotsam(w: &World, d: &mut DrawList) {
+    let cam = w.camera;
+    let view = Rect::new(cam.x - 20.0, cam.y - 20.0, VIEW_W + 40.0, VIEW_H + 40.0);
+    let seen: Vec<&Item> = w.flotsam.items.iter().filter(|i| view.contains(i.pos)).collect();
+    for i in &seen {
+        d.circle(fl(i.pos) + vec2(2.0, 2.0), i.kind.radius(), INK).blend(Blend::Darker).tag("item_shadow", i.id);
+    }
+    for i in &seen {
+        let r = i.kind.radius() + 1.0;
+        d.rect(Rect::new(i.pos.x.floor() - r - 3.0, i.pos.y.floor() + 1.0, 3.0, 1.0), FOAM).tag("item_foam", i.id);
+        item(d, i, w.tick);
+    }
+    // The thing under the pointer, if a hook can reach it.
+    if let Some(at) = World::pointer(&w.prev_input, cam) {
+        let from = w.boat.center();
+        for i in &seen {
+            let near = (i.pos - at).length() <= i.kind.radius() + 8.0;
+            if near && !i.hooked && (i.pos - from).length() <= w.tuning.flotsam.reach {
+                let r = i.kind.radius() + 4.0;
+                d.rect_outline(Rect::new(i.pos.x.floor() - r, i.pos.y.floor() - r, r * 2.0 + 1.0, r * 2.0 + 1.0), WHITE)
+                    .tag("hover", i.id);
+                break;
+            }
+        }
+    }
+}
+
+/// The hook lines and the "+3" popups.
+fn hooks(w: &World, d: &mut DrawList) {
+    for (n, h) in w.flotsam.hooks.iter().enumerate() {
+        if let Some((from, head)) = w.flotsam.hook_line(&w.boat, h, &w.tuning.flotsam) {
+            d.line(fl(from), fl(head), CLOTH2).tag("hook_line", n as u32);
+            d.rect(Rect::new(head.x.floor() - 1.0, head.y.floor() - 1.0, 3.0, 3.0), STONE3).tag("hook", n as u32);
+        }
+    }
+    for (n, p) in w.flotsam.popups.iter().enumerate() {
+        if p.age % 8 > 5 && p.age > 60 {
+            continue;
+        }
+        let at = fl(p.pos);
+        let text = format!("+{}", p.amount);
+        d.text(at + vec2(1.0, 1.0), text.clone(), INK).tag("popup", n as u32);
+        d.text(at, text, WHITE).tag("popup", n as u32);
+        good_icon(d, at + vec2(8.0 * if p.amount >= 10 { 3.0 } else { 2.0 } + 1.0, 0.0), p.good);
+    }
+}
+
+/// The bars across the top: where the boat is, the clock, who has the helm,
+/// and the stores against their caps.
 pub fn hud(w: &World, d: &mut DrawList) {
     d.camera(Vec2::ZERO);
     let region = w.river.region(w.boat.center().x);
     let mile = format!("MILE {:.1}  {}", w.mile(), region.name().to_uppercase());
     d.rect(Rect::new(0.0, 0.0, crate::VIEW_W, 12.0), INK).blend(Blend::Darker).tag("hud", 0);
     d.text(vec2(4.0, 2.0), mile, WHITE).tag("hud", 0);
-    let helm = if w.helm_is_auto() { "HELM: AUTO" } else { "HELM: YOU" };
-    d.text(vec2(crate::VIEW_W - 8.0 * helm.len() as f32 - 4.0, 2.0), helm, if w.helm_is_auto() { FIELD3 } else { WHITE })
-        .tag("hud", 1);
+    let (day, hour) = w.clock();
+    let clock = format!("DAY {day}  {:02}:{:02}", hour as u32, ((hour % 1.0) * 60.0) as u32 / 10 * 10);
+    d.text(vec2(crate::VIEW_W * 0.5 + 40.0, 2.0), clock, WHITE).tag("hud", 1);
+    let helm = if w.helm_is_auto() { "HELM AUTO" } else { "HELM YOU" };
+    let helm_color = if w.helm_is_auto() { FIELD3 } else { WHITE };
+    d.text(vec2(crate::VIEW_W - 8.0 * helm.len() as f32 - 4.0, 2.0), helm, helm_color).tag("hud", 2);
+
+    let caps = crate::stores::caps(&w.boat);
+    let mut x = 4.0;
+    d.rect(Rect::new(0.0, 12.0, 5.0 * 66.0 + 4.0, 11.0), INK).blend(Blend::Darker).tag("hud", 3);
+    for g in Good::ALL {
+        good_icon(d, vec2(x, 14.0), g);
+        let have = w.stores.get(g);
+        let cap = caps.get(g);
+        let color = if have >= cap { FIRE2 } else if have == 0 { ROOF3 } else { WHITE };
+        d.text(vec2(x + 10.0, 14.0), format!("{have}/{cap}"), color).tag("hud", 4);
+        x += 66.0;
+    }
 }
