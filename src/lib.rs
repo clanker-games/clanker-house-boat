@@ -249,6 +249,9 @@ pub struct World {
     /// Floating things hauled aboard, all trip.
     #[serde(default)]
     pub hauled: u32,
+    /// The mile the boat was at when the day began, for the dawn line.
+    #[serde(default)]
+    pub mile_at_dawn: Option<f32>,
     /// Hooks the player threw, all trip.
     #[serde(default)]
     pub thrown: u32,
@@ -1165,6 +1168,9 @@ impl World {
 
     fn step_living(&mut self, events: &mut Vec<Event>) {
         let (day, _) = self.clock();
+        if self.mile_at_dawn.is_none() {
+            self.mile_at_dawn = Some(self.mile());
+        }
         if day != self.day {
             self.day = day;
             let w = self.weather();
@@ -1179,6 +1185,15 @@ impl World {
                 Weather::Storm => format!("Day {day}: a storm is coming in."),
                 Weather::Fog => format!("Day {day}: thick fog on the water."),
             };
+            // How far the river carried us yesterday, once there is a yesterday.
+            let mile = self.mile();
+            let line = match self.mile_at_dawn {
+                Some(before) if mile - before >= 0.1 => {
+                    format!("{line} {:.1} miles yesterday.", mile - before)
+                }
+                _ => line,
+            };
+            self.mile_at_dawn = Some(mile);
             self.say(line);
             let days = self.tuning.day.season_days;
             let winter = weather::Season::Winter;
@@ -1639,6 +1654,7 @@ impl Game for World {
             camera_y: 0.0,
             idle: 0,
             hauled: 0,
+            mile_at_dawn: None,
             thrown: 0,
             anchor: Anchor::default(),
             pet: None,
