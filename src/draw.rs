@@ -1580,8 +1580,18 @@ fn crew_card(w: &World, d: &mut DrawList) {
     d.rect_outline(Rect::new(p.x - 7.0, p.y - 7.0, 15.0, 15.0), WHITE)
         .tag("crew_card", m.id);
     let title = format!("{} {}", m.name().to_uppercase(), m.job.verb());
+    // Who they were wed to on deck, if they were.
+    let spouse = w.wedding.as_ref().and_then(|wed| {
+        if wed.names.0 == m.name() {
+            Some(wed.names.1.clone())
+        } else if wed.names.1 == m.name() {
+            Some(wed.names.0.clone())
+        } else {
+            None
+        }
+    });
     let wide = (8.0 * title.len() as f32 + 8.0).max(96.0);
-    let tall = 46.0;
+    let tall = if spouse.is_some() { 56.0 } else { 46.0 };
     let x = (p.x + 10.0).min(crate::VIEW_W - wide - 2.0);
     let y = if p.y + 10.0 + tall > crate::VIEW_H - 2.0 {
         p.y - 10.0 - tall
@@ -1610,6 +1620,14 @@ fn crew_card(w: &World, d: &mut DrawList) {
             d.rect(Rect::new(bar.x, bar.y, fill, bar.h), color)
                 .tag("crew_card", m.id);
         }
+    }
+    if let Some(name) = spouse {
+        d.text(
+            vec2(x + 4.0, y + 44.0),
+            format!("WED TO {}", name.to_uppercase()),
+            FIRE1,
+        )
+        .tag("crew_card", m.id);
     }
 }
 

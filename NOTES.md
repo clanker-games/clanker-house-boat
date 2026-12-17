@@ -11,6 +11,7 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- A crew card says who they were wed to, after the wedding on deck.
 - Night anglers: in the farmland, the town, the marsh and the delta, a little moored boat by the bank with a lantern on the bow and a float bobbing on the line.
 - A wedding on deck: once a voyage, on a fine evening out of winter with six aboard and a second floor, two of the crew are wed. The log tells it, confetti flies over the boat, and the voyage log keeps it.
 - The first trip's hint and its arrow stay out of the way while the screen is for watching, and come back at a touch.

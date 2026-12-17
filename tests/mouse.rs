@@ -177,6 +177,19 @@ fn pointing_at_a_crew_member_shows_their_card() {
             .any(|c| matches!(&c.op, Op::Text { text, .. } if text.starts_with(&name))),
         "the card does not name {name}"
     );
+    // Once wed, the card says to whom.
+    w.wedding = Some(house_boat::wedding::Wedding {
+        names: ("Someone".into(), m.name().to_string()),
+        day: 2,
+        tick: 0,
+    });
+    let mut d = DrawList::default();
+    w.draw(&mut d);
+    assert!(
+        d.tagged("crew_card")
+            .any(|c| matches!(&c.op, Op::Text { text, .. } if text == "WED TO SOMEONE")),
+        "the card does not say who they wed"
+    );
     let input = Input {
         pointer: Some((2, 200)),
         ..Input::default()
