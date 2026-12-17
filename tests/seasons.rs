@@ -95,5 +95,8 @@ fn autumn_birds_are_geese_in_bigger_flocks() {
     };
     let summer = flock(8.0);
     let autumn = flock(4.0 * 24.0 + 8.0);
-    assert!(summer > 0 && autumn > summer, "summer {summer}, autumn {autumn}");
+    assert!(
+        summer > 0 && autumn > summer,
+        "summer {summer}, autumn {autumn}"
+    );
 }

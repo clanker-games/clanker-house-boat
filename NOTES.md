@@ -54,6 +54,7 @@ v0.3, dated today, and commits nothing. -->
 
 ## Fixes
 
+- A big boat no longer grinds on the same rock in the rapids again and again: each rock knocks it once at most, the rocks sit nearer the banks, and the helm looks for a lane clear of every rock alongside, not just the nearest.
 - Lamps fade in as the light goes and out as it comes back, so a big boat is no longer washed orange at seven in the morning.
 - The crew leave a ripe planter until the food stores have room, so a full boat no longer fills the log with planter picking.
 - The crew list says "singing along" for those at the evening tune, which fits the panel.

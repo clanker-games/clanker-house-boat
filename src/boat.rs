@@ -111,6 +111,10 @@ pub struct Boat {
     pub knock_wait: u32,
     /// Steps since the last knock, for the shake.
     pub since_knock: u32,
+    /// The rocks that have knocked the hull lately, by their x rounded, so a
+    /// boat grinding past one rock takes one leak from it, not one a second.
+    #[serde(default)]
+    pub struck: Vec<i32>,
 }
 
 impl Boat {
@@ -136,6 +140,7 @@ impl Boat {
             cells,
             knock_wait: 0,
             since_knock: 999,
+            struck: Vec::new(),
         };
         boat.set_room(0, 7, 4, Room::Crate);
         boat.set_room(0, 6, 3, Room::Barrel);
@@ -288,27 +293,58 @@ pub fn autopilot(boat: &Boat, river: &River, look: f32, want_y: Option<f32>) -> 
             river.center(ahead) + room.max(0.0),
         );
     }
-    // Rocks ahead push the aim away.
-    for rock in river.rocks_between(hull.x - 10.0, hull.right() + look) {
-        let d = rock.pos.y - target;
-        let reach = hull.h * 0.5 + rock.radius + 10.0;
-        if d.abs() < reach {
-            let side = if rock.pos.y >= river.center(rock.pos.x) {
-                -1.0
-            } else {
-                1.0
-            };
-            target = rock.pos.y + side * reach;
-        }
-    }
     // Keep inside the water at the boat's own x and ahead.
+    let (mut lo, mut hi) = (f32::MIN, f32::MAX);
     for x in [hull.x, hull.center().x, hull.right(), ahead] {
-        let top = river.top(x) + hull.h * 0.5 + 6.0;
-        let bottom = river.bottom(x) - hull.h * 0.5 - 6.0;
-        if top < bottom {
-            target = target.clamp(top, bottom);
+        lo = lo.max(river.top(x) + hull.h * 0.5 + 6.0);
+        hi = hi.min(river.bottom(x) - hull.h * 0.5 - 6.0);
+    }
+    if lo > hi {
+        let mid = (lo + hi) * 0.5;
+        lo = mid;
+        hi = mid;
+    }
+    target = target.clamp(lo, hi);
+    // Rocks alongside and ahead: aim for the nearest lane clear of all of
+    // them, so a long boat does not dodge one rock into the next.
+    let blocked: Vec<(f32, f32)> = river
+        .rocks_between(hull.x - 16.0, hull.right() + look)
+        .iter()
+        .map(|rock| {
+            let reach = hull.h * 0.5 + rock.radius + 8.0;
+            (rock.pos.y - reach, rock.pos.y + reach)
+        })
+        .collect();
+    if !blocked.is_empty() {
+        let clear = |y: f32| blocked.iter().all(|&(a, b)| y <= a || y >= b);
+        let mut candidates = vec![target, cy.clamp(lo, hi), lo, hi];
+        for &(a, b) in &blocked {
+            candidates.push(a);
+            candidates.push(b);
+        }
+        let best = candidates
+            .into_iter()
+            .filter(|&y| y >= lo && y <= hi && clear(y))
+            .min_by(|a, b| {
+                let da = (a - target).abs() + (a - cy).abs() * 0.5;
+                let db = (b - target).abs() + (b - cy).abs() * 0.5;
+                da.total_cmp(&db)
+            });
+        if let Some(y) = best {
+            target = y;
         } else {
-            target = (top + bottom) * 0.5;
+            // No clear lane: the one that overlaps the rocks least.
+            let overlap = |y: f32| -> f32 {
+                blocked
+                    .iter()
+                    .map(|&(a, b)| (y - a).min(b - y).max(0.0))
+                    .sum()
+            };
+            let steps = 24;
+            target = (0..=steps)
+                .map(|i| lo + (hi - lo) * i as f32 / steps as f32)
+                .min_by(|a, b| overlap(*a).total_cmp(&overlap(*b)))
+                .unwrap_or(target);
         }
     }
     let error = target - cy;
@@ -418,6 +454,7 @@ pub fn drift(boat: &mut Boat, river: &River, steer: f32, current: f32, t: &BoatT
     }
     // Rocks: a circle against the hull's cells.
     let hull = boat.hull_rect();
+    boat.struck.retain(|&x| x as f32 > hull.x - 40.0);
     for rock in river.rocks_between(hull.x - 12.0, hull.right() + 12.0) {
         let nearest = vec2(
             rock.pos.x.clamp(hull.x, hull.right()),
@@ -434,7 +471,9 @@ pub fn drift(boat: &mut Boat, river: &River, steer: f32, current: f32, t: &BoatT
             };
             boat.pos.y += side * (rock.radius - len + 0.5).min(4.0);
             boat.vy = side * 20.0;
-            if boat.knock_wait == 0 {
+            let id = rock.pos.x.round() as i32;
+            if boat.knock_wait == 0 && !boat.struck.contains(&id) {
+                boat.struck.push(id);
                 let (col, row) = boat.grid_at(nearest);
                 knock = Knock::Hit {
                     col,

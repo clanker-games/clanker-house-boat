@@ -396,7 +396,7 @@ impl River {
                 let h = hash3(self.seed ^ 0xB1, n as u32, i as u32);
                 let x = start + space * i as f32 + unit(h) * space * 0.5;
                 let side = if (i + n) % 2 == 0 { -1.0 } else { 1.0 };
-                let off = 0.35 + unit(hash(h, 1)) * 0.45;
+                let off = 0.5 + unit(hash(h, 1)) * 0.35;
                 let y = self.center(x) + side * off * self.half_width(x);
                 Rock {
                     pos: vec2(x, y),
