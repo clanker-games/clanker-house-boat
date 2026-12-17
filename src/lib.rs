@@ -947,6 +947,15 @@ impl World {
         {
             return None;
         }
+        // Not through a landmark: the lock, the bridge or the ferry rope.
+        let near = |k: u32| {
+            let x = landmarks::at(k).1;
+            (self.camera.x - 300.0..self.camera.x + VIEW_W + 300.0).contains(&x)
+        };
+        let next = self.landmarks.next;
+        if near(next) || next.checked_sub(1).is_some_and(near) {
+            return None;
+        }
         let n = (self.tick / REGATTA_EVERY) as u32;
         let phase = self.tick % REGATTA_EVERY;
         let h = river::hash(self.river.seed ^ 0x5A11, n);
