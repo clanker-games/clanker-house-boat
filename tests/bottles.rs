@@ -22,7 +22,10 @@ fn bottles_float_by_now_and_then() {
         }
         let miles = w.mile();
         println!("seed {seed}: {} bottles over {miles:.1} miles", seen.len());
-        assert!((seen.len() as f32) < miles * 2.0, "too many bottles");
+        assert!(
+            seen.len() as f32 <= miles / 1.5 + 1.0,
+            "bottles closer than a mile and a half"
+        );
         found += seen.len();
     }
     assert!(found > 0, "no bottles in three voyages");

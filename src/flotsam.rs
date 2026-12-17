@@ -179,7 +179,13 @@ pub struct Flotsam {
     pub spawned_to: f32,
     pub next_id: u32,
     pub auto_wait: u32,
+    /// The x past which the next bottle may float, so the notes come spread out.
+    #[serde(default)]
+    pub next_bottle: f32,
 }
+
+/// The least distance between two bottles, in miles.
+pub const BOTTLE_MILES: f32 = 1.5;
 
 /// What came aboard in a step, for events.
 pub struct Landed {
@@ -197,6 +203,7 @@ impl Flotsam {
             spawned_to: start_x,
             next_id: 1,
             auto_wait: 0,
+            next_bottle: 0.0,
         }
     }
 
@@ -235,9 +242,11 @@ impl Flotsam {
             if x > crate::river::MILE * 2.0 && rare.is_multiple_of(CASTAWAY_ONE_IN) {
                 kind = Kind::Castaway;
             } else if x > crate::river::MILE
+                && x >= self.next_bottle
                 && (rare / CASTAWAY_ONE_IN).is_multiple_of(BOTTLE_ONE_IN)
             {
                 kind = Kind::Bottle;
+                self.next_bottle = x + crate::river::MILE * BOTTLE_MILES;
             }
             let pos = vec2(x, y);
             if river.in_water(pos) {

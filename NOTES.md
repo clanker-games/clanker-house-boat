@@ -34,7 +34,7 @@ v0.3, dated today, and commits nothing. -->
 - In the old town, chimneys smoke in the mornings and evenings, and most of the day in winter.
 - Left to their own plan, the crew finish a third floor as a roof garden: planters, lamps and a lookout up top. Cabins stay on the floor below.
 - When winter comes the crew build a snowman on deck, and it stands till spring. In autumn the birds overhead are geese going south, in bigger flocks.
-- Now and then a green bottle floats by with a note in it. Hook it and the note shows in the log: twelve of them, in order, from a boat that went down the river before.
+- Now and then, a few miles apart, a green bottle floats by with a note in it. Hook it and the note shows in the log: twelve of them, in order, from a boat that went down the river before.
 - Right (or D) speeds the river up to two, four or eight times, for watching a long voyage go by; left (or A) slows it down again. The pace shows at the top right. Build mode always goes at the plain pace, and the keys don't stop the watching.
 - Now and then on a fine day out of winter, a striped hot air balloon drifts slowly over the river, its shadow sliding along below it.
 - When the stores are full to spare, the crew dress the boat at dawn, a step at a time: bunting round the top floor, then flower boxes over the side, then a red stripe painted along the hull. Each costs some cloth and wood.
