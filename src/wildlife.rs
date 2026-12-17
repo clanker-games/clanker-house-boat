@@ -226,6 +226,7 @@ fn dragonflies(w: &World, d: &mut DrawList) {
 /// What flies, over everything.
 pub fn high(w: &World, d: &mut DrawList) {
     rainbow(w, d);
+    kites(w, d);
     birds(w, d);
     balloon(w, d);
 }
@@ -777,6 +778,75 @@ pub fn glow(w: &World, d: &mut DrawList) {
 
 /// One person on the bank, seen from above like the crew: `wave` raises an arm,
 /// `rod` holds a line out over the water toward `water` (1 below, -1 above).
+/// Someone on the bank flying a kite out over the water, in open farmland and
+/// town on fine days outside winter: the kite rides the wind with its tail
+/// swinging.
+fn kites(w: &World, d: &mut DrawList) {
+    use crate::weather::{Season, Weather};
+    let hour = w.clock().1;
+    if !(9.0..18.0).contains(&hour)
+        || !matches!(w.weather(), Weather::Clear | Weather::Cloudy)
+        || w.season() == Season::Winter
+    {
+        return;
+    }
+    const COLORS: [Color; 4] = [
+        Color::rgb(214, 60, 52),
+        Color::rgb(240, 196, 60),
+        Color::rgb(70, 130, 200),
+        Color::rgb(90, 170, 90),
+    ];
+    let t = w.tick as f32;
+    for (x, h) in stretches(w, 500.0, 0x417E) {
+        let region = w.river.region(x + 250.0);
+        if !matches!(region, Region::Farmland | Region::Town) || unit(h) >= 0.35 {
+            continue;
+        }
+        let side = if hash(h, 1).is_multiple_of(2) {
+            1.0
+        } else {
+            -1.0
+        };
+        let gx = x + 80.0 + unit(hash(h, 2)) * 340.0;
+        let gy = w.river.center(gx) + side * (w.river.half_width(gx) + 14.0);
+        let p = fl(vec2(gx, gy));
+        let id = hash(h, 3);
+        // The wind tugs: the kite drifts and dips a little all the time.
+        let phase = unit(hash(h, 4)) * core::f32::consts::TAU;
+        let kite = fl(p + vec2(
+            -26.0 + 6.0 * trig::sin(t * 0.013 + phase),
+            -side * (40.0 + 5.0 * trig::sin(t * 0.021 + phase)),
+        ));
+        if !seen(w, p) && !seen(w, kite) {
+            continue;
+        }
+        person(d, p, hash(h, 5), None, -side, "kite_flyer", id);
+        d.line(p + vec2(4.0, 0.0), kite, Color::rgba(240, 240, 230, 160))
+            .tag("kite", id);
+        let c = COLORS[(hash(h, 6) % 4) as usize];
+        let c2 = COLORS[((hash(h, 6) + 1) % 4) as usize];
+        // A diamond: a wide middle and narrower rows above and below.
+        d.rect(Rect::new(kite.x - 1.0, kite.y - 4.0, 2.0, 2.0), c)
+            .tag("kite", id);
+        d.rect(Rect::new(kite.x - 3.0, kite.y - 2.0, 6.0, 2.0), c)
+            .tag("kite", id);
+        d.rect(Rect::new(kite.x - 2.0, kite.y, 4.0, 2.0), c2)
+            .tag("kite", id);
+        d.rect(Rect::new(kite.x - 1.0, kite.y + 2.0, 2.0, 2.0), c2)
+            .tag("kite", id);
+        for k in 1..=5u32 {
+            let kf = k as f32;
+            let swing = 2.0 * trig::sin(t * 0.08 + phase + kf * 0.9);
+            let q = fl(kite + vec2(swing - kf * 1.5, side * (kf * 3.0 + 3.0)));
+            d.rect(
+                Rect::new(q.x, q.y, 1.0, 1.0),
+                if k % 2 == 0 { c } else { WHITE },
+            )
+            .tag("kite", id);
+        }
+    }
+}
+
 fn person(
     d: &mut DrawList,
     p: Vec2,

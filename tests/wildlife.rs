@@ -510,3 +510,40 @@ fn the_crew_wrap_up_in_scarves_and_hats_in_winter() {
     assert!(scarves_at(8.0 * 24.0 + 12.0) > 0, "no scarves in winter");
     assert_eq!(scarves_at(12.0), 0, "scarves in summer");
 }
+
+fn kites_seen(start: &str, start_hour: f32, weather: &str) -> usize {
+    let mut t = Tuning {
+        start: start.into(),
+        ..Tuning::default()
+    };
+    t.day.start_hour = start_hour;
+    t.day.weather = weather.into();
+    let mut w = World::new(3, t);
+    let mut events = Vec::new();
+    let mut seen = 0;
+    for i in 0..4000 {
+        w.step(&Input::NONE, &mut events);
+        if i % 50 == 0 {
+            let mut d = DrawList::default();
+            w.draw(&mut d);
+            seen += d.tagged("kite").count();
+        }
+    }
+    seen
+}
+
+#[test]
+fn kites_fly_over_the_farmland_on_fine_days() {
+    let farm = (0..10)
+        .map(|n| format!("near{n}"))
+        .find(|s| kites_seen(s, 10.0, "clear") > 0);
+    assert!(farm.is_some(), "no kite near any landmark on a fine day");
+    let start = farm.unwrap();
+    assert_eq!(kites_seen(&start, 10.0, "rain"), 0, "kites in the rain");
+    assert_eq!(
+        kites_seen(&start, 8.0 * 24.0 + 10.0, "clear"),
+        0,
+        "kites in winter"
+    );
+    println!("kites near {start}");
+}
