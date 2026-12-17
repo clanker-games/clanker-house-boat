@@ -777,6 +777,10 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
         .steamer
         .is_some_and(|s| (s.pos.x - w.boat.center().x).abs() < 110.0);
     let winter = w.season() == crate::weather::Season::Winter;
+    let wet = matches!(
+        w.weather(),
+        crate::weather::Weather::Rain | crate::weather::Weather::Storm
+    );
     let cold = winter && {
         let (_, hour) = w.clock();
         !(9.0..18.0).contains(&hour)
@@ -859,6 +863,14 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
                 .tag("scarf", id);
             d.rect(Rect::new(p.x, p.y - 5.0, 1.0, 1.0), WHITE)
                 .tag("scarf", id);
+        }
+        if wet && !winter {
+            // A yellow oilskin hat in the rain, brim and crown.
+            let oil = Color::rgb(236, 196, 58);
+            d.rect(Rect::new(p.x - 4.0, p.y - 3.0, 8.0, 1.0), oil)
+                .tag("rain_hat", id);
+            d.rect(Rect::new(p.x - 2.0, p.y - 5.0, 5.0, 2.0), oil)
+                .tag("rain_hat", id);
         }
         if cold {
             // Breath clouding in the cold air, now and then.

@@ -847,3 +847,27 @@ fn bonfires_burn_on_the_banks_on_autumn_evenings() {
     );
     assert_eq!(bonfires_seen(5, 19.5, "clear"), 0, "a bonfire in summer");
 }
+
+fn rain_hats_at(start_hour: f32, weather: &str) -> usize {
+    let mut t = Tuning {
+        start: "homestead".into(),
+        ..Tuning::default()
+    };
+    t.day.start_hour = start_hour;
+    t.day.weather = weather.into();
+    let mut w = World::new(3, t);
+    let mut events = Vec::new();
+    for _ in 0..60 {
+        w.step(&Input::NONE, &mut events);
+    }
+    let mut d = DrawList::default();
+    w.draw(&mut d);
+    d.tagged("rain_hat").count()
+}
+
+#[test]
+fn the_crew_put_on_oilskin_hats_in_the_rain() {
+    assert!(rain_hats_at(11.0, "rain") > 0, "no hats in the rain");
+    assert!(rain_hats_at(11.0, "storm") > 0, "no hats in a storm");
+    assert_eq!(rain_hats_at(11.0, "clear"), 0, "rain hats in the sun");
+}
