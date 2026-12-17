@@ -201,13 +201,12 @@ fn pointing_at_something_afloat_names_it() {
     }
     let from = w.boat.center();
     let reach = w.reach();
-    let item = w
+    let item = *w
         .flotsam
         .items
         .iter()
         .find(|i| !i.hooked && (i.pos - from).length() < reach * 0.8)
-        .expect("nothing afloat in reach")
-        .clone();
+        .expect("nothing afloat in reach");
     let p = item.pos - w.camera;
     let input = Input {
         pointer: Some((p.x.round() as i32, p.y.round() as i32)),
