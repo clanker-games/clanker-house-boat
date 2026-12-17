@@ -660,11 +660,47 @@ fn fields_and_houses(w: &World, d: &mut DrawList) {
                     if near(hx, hy + hh * 0.5).min(near(hx + hw, hy + hh * 0.5)) < hh * 0.5 + 10.0 {
                         continue;
                     }
-                    house(d, Rect::new(hx.floor(), hy.floor(), hw, hh), hash(h, 6));
+                    let r = Rect::new(hx.floor(), hy.floor(), hw, hh);
+                    house(d, r, hash(h, 6));
+                    if fire_lit(w, h) {
+                        chimney_smoke(d, vec2(r.x + r.w * 0.7 + 1.5, r.y + 3.5), w.tick, h);
+                    }
                 }
                 _ => {}
             }
         }
+    }
+}
+
+/// Whether a town house has its fire going: in the cold mornings and
+/// evenings, and most of the day in winter.
+fn fire_lit(w: &World, h: u32) -> bool {
+    let (_, hour) = w.clock();
+    if w.season() == Season::Winter {
+        !hash(h, 7).is_multiple_of(4)
+    } else {
+        let cooking = (5.5..9.5).contains(&hour) || (17.0..22.5).contains(&hour);
+        cooking && !hash(h, 7).is_multiple_of(3)
+    }
+}
+
+/// Smoke curling up from a chimney and drifting off.
+fn chimney_smoke(d: &mut DrawList, at: Vec2, tick: u64, h: u32) {
+    let t = tick as f32 / 60.0 + unit(hash(h, 8)) * 10.0;
+    for k in 0..5 {
+        let phase = (t * 0.2 + k as f32 * 0.2) % 1.0;
+        let p = at
+            + vec2(
+                -phase * 14.0 + trig::sin(t * 0.9 + k as f32 * 1.7) * 1.5,
+                -phase * 22.0,
+            );
+        let a = (200.0 * (1.0 - phase) * (phase * 6.0).min(1.0)) as u8;
+        d.circle(
+            vec2(p.x.floor(), p.y.floor()),
+            2.0 + phase * 4.0,
+            Color::rgba(214, 214, 222, a),
+        )
+        .tag("chimney_smoke", k);
     }
 }
 
