@@ -12,6 +12,7 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - Snow lies on the open deck and roofs in winter: a white rim on each cell and drifted flecks that thicken through the season. The flower boxes on the hull lose their blooms till spring.
+- Children swim by the bank in the farmland and town on clear summer afternoons.
 - The crew on deck wave to the paddle steamer as it goes by alongside.
 - In spring some of the sheep in the farmland have a lamb at heel.
 - Folk on the farmland and town banks fly kites out over the water on fine days.

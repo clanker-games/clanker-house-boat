@@ -38,6 +38,7 @@ fn seen(w: &World, p: Vec2) -> bool {
 /// Everything on the water and the banks, under the boat.
 pub fn low(w: &World, d: &mut DrawList) {
     mist(w, d);
+    swimmers(w, d);
     leaves(w, d);
     dragonflies(w, d);
     ducks(w, d);
@@ -49,6 +50,76 @@ pub fn low(w: &World, d: &mut DrawList) {
     folk(w, d);
     regatta(w, d);
     night_anglers(w, d);
+}
+
+/// Children splashing in the shallows by the bank on warm summer
+/// afternoons, in farmland and town: heads bobbing and rings spreading.
+fn swimmers(w: &World, d: &mut DrawList) {
+    use crate::weather::{Season, Weather};
+    let hour = w.clock().1;
+    if w.season() != Season::Summer
+        || w.weather() != Weather::Clear
+        || !(13.0..18.0).contains(&hour)
+    {
+        return;
+    }
+    let t = w.tick as f32;
+    for (x, h) in stretches(w, 600.0, 0x5317) {
+        let region = w.river.region(x + 300.0);
+        if !matches!(region, Region::Farmland | Region::Town) || unit(h) >= 0.4 {
+            continue;
+        }
+        let side = if hash(h, 1).is_multiple_of(2) {
+            1.0
+        } else {
+            -1.0
+        };
+        let gx = x + 100.0 + unit(hash(h, 2)) * 400.0;
+        let count = 2 + hash(h, 3) % 3;
+        for k in 0..count {
+            let hk = hash(h, 10 + k);
+            let px = gx + k as f32 * 9.0 + 2.0 * trig::sin(t * 0.01 + k as f32);
+            let bank = w.river.center(px) + side * w.river.half_width(px);
+            let bob = trig::sin(t * 0.09 + unit(hk) * 6.0);
+            let p = fl(vec2(
+                px,
+                bank - side * (7.0 + unit(hash(hk, 1)) * 8.0) + bob,
+            ));
+            if !seen(w, p) {
+                continue;
+            }
+            let id = hk;
+            // Ripples round each head, then the head, with wet hair.
+            let ring = ((w.tick + u64::from(hk % 60)) % 60) as f32 / 60.0;
+            let r = 3.0 + ring * 4.0;
+            let wash = Color::rgba(200, 225, 240, (110.0 * (1.0 - ring)) as u8);
+            for (dy, half) in [(-0.5, 0.7), (0.5, 1.0)] {
+                let span = r * 2.0 * half;
+                d.rect(
+                    Rect::new(
+                        (p.x - span * 0.5).floor(),
+                        (p.y + r * dy + 1.0).floor(),
+                        span.floor(),
+                        1.0,
+                    ),
+                    wash,
+                )
+                .tag("swimmer", id);
+            }
+            let skin = crate::boat_draw::SKIN[(hk % 4) as usize];
+            let hair = crate::boat_draw::HAIR[((hk / 4) % 5) as usize];
+            d.circle(p, 2.5, skin).tag("swimmer", id);
+            d.rect(Rect::new(p.x - 2.0, p.y - 3.0, 4.0, 2.0), hair)
+                .tag("swimmer", id);
+            // Arms splashing now and then.
+            if (w.tick / 15 + u64::from(hk)).is_multiple_of(4) {
+                d.rect(Rect::new(p.x - 5.0, p.y - 1.0, 2.0, 1.0), WHITE)
+                    .tag("swimmer", id);
+                d.rect(Rect::new(p.x + 4.0, p.y, 2.0, 1.0), WHITE)
+                    .tag("swimmer", id);
+            }
+        }
+    }
 }
 
 /// How thick the morning mist lies on the water, 0 to 1: still dawns of

@@ -579,3 +579,39 @@ fn lambs_follow_the_ewes_in_spring_only() {
     assert!(sheep > 0, "no sheep in summer");
     assert_eq!(lambs, 0, "lambs in summer");
 }
+
+fn swimmers_seen(start_hour: f32, weather: &str) -> usize {
+    let mut t = Tuning {
+        start: "near2".into(),
+        ..Tuning::default()
+    };
+    t.day.start_hour = start_hour;
+    t.day.weather = weather.into();
+    let mut w = World::new(3, t);
+    let mut events = Vec::new();
+    let mut seen = 0;
+    for i in 0..3000 {
+        w.step(&Input::NONE, &mut events);
+        if i % 50 == 0 {
+            let mut d = DrawList::default();
+            w.draw(&mut d);
+            seen += d.tagged("swimmer").count();
+        }
+    }
+    seen
+}
+
+#[test]
+fn children_swim_by_the_bank_on_clear_summer_afternoons_only() {
+    assert!(
+        swimmers_seen(14.0, "clear") > 0,
+        "nobody swimming on a summer afternoon"
+    );
+    assert_eq!(swimmers_seen(6.0, "clear"), 0, "swimming in the morning");
+    assert_eq!(swimmers_seen(14.0, "rain"), 0, "swimming in the rain");
+    assert_eq!(
+        swimmers_seen(4.0 * 24.0 + 14.0, "clear"),
+        0,
+        "swimming in autumn"
+    );
+}
