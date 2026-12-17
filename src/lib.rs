@@ -296,6 +296,9 @@ fn one() -> u8 {
 /// How much faster the river runs in a spring flood.
 pub const FLOOD_CURRENT: f32 = 1.35;
 
+/// How many steps the crew take dressing the boat.
+pub const DRESSINGS: u8 = 6;
+
 /// The most steps a frame the world takes when sped up.
 pub const MAX_SPEED: u8 = 8;
 
@@ -986,9 +989,11 @@ impl World {
     }
 
     /// At dawn, when the stores are full to spare, the crew dress the boat a
-    /// little more: bunting, then flower boxes, then paint on the hull.
+    /// little more: bunting, flower boxes, paint on the hull, a rowboat towed
+    /// behind, a flag, then a string of lights.
     fn dress_up(&mut self, day: u32) {
-        const COST: [(u32, u32); 3] = [(8, 4), (6, 10), (4, 16)];
+        const COST: [(u32, u32); DRESSINGS as usize] =
+            [(8, 4), (6, 10), (4, 16), (2, 24), (10, 6), (6, 8)];
         if self.dressed as usize >= COST.len() || self.crew.is_empty() {
             return;
         }
@@ -1006,7 +1011,10 @@ impl World {
         let line = match self.dressed {
             1 => format!("{who} strings bunting along the rails."),
             2 => format!("{who} hangs flower boxes over the side."),
-            _ => format!("{who} paints a stripe along the hull."),
+            3 => format!("{who} paints a stripe along the hull."),
+            4 => format!("{who} builds a little rowboat and ties it on behind."),
+            5 => format!("{who} raises a flag over the top floor."),
+            _ => format!("{who} hangs a string of lights round the top floor."),
         };
         self.say(line);
     }

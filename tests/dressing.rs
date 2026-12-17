@@ -57,7 +57,17 @@ fn full_stores_dress_the_boat_a_step_each_dawn() {
         assert_eq!(w.dressed, 3);
         assert!(count(&w, "paint") > 0);
         to_dawn(&mut w, true);
-        assert_eq!(w.dressed, 3, "three steps and done");
+        assert_eq!(w.dressed, 4);
+        assert!(count(&w, "rowboat") > 0);
+        to_dawn(&mut w, true);
+        assert_eq!(w.dressed, 5);
+        assert!(count(&w, "flag") > 0);
+        to_dawn(&mut w, true);
+        assert_eq!(w.dressed, 6);
+        assert!(count(&w, "fairy_light") > 0);
+        assert!(w.log.iter().any(|l| l.text.contains("string of lights")));
+        to_dawn(&mut w, true);
+        assert_eq!(w.dressed, house_boat::DRESSINGS, "six steps and done");
     }
 }
 

@@ -23,6 +23,7 @@ pub fn boat(w: &World, d: &mut DrawList) {
     };
     let off = vec2(0.0, shake);
     wake(w, d);
+    rowboat(w, d);
     // The shadow of the whole boat on the water, taller with each floor.
     for c in b.hull() {
         let r = b.cell_rect(c.col, c.row);
@@ -266,6 +267,9 @@ fn dress(w: &World, d: &mut DrawList, f: u8, cells: &[&BoatCell], up: Vec2) {
     if f != b.top_floor().min(w.shown_floor()) {
         return;
     }
+    if w.dressed >= 5 {
+        flag(w, d, cells, up);
+    }
     // Bunting along the near and far rails and across the stern.
     let sway = |i: i32| ((w.tick / 24) as i32 + i).rem_euclid(2) as f32;
     let flags = [ROOF2, CLOTH2, WATER4, FIRE1];
@@ -305,6 +309,114 @@ fn dress(w: &World, d: &mut DrawList, f: u8, cells: &[&BoatCell], up: Vec2) {
                 .tag("bunting", f as u32);
             }
         }
+    }
+}
+
+/// The little rowboat the crew tow behind once the boat is dressed, bobbing
+/// on its rope off the stern.
+fn rowboat(w: &World, d: &mut DrawList) {
+    if w.dressed < 4 {
+        return;
+    }
+    let hull = w.boat.hull_rect();
+    let t = w.tick as f32;
+    let bob = (trig::sin(t * 0.05) * 1.5).round();
+    let tie = vec2(hull.x, hull.center().y);
+    let at = fl(vec2(hull.x - 34.0, hull.center().y + 3.0 + bob));
+    d.line(fl(tie), at + vec2(14.0, 0.0), WOOD0)
+        .tag("rowboat", 0);
+    d.rect(Rect::new(at.x - 1.0, at.y - 2.0, 18.0, 9.0), INK)
+        .blend(Blend::Darker)
+        .tag("rowboat", 0);
+    d.ellipse(at + vec2(7.0, 1.0), 9.0, 4.0, WOOD1)
+        .tag("rowboat", 0);
+    d.ellipse(at + vec2(7.0, 1.0), 7.0, 2.5, WOOD3)
+        .tag("rowboat", 0);
+    d.rect(Rect::new(at.x + 6.0, at.y - 2.0, 2.0, 6.0), WOOD1)
+        .tag("rowboat", 0);
+    // The oars, shipped along its sides.
+    d.line(at + vec2(1.0, -3.0), at + vec2(13.0, -3.0), WOOD0)
+        .tag("rowboat", 0);
+    d.line(at + vec2(1.0, 5.0), at + vec2(13.0, 5.0), WOOD0)
+        .tag("rowboat", 0);
+}
+
+/// The flag over the top floor, on the stern-most cell, flying downstream.
+fn flag(w: &World, d: &mut DrawList, cells: &[&BoatCell], up: Vec2) {
+    let Some(c) = cells.iter().min_by_key(|c| (c.col, c.row)) else {
+        return;
+    };
+    let r = w.boat.cell_rect(c.col, c.row);
+    let foot = fl(vec2(r.x + 3.0, r.y + 4.0) + up);
+    let top = foot - vec2(0.0, 16.0);
+    d.line(foot, top, WOOD0).tag("flag", 0);
+    let wave = ((w.tick / 15) % 3) as f32;
+    for k in 0..5u32 {
+        let x = top.x + 1.0 + k as f32 * 2.0;
+        let dip = ((k as f32 + wave) % 3.0 - 1.0).abs();
+        let color = if k % 2 == 0 { ROOF2 } else { SNOW1 };
+        d.rect(Rect::new(x, top.y + dip, 2.0, 6.0), color)
+            .tag("flag", 0);
+    }
+}
+
+/// Points along the outer rails of the top floor shown, every few pixels,
+/// for the string of lights.
+pub fn rail_lights(w: &World) -> Vec<Vec2> {
+    let b = &w.boat;
+    let f = b.top_floor().min(w.shown_floor());
+    if w.dressed < 6 {
+        return Vec::new();
+    }
+    let up = vec2(0.0, -lift(f));
+    let mut out = Vec::new();
+    for c in b.cells.iter().filter(|c| c.floor == f) {
+        let r = b.cell_rect(c.col, c.row);
+        let (x, y) = (r.x + up.x, r.y + up.y);
+        let sides = [
+            (!is(b, f, c.col, c.row - 1), vec2(x, y), vec2(1.0, 0.0)),
+            (
+                !is(b, f, c.col, c.row + 1),
+                vec2(x, y + CELL - 1.0),
+                vec2(1.0, 0.0),
+            ),
+            (!is(b, f, c.col - 1, c.row), vec2(x, y), vec2(0.0, 1.0)),
+            (
+                !is(b, f, c.col + 1, c.row),
+                vec2(x + CELL - 1.0, y),
+                vec2(0.0, 1.0),
+            ),
+        ];
+        for (open, start, step) in sides {
+            if open {
+                for i in 0..3 {
+                    out.push(fl(start + step * (2.0 + i as f32 * 5.0)));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The string of lights, after dark, over the night's shade.
+pub fn fairy_lights(w: &World, d: &mut DrawList) {
+    let dark = w.night();
+    for (k, p) in rail_lights(w).into_iter().enumerate() {
+        let color = match (dark, k % 3) {
+            (false, _) => WOOD0,
+            (true, 0) => FIRE1,
+            (true, 1) => Color::rgb(255, 240, 190),
+            (true, _) => FIRE2,
+        };
+        if dark {
+            d.rect(
+                Rect::new(p.x - 1.0, p.y - 1.0, 3.0, 3.0),
+                Color::rgba(255, 210, 140, 70),
+            )
+            .tag("fairy_light", k as u32);
+        }
+        d.rect(Rect::new(p.x, p.y, 1.0, 1.0), color)
+            .tag("fairy_light", k as u32);
     }
 }
 
