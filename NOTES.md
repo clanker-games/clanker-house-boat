@@ -29,6 +29,7 @@ v0.3, dated today, and commits nothing. -->
 - Seasons turn every four days: summer, then autumn with red and gold trees, winter with snow on the banks, bare trees and snow in place of rain, then spring with blossom. The season shows beside the day.
 - Around mile 6 a dog is paddling in the river: hook it and Biscuit, the ship's dog, trots about the deck from then on and curls up to sleep at night. Miss it and it shows up again a few miles on.
 - Berry bushes grow on the banks of the hills, woods and farmland, and reed beds in the marsh and delta. When the stores have room the helm steers close along the bank and the crew pick them as the hull brushes past: berries for food (bare in winter), reeds for cloth.
+- Every six to ten miles from mile 4 a paddle steamer comes up from behind, whistles, and churns past close alongside with its passengers waving. The helm keeps to the far bank and the crew stop building until it is by.
 - An anchor ({b} or the ANCHOR button) holds the boat still for up to a minute, to finish building or wait out a storm; then it drags free and takes a little while to coil before it can drop again.
 - Long lines in the log wrap so they stay clear of the crew panel.
 - The game saves at dawn, at each landmark and when the lock or the ferry opens, in three slots, and can be saved anywhere.

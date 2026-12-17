@@ -33,6 +33,13 @@ pub struct Kept {
     pub pet: Option<crate::pet::Pet>,
     #[serde(default = "first_dog_mile")]
     pub dog_mile: u32,
+    /// Where the next steamer comes; one going by is not kept.
+    #[serde(default = "first_steamer_mile")]
+    pub steamer_mile: u32,
+}
+
+fn first_steamer_mile() -> u32 {
+    crate::traffic::FIRST_MILE
 }
 
 fn first_dog_mile() -> u32 {
@@ -56,6 +63,7 @@ impl Kept {
             lessons: w.lessons.clone(),
             pet: w.pet.clone(),
             dog_mile: w.dog_mile,
+            steamer_mile: w.steamer_mile,
         }
     }
 
@@ -74,6 +82,7 @@ impl Kept {
         w.lessons = self.lessons;
         w.pet = self.pet;
         w.dog_mile = self.dog_mile;
+        w.steamer_mile = self.steamer_mile;
         let x = w.boat.center().x;
         w.flotsam = crate::flotsam::Flotsam::new(x - 300.0);
         w.camera_y = w.boat.center().y - crate::VIEW_H * 0.5;

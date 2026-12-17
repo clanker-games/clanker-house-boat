@@ -110,6 +110,7 @@ pub fn build(world: &mut World, name: &str) {
         // The homestead boat a little before landmark number N: `near0` to `near9`.
         other if other.starts_with("near") => {
             world.dog_mile = u32::MAX;
+            world.steamer_mile = u32::MAX;
             let n: u32 = other[4..]
                 .parse()
                 .unwrap_or_else(|_| panic!("no scenario named {other}"));

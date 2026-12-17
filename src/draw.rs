@@ -75,6 +75,7 @@ pub fn world(w: &World, d: &mut DrawList) {
     crate::wildlife::low(w, d);
     anchor_rope(w, d);
     flotsam(w, d);
+    crate::traffic::draw(w, d);
     crate::boat_draw::boat(w, d);
     trees(w, d);
     crate::landmarks_draw::high(w, d);
@@ -1260,6 +1261,7 @@ fn lights(w: &World, d: &mut DrawList) {
     }
     crate::landmarks_draw::lights(w, d);
     crate::wildlife::lights(w, d);
+    crate::traffic::lights(w, d);
 }
 
 /// The anchor's rope, from the stern to where it bit, while it is down.

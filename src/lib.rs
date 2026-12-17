@@ -19,6 +19,7 @@ pub mod save;
 pub mod scenarios;
 pub mod shore;
 pub mod stores;
+pub mod traffic;
 pub mod weather;
 pub mod wildlife;
 
@@ -147,6 +148,8 @@ pub enum Event {
     FerryCrossed { n: u32 },
     /// The lantern festival cheered the crew.
     Festival,
+    /// A paddle steamer overtook the boat and sounded its whistle.
+    Steamer { x: f32, y: f32 },
     /// The crew picked berries or cut reeds from the bank.
     Picked {
         growth: shore::Growth,
@@ -248,6 +251,16 @@ pub struct World {
     /// Which bushes and reeds along the banks were picked lately.
     #[serde(default)]
     pub shore: shore::Shore,
+    /// A paddle steamer overtaking, while there is one.
+    #[serde(default)]
+    pub steamer: Option<traffic::Steamer>,
+    /// The mile at which the next steamer comes up behind.
+    #[serde(default = "first_steamer_mile")]
+    pub steamer_mile: u32,
+}
+
+fn first_steamer_mile() -> u32 {
+    traffic::FIRST_MILE
 }
 
 /// The anchor: down, it holds the boat still for a while; then it drags free and
@@ -270,9 +283,13 @@ impl World {
         }
         if self.helm_is_auto() {
             let caps = stores::caps(&self.boat);
-            let want = self
-                .flotsam
-                .wanted_ahead(&self.boat, &self.stores, &caps)
+            // A steamer going by comes first: keep to the other side.
+            let clear = self
+                .steamer
+                .as_ref()
+                .and_then(|s| s.keep_clear(&self.boat, &self.river));
+            let want = clear
+                .or_else(|| self.flotsam.wanted_ahead(&self.boat, &self.stores, &caps))
                 .or_else(|| {
                     self.shore.wanted_ahead(
                         &self.boat,
@@ -294,8 +311,12 @@ impl World {
     }
 
     /// Whether the crew build by their plan now: the boat is left to itself.
+    /// Not while a steamer goes by: the crew stop to watch it.
     pub fn crew_builds(&self) -> bool {
-        self.tuning.build.auto && !self.build.open && self.idle >= self.tuning.camera.idle_helm
+        self.tuning.build.auto
+            && !self.build.open
+            && self.idle >= self.tuning.camera.idle_helm
+            && self.steamer.is_none()
     }
 
     fn try_build(
@@ -613,6 +634,49 @@ impl World {
     /// How many crew the boat has room for: one more than its beds.
     pub fn crew_room(&self) -> usize {
         self.boat.count(Room::Bed) + 1
+    }
+
+    /// Brings a steamer up from behind now and then, and moves it on.
+    fn step_traffic(&mut self, events: &mut Vec<Event>) {
+        if let Some(s) = &mut self.steamer {
+            let view_right = self.camera.x + VIEW_W;
+            match s.step(
+                &self.river,
+                self.tuning.river.current,
+                &self.boat,
+                view_right,
+            ) {
+                traffic::Moment::Passed => {
+                    let at = s.pos;
+                    self.say("The paddle steamer churns past. Its passengers wave.");
+                    events.push(Event::Steamer { x: at.x, y: at.y });
+                }
+                traffic::Moment::Gone => self.steamer = None,
+                traffic::Moment::None => {}
+            }
+            return;
+        }
+        let mile = self.mile();
+        if mile < self.steamer_mile as f32 || self.anchor.down {
+            return;
+        }
+        let hull = self.boat.hull_rect();
+        // Not near a landmark: it would sail through the lock gates or the ferry.
+        if !landmarks::between(hull.x - 700.0, hull.right() + 1500.0).is_empty() {
+            return;
+        }
+        let Some((off, boat_off)) = traffic::way_past(&self.boat, &self.river) else {
+            return;
+        };
+        self.steamer_mile = traffic::next_mile(self.river.seed, mile as u32);
+        self.steamer = Some(traffic::Steamer::new(
+            &self.boat,
+            &self.river,
+            self.camera.x,
+            off,
+            boat_off,
+        ));
+        self.say("A paddle steamer is coming up behind.");
     }
 
     /// Picks a bush or a reed bed the hull brushes past.
@@ -1102,6 +1166,8 @@ impl Game for World {
             pet: None,
             dog_mile: pet::FIRST_MILE,
             shore: shore::Shore::default(),
+            steamer: None,
+            steamer_mile: traffic::FIRST_MILE,
             lessons: Lessons::default(),
             miles: 0,
             prev_input: Input::NONE,
@@ -1170,6 +1236,7 @@ impl Game for World {
         self.step_build(input, &pressed, events);
         self.step_flotsam(input, &pressed, events);
         self.step_landmarks(events);
+        self.step_traffic(events);
         self.step_living(events);
         for m in &mut self.crew {
             crew::settle(m, &self.boat);
@@ -1210,6 +1277,7 @@ impl Game for World {
             Event::LockOpened { .. } | Event::FerryCrossed { .. } => "lock",
             Event::Festival => "gift",
             Event::Picked { .. } => "picked",
+            Event::Steamer { .. } => "whistle",
             Event::Dog => "joined",
             Event::Anchor { down: true } => "anchor_down",
             Event::Anchor { down: false } => "anchor_up",
@@ -1221,7 +1289,8 @@ impl Game for World {
         match *event {
             Event::Knocked { x, y, .. }
             | Event::Landed { x, y, .. }
-            | Event::Picked { x, y, .. } => Some((x, y)),
+            | Event::Picked { x, y, .. }
+            | Event::Steamer { x, y } => Some((x, y)),
             _ => None,
         }
     }
