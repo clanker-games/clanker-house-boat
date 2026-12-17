@@ -328,3 +328,23 @@ fn night_anglers_sit_by_the_banks_of_the_lowlands_at_night_only() {
     }
     assert!(nights >= 1, "no night anglers");
 }
+
+fn frost_on(start_hour: f32) -> usize {
+    let mut t = Tuning::default();
+    t.day.start_hour = start_hour;
+    t.day.weather = "clear".into();
+    let mut w = World::new(4, t);
+    let mut events = Vec::new();
+    for _ in 0..60 {
+        w.step(&Input::NONE, &mut events);
+    }
+    let mut d = DrawList::default();
+    w.draw(&mut d);
+    d.tagged("frost").count()
+}
+
+#[test]
+fn snow_lies_on_the_open_deck_in_winter_only() {
+    assert!(frost_on(200.0) > 0, "no snow on deck in winter");
+    assert_eq!(frost_on(8.0), 0, "snow on deck in spring");
+}

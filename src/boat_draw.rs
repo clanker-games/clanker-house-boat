@@ -52,6 +52,7 @@ pub fn boat(w: &World, d: &mut DrawList) {
             }
         }
         floor(w, d, f, off);
+        frost(w, d, f, off);
         if f == 0 {
             snowman(w, d, off);
         }
@@ -62,6 +63,47 @@ pub fn boat(w: &World, d: &mut DrawList) {
         let r = b.cell_rect(c.col, c.row);
         let r = Rect::new(r.x, r.y - lift(c.floor) + off.y, r.w, r.h);
         d.rect_outline(r, CLOTH0).tag("ghost_floor", c.floor as u32);
+    }
+}
+
+/// Snow lying in winter where floor `f` is open to the sky: a white rim along
+/// the top of each cell and a scatter of drifted flecks, deeper as the winter
+/// goes on.
+fn frost(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
+    use crate::weather::Season;
+    if w.season() != Season::Winter {
+        return;
+    }
+    let b = &w.boat;
+    let (day, _) = w.clock();
+    let days = w.tuning.day.season_days.max(1);
+    // Days into winter: 1 on its first day.
+    let into = (day.saturating_sub(1) % days) + 1;
+    let flecks = 2 + into.min(4);
+    let top = w.shown_floor();
+    for c in b.cells.iter().filter(|c| c.floor == f) {
+        // Covered by a floor above that is drawn.
+        if c.floor < top && is(b, c.floor + 1, c.col, c.row) {
+            continue;
+        }
+        let r = b.cell_rect(c.col, c.row);
+        let r = Rect::new(r.x, r.y - lift(f) + off.y, r.w, r.h);
+        let id = (c.col * 131 + c.row * 17 + i32::from(f)) as u32;
+        if !is(b, f, c.col, c.row - 1) {
+            d.rect(Rect::new(r.x, r.y, r.w, 1.0), SNOW2)
+                .tag("frost", id);
+        }
+        for k in 0..flecks {
+            let h = crate::river::hash3(id, k, 0xF205);
+            let x = r.x + 1.0 + (h % 13) as f32;
+            let y = r.y + 1.0 + ((h >> 8) % 13) as f32;
+            let wide = if (h >> 16).is_multiple_of(3) {
+                2.0
+            } else {
+                1.0
+            };
+            d.rect(Rect::new(x, y, wide, 1.0), SNOW1).tag("frost", id);
+        }
     }
 }
 
