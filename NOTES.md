@@ -17,7 +17,7 @@ v0.3, dated today, and commits nothing. -->
 - The crew live aboard: they drink from barrels, eat (better with a stove), fish, fix leaks with wood, pick planters and sleep in beds at night. Days have weather: rain fills barrels, storms spring leaks, fog and cloud dim the light, and lanterns, stoves and cabins glow after dark.
 - A short log of what just happened shows at the bottom left.
 - In build mode, right click takes a room off a cell, and a bare cell off the boat, unless it holds up a floor or would split the boat. Building on a floor above shades the floors under it.
-- Landmarks along the river: a fisher waiting at the landing (mile 1) joins the crew; a sunken barge (3) spills scrap; the floating market (5) trades what is spare for what is short; the old lock (7) holds the boat while it fills; the low bridge (9) folds the top floors down; the heron colony (11) doubles the fishing; the lighthouse keeper (13) sends a parcel. Then they come round again, further apart. The HUD shows the next one and how far.
+- Landmarks along the river: a fisher waiting at the landing (mile 1) joins the crew; a sunken barge (3) spills scrap; the floating market (5) trades what is spare for what is short; the old lock (7) holds the boat while it fills; the low bridge (9) folds the top floors down; the heron colony (11) doubles the fishing; the lighthouse keeper (13) sends a parcel; the old mill (15) swaps flour for wood; the rope ferry (17) holds the boat while it crosses; the lantern festival (19) lights the water and lifts the crew's spirits. Then they come round again, further apart. The HUD shows the next one and how far.
 - A lookout up top lets hooks reach further. The boat is drawn bigger, with new art for every room and the crew.
 - Leave it alone for 30 seconds and a panel shows who is aboard and what each is doing.
 - Now and then someone floats by on a plank: hook them and they join the crew if there is a bed, or wade ashore if not.
@@ -26,7 +26,8 @@ v0.3, dated today, and commits nothing. -->
 - Left alone, the crew keep growing the boat as the crew grows: a bed each, more planters, barrels and crates, a second and third floor. Their own plan stops at eight crew; more beds are yours to build.
 - Ducks with ducklings paddle by the banks, deer drink in the hills, sheep graze the farmland, fish jump, and gulls fly over now and then.
 - Cabins up top are nearly as good as a bed for sleeping.
-- The game saves at dawn, at each landmark and when the lock opens, in three slots, and can be saved anywhere.
+- Long lines in the log wrap so they stay clear of the crew panel.
+- The game saves at dawn, at each landmark and when the lock or the ferry opens, in three slots, and can be saved anywhere.
 
 ## Interface
 

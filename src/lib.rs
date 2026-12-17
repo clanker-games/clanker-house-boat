@@ -130,6 +130,10 @@ pub enum Event {
     LockOpened { n: u32 },
     /// The lighthouse keeper's gift came aboard.
     Gift,
+    /// The rope ferry crossed and the boat went on.
+    FerryCrossed { n: u32 },
+    /// The lantern festival cheered the crew.
+    Festival,
     /// The hull hit a bank or a rock and a cell sprang a leak.
     Knocked {
         col: i32,
@@ -650,26 +654,36 @@ impl World {
     }
 
     /// Holds the boat at a closed lock gate until the lock has filled.
+    /// Holds the boat at a lock while it fills, or at the ferry's rope while
+    /// the ferry crosses.
     fn hold_at_lock(&mut self, events: &mut Vec<Event>) {
         let right = self.boat.hull_rect().right();
-        let Some((n, lx)) = self.landmarks.lock_ahead(right) else {
+        let Some((n, kind, lx)) = self.landmarks.hold_ahead(right) else {
             return;
         };
-        let gate = landmarks::gate_x(lx);
-        if right <= gate - 6.0 {
+        let stop = landmarks::stop_x(kind, lx);
+        if right <= stop {
             return;
         }
-        self.boat.pos.x -= right - (gate - 6.0);
+        self.boat.pos.x -= right - stop;
         self.boat.vx = 0.0;
         self.landmarks.lock_wait += 1;
         if self.landmarks.lock_wait == 1 {
-            self.say("The lock gates close. We wait while it fills.");
+            self.say(match kind {
+                Landmark::Lock => "The lock gates close. We wait while it fills.",
+                _ => "The ferry's rope is across the river. We wait while it crosses.",
+            });
         }
-        if self.landmarks.lock_wait >= landmarks::LOCK_STEPS {
+        if self.landmarks.lock_wait >= landmarks::hold_steps(kind) {
             self.landmarks.lock_wait = 0;
             self.landmarks.lock_passed = Some(n);
-            events.push(Event::LockOpened { n });
-            self.say("The gates swing open. On we go.");
+            if kind == Landmark::Lock {
+                events.push(Event::LockOpened { n });
+                self.say("The gates swing open. On we go.");
+            } else {
+                events.push(Event::FerryCrossed { n });
+                self.say("The ferry lands and drops its rope. On we go.");
+            }
         }
     }
 
@@ -707,10 +721,10 @@ impl World {
     }
 
     fn reach_landmark(&mut self, n: u32, kind: Landmark, lx: f32, events: &mut Vec<Event>) {
-        let lap = if n >= 7 { " again" } else { "" };
+        let lap = if n >= landmarks::COUNT { " again" } else { "" };
         match kind {
             Landmark::Landing => {
-                if n < 7 || self.crew.len() < self.crew_room() {
+                if n < landmarks::COUNT || self.crew.len() < self.crew_room() {
                     let who = self.add_crew();
                     events.push(Event::Joined { who });
                     let name = self.member(who).map(|m| m.name()).unwrap_or("Someone");
@@ -776,6 +790,51 @@ impl World {
                 }
                 events.push(Event::Gift);
                 self.say("The lighthouse keeper rows out with a parcel for us.");
+            }
+            Landmark::Mill => {
+                // The miller grinds our spare wood's worth into flour: food for wood.
+                let caps = stores::caps(&self.boat);
+                let room = caps
+                    .get(Good::Food)
+                    .saturating_sub(self.stores.get(Good::Food));
+                let wood = self.stores.get(Good::Wood).min(12).min(room);
+                if wood >= 2 {
+                    *self.stores.get_mut(Good::Wood) -= wood;
+                    let got = self.stores.add(Good::Food, wood, &caps);
+                    let at = self.boat.center();
+                    for (k, (good, amount)) in [(Good::Wood, wood), (Good::Food, got)]
+                        .into_iter()
+                        .enumerate()
+                    {
+                        self.flotsam.popups.push(flotsam::Popup {
+                            pos: at + vec2(0.0, -10.0 * k as f32),
+                            good,
+                            amount,
+                            age: 0,
+                        });
+                    }
+                    events.push(Event::Traded {
+                        gave: Good::Wood,
+                        got: Good::Food,
+                    });
+                    self.say(format!(
+                        "The old mill{lap}: the miller swaps flour for {wood} wood."
+                    ));
+                } else {
+                    self.say(format!(
+                        "The old mill{lap}. The miller waves; we have no wood to spare."
+                    ));
+                }
+            }
+            Landmark::Ferry => self.say(format!("The rope ferry{lap} ahead.")),
+            Landmark::Lanterns => {
+                for m in &mut self.crew {
+                    m.rest = (m.rest + 0.25).min(1.0);
+                }
+                events.push(Event::Festival);
+                self.say(format!(
+                    "The lantern festival{lap}! Lanterns drift past and the crew cheer."
+                ));
             }
         }
     }
@@ -982,7 +1041,8 @@ impl Game for World {
             Event::Traded { .. } => "traded",
             Event::Gift => "gift",
             Event::Landmark { .. } => "landmark",
-            Event::LockOpened { .. } => "lock",
+            Event::LockOpened { .. } | Event::FerryCrossed { .. } => "lock",
+            Event::Festival => "gift",
             Event::Mile { .. } | Event::Repaired { .. } | Event::Harvested { .. } => return None,
         })
     }
@@ -1013,7 +1073,10 @@ impl Game for World {
     fn saves(event: &Event) -> bool {
         matches!(
             event,
-            Event::Dawn { .. } | Event::Landmark { .. } | Event::LockOpened { .. }
+            Event::Dawn { .. }
+                | Event::Landmark { .. }
+                | Event::LockOpened { .. }
+                | Event::FerryCrossed { .. }
         )
     }
 

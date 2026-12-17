@@ -4,9 +4,9 @@
 
 Read this first. Update it and commit before a session ends.
 
-- In hand: polish after M8.
-- Done: M1 (river, drift, autopilot, drawing), M2 (flotsam, hooks, stores, fishing, clock), M3 (build mode, costs, floors over stairs, the crew's own building plan while watched), M4 (crew needs, jobs, walking with stairs, sleep, leaks and repairs, planters, rain into barrels, weather, night lights, the log), M5 (bare cells come away unless they hold up a floor or split the boat, the floor view, lookouts reach further, 16 px cells with redrawn rooms and crew), M6 (the seven landmarks by mile, laps after mile 13, straight reaches where they need it, `nearN` starts), M7 (save slots and saves at dawn, landmarks and the lock; event sounds and the river and rain voices; the crew panel after 30 s idle; the first-trip lesson; castaways who join when there is a bed; HUD panels that hold over fog), M8 (the crew's plan keeps growing the boat with its crew up to eight, beds for each, more floors; the landing fisher joins on later laps only with a bed spare; cabins rest nearly as well as beds; ducks, deer, sheep, jumping fish and gulls; an hour-long voyage test).
-- Next: play it in a window and hear it; tune sizes, speeds and sound levels by eye and ear. An hour left alone reaches mile 44 with 8 crew and about 200 cells; whether that pace feels right is the owner's call.
+- In hand: polish after M9.
+- Done: M1 (river, drift, autopilot, drawing), M2 (flotsam, hooks, stores, fishing, clock), M3 (build mode, costs, floors over stairs, the crew's own building plan while watched), M4 (crew needs, jobs, walking with stairs, sleep, leaks and repairs, planters, rain into barrels, weather, night lights, the log), M5 (bare cells come away unless they hold up a floor or split the boat, the floor view, lookouts reach further, 16 px cells with redrawn rooms and crew), M6 (the seven landmarks by mile, laps after mile 13, straight reaches where they need it, `nearN` starts), M7 (save slots and saves at dawn, landmarks and the lock; event sounds and the river and rain voices; the crew panel after 30 s idle; the first-trip lesson; castaways who join when there is a bed; HUD panels that hold over fog), M8 (the crew's plan keeps growing the boat with its crew up to eight, beds for each, more floors; the landing fisher joins on later laps only with a bed spare; cabins rest nearly as well as beds; ducks, deer, sheep, jumping fish and gulls; an hour-long voyage test), M9 (three more landmarks: the old mill, the rope ferry and the lantern festival, so a lap is ten landmarks over 20 miles; log lines wrap clear of the crew panel).
+- Next: play it in a window and hear it; tune sizes, speeds and sound levels by eye and ear. An hour left alone reaches mile 45 with 8 crew and about 200 cells; whether that pace feels right is the owner's call.
 - Known wrong: nothing yet. Nothing has been played in a window or heard; the cloud machine has no display or sound device. Sound levels are set by `cargo sim sound` numbers only.
 
 ## Milestones
@@ -50,7 +50,7 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 ### M6. Landmarks and regions
 
 - Regions with their colors and banks.
-- The landmarks of the design, placed by mile: landing, sunken barge, market, lock, low bridge, heron colony, lighthouse.
+- The landmarks of the design, placed by mile: landing, sunken barge, market, lock, low bridge, heron colony, lighthouse, old mill, rope ferry, lantern festival.
 - Check: a run reaches each landmark in order; each landmark's effect happens.
 
 ### M7. Watching, saving and teaching

@@ -23,9 +23,10 @@ fn move_to(world: &mut World, n: u32) {
     let y = world.river.center(x);
     world.boat.pos += vec2(x - center.x, y - center.y);
     world.landmarks.next = n;
-    if n > 3 {
-        world.landmarks.lock_passed = Some(3);
-    }
+    // Any lock or ferry before it was gone through on the way.
+    world.landmarks.lock_passed = (0..n)
+        .rev()
+        .find(|&k| crate::landmarks::holds(crate::landmarks::at(k).0));
     world.miles = crate::river::River::mile(x) as u32;
     world.flotsam.items.clear();
     world.flotsam.spawned_to = x - 300.0;
@@ -106,7 +107,7 @@ pub fn build(world: &mut World, name: &str) {
             world.tuning.build.auto = false;
             world.idle = world.tuning.camera.idle_helm;
         }
-        // The homestead boat a little before landmark number N: `near0` to `near6`.
+        // The homestead boat a little before landmark number N: `near0` to `near9`.
         other if other.starts_with("near") => {
             let n: u32 = other[4..]
                 .parse()

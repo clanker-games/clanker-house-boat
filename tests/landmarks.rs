@@ -30,19 +30,19 @@ fn landmarks_come_in_order_and_each_lap_is_wider() {
     for n in 0..30 {
         let (kind, x) = landmarks::at(n);
         assert!(x > last, "landmark {n} at {x} after {last}");
-        assert_eq!(kind, Landmark::ALL[(n % 7) as usize]);
+        assert_eq!(kind, Landmark::ALL[(n % landmarks::COUNT) as usize]);
         last = x;
     }
-    let lap0 = landmarks::at(7).1 - landmarks::at(0).1;
-    let lap1 = landmarks::at(14).1 - landmarks::at(7).1;
+    let lap0 = landmarks::at(10).1 - landmarks::at(0).1;
+    let lap1 = landmarks::at(20).1 - landmarks::at(10).1;
     assert!(lap1 > lap0);
 }
 
 #[test]
-fn the_river_runs_straight_at_the_lock_and_the_bridge() {
+fn the_river_runs_straight_at_the_lock_the_bridge_and_the_ferry() {
     for seed in [1, 2, 3, 4] {
         let river = River::new(seed, 118.0, 120.0);
-        for n in [3, 4, 10, 11] {
+        for n in [3, 4, 8, 13, 14, 18] {
             let (kind, x) = landmarks::at(n);
             for dx in [-200.0, 0.0, 200.0] {
                 assert_eq!(
@@ -142,4 +142,42 @@ fn the_lock_holds_the_boat_until_it_fills() {
         .position(|e| matches!(e, Event::LockOpened { .. }));
     assert!(opened.is_some(), "the lock never opened");
     assert!(w.boat.center().x > landmarks::gate_x(landmarks::at(3).1));
+}
+
+#[test]
+fn the_mill_swaps_wood_for_flour() {
+    let (w0, _) = run("near7", 1, 1);
+    let (w, events) = run("near7", 1500, 1);
+    assert!(
+        events.iter().any(|e| matches!(
+            e,
+            Event::Traded {
+                gave: house_boat::stores::Good::Wood,
+                got: house_boat::stores::Good::Food
+            }
+        )),
+        "no trade at the mill"
+    );
+    assert_eq!(w.landmarks.next, 8);
+    assert!(w0.stores.get(house_boat::stores::Good::Wood) > 0);
+}
+
+#[test]
+fn the_ferry_holds_the_boat_while_it_crosses() {
+    let (w, events) = run("near8", 2600, 1);
+    let crossed = events
+        .iter()
+        .position(|e| matches!(e, Event::FerryCrossed { n: 8 }));
+    assert!(crossed.is_some(), "the ferry never crossed");
+    assert!(w.boat.center().x > landmarks::at(8).1);
+    assert!(w.landmarks.passed(8));
+}
+
+#[test]
+fn the_lantern_festival_cheers_the_crew_and_lights_the_water() {
+    let (w, events) = run("near9", 1500, 1);
+    assert!(events.iter().any(|e| matches!(e, Event::Festival)));
+    let mut d = DrawList::default();
+    w.draw(&mut d);
+    assert!(d.tagged("lantern").count() > 0, "no lanterns in view");
 }

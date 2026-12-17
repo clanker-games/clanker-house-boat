@@ -24,6 +24,9 @@ pub fn low(w: &World, d: &mut DrawList) {
             Landmark::Bridge => bridge_piers(w, d, lx),
             Landmark::Herons => herons(w, d, n, lx, false),
             Landmark::Lighthouse => lighthouse(w, d, n, lx),
+            Landmark::Mill => mill(w, d, n, lx),
+            Landmark::Ferry => ferry(w, d, n, lx),
+            Landmark::Lanterns => lanterns(w, d, n, lx),
         }
     }
 }
@@ -58,6 +61,23 @@ pub fn lights(w: &World, d: &mut DrawList) {
                         .dither()
                         .tag("market_light", n * 8 + k as u32);
                 }
+            }
+            Landmark::Lanterns => {
+                for (k, p) in lantern_spots(w, n, lx).into_iter().enumerate() {
+                    d.light(p, 20.0, Color::rgb(255, 190, 110))
+                        .bands(3)
+                        .tag("lantern_light", n * 64 + k as u32);
+                }
+            }
+            Landmark::Mill => {
+                let (bank, dir) = bank_at(w, n, lx);
+                d.light(
+                    vec2(lx + 30.0, bank + dir * 30.0),
+                    30.0,
+                    Color::rgb(255, 196, 120),
+                )
+                .bands(3)
+                .tag("mill_light", n);
             }
             Landmark::Landing => {
                 let (bank, dir) = bank_at(w, n, lx);
@@ -338,7 +358,7 @@ fn lock(w: &World, d: &mut DrawList, n: u32, lx: f32) {
                 .tag("spill", n);
         }
     }
-    // The keeper's hut and his beam on the near wall.
+    // The keeper's hut on the near wall.
     let hut = Rect::new(gate - 10.0, w.river.top(gate) - 44.0, 26.0, 20.0);
     house(d, hut, 11);
 }
@@ -512,4 +532,176 @@ fn lighthouse(w: &World, d: &mut DrawList, n: u32, lx: f32) {
         Rect::new(p.x + 26.0, p.y + dir * 10.0 - 9.0, 24.0, 18.0),
         7,
     );
+}
+
+/// The old mill: a stone house on the bank and its wheel turning in the water.
+fn mill(w: &World, d: &mut DrawList, n: u32, lx: f32) {
+    let (bank, dir) = bank_at(w, n, lx);
+    // The mill house, back from the water.
+    let r = Rect::new(lx + 14.0, bank + dir * 30.0 - 14.0, 34.0, 28.0);
+    d.rect(Rect::new(r.x + 3.0, r.y + 3.0, r.w, r.h), INK)
+        .blend(Blend::Darker)
+        .tag("mill", n);
+    d.rect(r, STONE2).tag("mill", n);
+    for k in 0..4 {
+        let y = r.y + 3.0 + k as f32 * 7.0;
+        d.rect(Rect::new(r.x, y, r.w, 1.0), STONE1).tag("mill", n);
+    }
+    d.rect(Rect::new(r.x - 2.0, r.y - 2.0, r.w + 4.0, 12.0), ROOF1)
+        .tag("mill_roof", n);
+    d.rect(Rect::new(r.x - 2.0, r.y - 2.0, r.w + 4.0, 2.0), ROOF2)
+        .tag("mill_roof", n);
+    d.rect(Rect::new(r.x + 14.0, r.bottom() - 10.0, 6.0, 10.0), WOOD1)
+        .tag("mill", n);
+    // Sacks of flour by the door.
+    for k in 0..3 {
+        let p = vec2(r.x + 4.0 + k as f32 * 4.0, r.bottom() + 3.0);
+        d.circle(p, 2.5, CLOTH2).tag("sack", n * 4 + k);
+    }
+    // The wheel, half in the water at the bank's edge, turning with the current.
+    let c = fl(vec2(lx, bank - dir * 4.0));
+    d.circle(c + vec2(2.0, 2.0), 13.0, INK)
+        .blend(Blend::Darker)
+        .tag("wheel", n);
+    d.circle(c, 13.0, WOOD1).tag("wheel", n);
+    d.circle(c, 10.0, WOOD0).tag("wheel", n);
+    let turn = w.tick as f32 * 0.03;
+    for k in 0..8 {
+        let a = turn + k as f32 * core::f32::consts::TAU / 8.0;
+        let (s, co) = trig::sin_cos(a);
+        let rim = c + vec2(co, s) * 12.0;
+        d.line(c, rim, WOOD3).tag("spoke", n * 8 + k);
+        d.rect(Rect::new(rim.x - 1.5, rim.y - 1.5, 3.0, 3.0), WOOD2)
+            .tag("paddle", n * 8 + k);
+    }
+    d.circle(c, 2.0, STONE3).tag("hub", n);
+    // Churned water below the wheel.
+    if (w.tick / 8).is_multiple_of(2) {
+        d.rect(Rect::new(c.x + 14.0, c.y - 2.0, 4.0, 2.0), FOAM)
+            .tag("wheel_foam", n);
+    } else {
+        d.rect(Rect::new(c.x + 16.0, c.y + 1.0, 3.0, 2.0), FOAM)
+            .tag("wheel_foam", n);
+    }
+}
+
+/// The rope ferry: a rope across the river and a raft that pulls itself along
+/// it, crossing while the boat waits.
+fn ferry(w: &World, d: &mut DrawList, n: u32, lx: f32) {
+    let top = w.river.top(lx) - 14.0;
+    let bottom = w.river.bottom(lx) + 14.0;
+    d.line(vec2(lx, top), vec2(lx, bottom), INK)
+        .tag("ferry_rope", n);
+    for y in [top, bottom] {
+        d.circle(vec2(lx + 1.0, y + 1.0), 3.0, INK)
+            .blend(Blend::Darker)
+            .tag("ferry_post", n);
+        d.circle(vec2(lx, y), 3.0, WOOD1).tag("ferry_post", n);
+    }
+    // Where the raft is: at the top bank until the boat comes, across while it
+    // waits, then at the bottom bank.
+    let from = w.river.top(lx) + 12.0;
+    let to = w.river.bottom(lx) - 12.0;
+    let t = if w.landmarks.passed(n) {
+        1.0
+    } else if w.landmarks.lock_wait > 0 && w.landmarks.next > n {
+        let t = w.landmarks.lock_wait as f32 / landmarks::FERRY_STEPS as f32;
+        t * t * (3.0 - 2.0 * t)
+    } else {
+        0.0
+    };
+    let c = fl(vec2(lx, from + (to - from) * t));
+    let r = Rect::new(c.x - 11.0, c.y - 8.0, 22.0, 16.0);
+    d.rect(Rect::new(r.x + 2.0, r.y + 2.0, r.w, r.h), INK)
+        .blend(Blend::Darker)
+        .tag("ferry", n);
+    d.rect(r, WOOD2).tag("ferry", n);
+    let mut x = r.x + 1.0;
+    while x < r.right() - 1.0 {
+        d.rect(Rect::new(x, r.y, 1.0, r.h), WOOD1).tag("ferry", n);
+        x += 4.0;
+    }
+    // A cart and its pony, and the ferryman at the rope.
+    d.rect(Rect::new(r.x + 3.0, r.y + 4.0, 8.0, 8.0), ROOF2)
+        .tag("cart", n);
+    d.rect(Rect::new(r.x + 3.0, r.y + 4.0, 8.0, 2.0), ROOF3)
+        .tag("cart", n);
+    d.rect(Rect::new(r.x + 13.0, r.y + 6.0, 5.0, 3.0), SAND1)
+        .tag("pony", n);
+    let pull = if t > 0.0 && t < 1.0 && (w.tick / 20).is_multiple_of(2) {
+        1.0
+    } else {
+        0.0
+    };
+    let p = vec2(c.x - 1.0 + pull, r.y + 2.0);
+    d.circle(p, 2.5, CLOTH1).tag("ferryman", n);
+    d.circle(p + vec2(0.0, -1.0), 1.5, Color::hex(0xd59a6a))
+        .tag("ferryman", n);
+}
+
+/// Where the festival's lanterns float now: drifting downstream across the
+/// stretch, each coming back round to its start.
+fn lantern_spots(w: &World, n: u32, lx: f32) -> Vec<Vec2> {
+    let (before, after) = landmarks::span(Landmark::Lanterns);
+    let len = before + after;
+    let view = w.camera.x - 40.0..w.camera.x + crate::VIEW_W + 40.0;
+    let mut out = Vec::new();
+    for k in 0..40u32 {
+        let off = (roll(n, 200 + k) * len + w.tick as f32 * 0.12) % len;
+        let x = lx - before + off;
+        if !view.contains(&x) {
+            continue;
+        }
+        let across = roll(n, 300 + k) * 1.6 - 0.8;
+        let bob = trig::sin(w.tick as f32 * 0.05 + k as f32) * 1.0;
+        let y = w.river.center(x) + across * w.river.half_width(x) + bob;
+        out.push(fl(vec2(x, y)));
+    }
+    out
+}
+
+/// The lantern festival: paper lanterns on the water and strung along the
+/// bank, and a crowd watching.
+fn lanterns(w: &World, d: &mut DrawList, n: u32, lx: f32) {
+    let colors = [FIRE2, FIRE1, ROOF3, FIRE2];
+    for (k, p) in lantern_spots(w, n, lx).into_iter().enumerate() {
+        let k = k as u32;
+        d.rect(Rect::new(p.x - 2.0, p.y + 1.0, 5.0, 2.0), INK)
+            .blend(Blend::Darker)
+            .tag("lantern", n * 64 + k);
+        d.rect(Rect::new(p.x - 2.0, p.y - 1.0, 4.0, 3.0), WOOD1)
+            .tag("lantern", n * 64 + k);
+        d.rect(
+            Rect::new(p.x - 1.0, p.y - 3.0, 2.0, 3.0),
+            colors[(k % 4) as usize],
+        )
+        .tag("lantern", n * 64 + k);
+    }
+    // Strings of lanterns along the bank, and people watching from it.
+    let (_, dir) = bank_at(w, n, lx);
+    let mut x = lx - 160.0;
+    let mut k = 0u32;
+    while x < lx + 200.0 {
+        if (w.camera.x - 20.0..w.camera.x + crate::VIEW_W + 20.0).contains(&x) {
+            let (bank, _) = bank_at(w, n, x);
+            let y = bank + dir * 16.0;
+            if k.is_multiple_of(6) {
+                d.rect(Rect::new(x, y - 2.0, 2.0, 10.0), WOOD1)
+                    .tag("lantern_post", n * 64 + k);
+            } else {
+                let sag = trig::sin((k % 6) as f32 / 6.0 * core::f32::consts::PI) * 3.0;
+                d.circle(vec2(x, y + sag), 1.5, colors[(k % 4) as usize])
+                    .tag("lantern_string", n * 64 + k);
+            }
+            if k % 5 == 2 {
+                let p = fl(vec2(x + 3.0, y + dir * 10.0));
+                let shirt = [CLOTH1, LEAF3, ROOF2, WATER4][(k % 4) as usize];
+                d.circle(p, 2.5, shirt).tag("watcher", n * 64 + k);
+                d.circle(p + vec2(0.0, -1.0), 1.5, Color::hex(0xd59a6a))
+                    .tag("watcher", n * 64 + k);
+            }
+        }
+        x += 8.0;
+        k += 1;
+    }
 }

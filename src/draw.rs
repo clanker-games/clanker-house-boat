@@ -155,24 +155,50 @@ pub fn log(w: &World, d: &mut DrawList) {
         return;
     }
     d.camera(Vec2::ZERO);
-    let shown: Vec<_> = w.log.iter().rev().take(3).collect();
-    for (k, line) in shown.iter().enumerate() {
-        let age = w.tick.saturating_sub(line.tick);
+    // Long lines wrap so they stay clear of the crew panel or the build button.
+    let right = if w.watching() { 218.0 } else { 104.0 };
+    let most = ((crate::VIEW_W - right - 10.0) / 8.0) as usize;
+    let mut rows: Vec<(String, u64, bool)> = Vec::new();
+    for (k, line) in w.log.iter().rev().take(3).enumerate() {
+        for part in wrap(&line.text, most).into_iter().rev() {
+            rows.push((part, line.tick, k == 0));
+        }
+    }
+    for (k, (text, tick, newest)) in rows.into_iter().take(3).enumerate() {
+        let age = w.tick.saturating_sub(tick);
         if age > 60 * 40 {
             continue;
         }
-        let color = if age < 60 * 10 && k == 0 {
+        let color = if age < 60 * 10 && newest {
             WHITE
         } else {
             STONE3
         };
         let y = crate::VIEW_H - 14.0 - 11.0 * k as f32;
-        let wide = 8.0 * line.text.len() as f32 + 6.0;
+        let wide = 8.0 * text.len() as f32 + 6.0;
         d.rect(Rect::new(2.0, y - 2.0, wide, 11.0), PANEL)
             .tag("log", k as u32);
-        d.text(vec2(5.0, y), line.text.clone(), color)
-            .tag("log", k as u32);
+        d.text(vec2(5.0, y), text, color).tag("log", k as u32);
     }
+}
+
+/// Splits a line into pieces of at most `most` characters, at spaces.
+fn wrap(text: &str, most: usize) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut now = String::new();
+    for word in text.split(' ') {
+        if !now.is_empty() && now.len() + 1 + word.len() > most {
+            out.push(core::mem::take(&mut now));
+        }
+        if !now.is_empty() {
+            now.push(' ');
+        }
+        now.push_str(word);
+    }
+    if !now.is_empty() {
+        out.push(now);
+    }
+    out
 }
 
 /// The ink behind the HUD's words, see-through so it holds over fog and rain.

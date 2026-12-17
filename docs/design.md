@@ -33,6 +33,9 @@ Hand-made places are set in among the generated reaches at fixed distances, with
 | 9 | The low bridge | A stone bridge. Floors above the clearance are folded down while you pass, and the crew duck. |
 | 11 | The heron colony | Calm water full of fish. Fishing is doubled here. |
 | 13 | The lighthouse | Marks the delta. A keeper's gift and a new region lap. |
+| 15 | The old mill | A waterwheel on the bank; the miller swaps flour (food) for spare wood. |
+| 17 | The rope ferry | A raft pulls itself across on a rope; the boat waits while it crosses. |
+| 19 | The lantern festival | Paper lanterns drift downstream and line the bank; the crew rest easier. |
 
 After mile 13 the landmarks come round again, spaced wider, with small changes.
 

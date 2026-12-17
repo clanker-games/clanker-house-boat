@@ -1,7 +1,7 @@
 //! The hand-made moments along the river: where each landmark stands, and the
 //! state of the ones that need it (the lock's wait, which ones were reached).
 //!
-//! The seven come in a lap of 13 miles, then come round again, each lap spaced a
+//! The ten come in a lap of 20 miles, then come round again, each lap spaced a
 //! quarter wider than the last. A landmark's place depends on its number only,
 //! so the river and the drawing can ask for it without the world.
 
@@ -18,10 +18,13 @@ pub enum Landmark {
     Bridge,
     Herons,
     Lighthouse,
+    Mill,
+    Ferry,
+    Lanterns,
 }
 
 impl Landmark {
-    pub const ALL: [Landmark; 7] = [
+    pub const ALL: [Landmark; 10] = [
         Landmark::Landing,
         Landmark::Barge,
         Landmark::Market,
@@ -29,6 +32,9 @@ impl Landmark {
         Landmark::Bridge,
         Landmark::Herons,
         Landmark::Lighthouse,
+        Landmark::Mill,
+        Landmark::Ferry,
+        Landmark::Lanterns,
     ];
 
     pub fn name(self) -> &'static str {
@@ -40,6 +46,9 @@ impl Landmark {
             Landmark::Bridge => "the low bridge",
             Landmark::Herons => "the heron colony",
             Landmark::Lighthouse => "the lighthouse",
+            Landmark::Mill => "the old mill",
+            Landmark::Ferry => "the rope ferry",
+            Landmark::Lanterns => "the lantern festival",
         }
     }
 
@@ -47,7 +56,12 @@ impl Landmark {
     pub fn wants_straight(self) -> bool {
         matches!(
             self,
-            Landmark::Market | Landmark::Lock | Landmark::Bridge | Landmark::Landing
+            Landmark::Market
+                | Landmark::Lock
+                | Landmark::Bridge
+                | Landmark::Landing
+                | Landmark::Ferry
+                | Landmark::Mill
         )
     }
 
@@ -57,14 +71,19 @@ impl Landmark {
             Landmark::Barge => 900.0,
             Landmark::Herons => 200.0,
             Landmark::Market => 200.0,
+            Landmark::Lanterns => 300.0,
+            Landmark::Ferry => 260.0,
             _ => 120.0,
         }
     }
 }
 
 /// The miles of the first lap.
-const MILES: [f32; 7] = [1.0, 3.0, 5.0, 7.0, 9.0, 11.0, 13.0];
-const LAP: f32 = 14.0;
+const MILES: [f32; 10] = [1.0, 3.0, 5.0, 7.0, 9.0, 11.0, 13.0, 15.0, 17.0, 19.0];
+const LAP: f32 = 20.0;
+
+/// How many landmarks make a lap.
+pub const COUNT: u32 = Landmark::ALL.len() as u32;
 
 fn lap_scale(lap: u32) -> f32 {
     1.0 + 0.25 * lap as f32
@@ -77,8 +96,8 @@ fn lap_start(lap: u32) -> f32 {
 /// Landmark number `n` (counting from 0 along the whole river): what it is and
 /// its x in the world.
 pub fn at(n: u32) -> (Landmark, f32) {
-    let lap = n / 7;
-    let i = (n % 7) as usize;
+    let lap = n / COUNT;
+    let i = (n % COUNT) as usize;
     let mile = lap_start(lap) + MILES[i] * lap_scale(lap);
     (Landmark::ALL[i], mile * MILE)
 }
@@ -106,6 +125,7 @@ pub fn span(kind: Landmark) -> (f32, f32) {
         Landmark::Market => (160.0, 420.0),
         Landmark::Herons => (240.0, 1400.0),
         Landmark::Bridge => (40.0, 40.0),
+        Landmark::Lanterns => (200.0, 1100.0),
         _ => (0.0, 0.0),
     }
 }
@@ -124,9 +144,9 @@ pub fn in_span(kind: Landmark, x: f32) -> Option<(u32, f32)> {
 pub struct Landmarks {
     /// The number of the next landmark to reach.
     pub next: u32,
-    /// Steps the boat has waited at the lock it is at, if it is waiting.
+    /// Steps the boat has waited at the lock or ferry it is held at, if any.
     pub lock_wait: u32,
-    /// The number of the last lock the boat went through.
+    /// The number of the last lock or ferry the boat went past.
     pub lock_passed: Option<u32>,
     /// Steps until the market's next trade.
     pub trade_wait: u32,
@@ -134,14 +154,42 @@ pub struct Landmarks {
 
 /// Steps the lock takes to fill.
 pub const LOCK_STEPS: u32 = 720;
+/// Steps the ferry takes to cross while the boat waits.
+pub const FERRY_STEPS: u32 = 480;
+
+/// Whether a landmark holds the boat until it is done.
+pub fn holds(kind: Landmark) -> bool {
+    matches!(kind, Landmark::Lock | Landmark::Ferry)
+}
+
+/// The x the boat's bow stops at for a landmark that holds it.
+pub fn stop_x(kind: Landmark, lx: f32) -> f32 {
+    match kind {
+        Landmark::Lock => gate_x(lx) - 6.0,
+        _ => lx - 26.0,
+    }
+}
+
+/// How long a landmark holds the boat, in steps.
+pub fn hold_steps(kind: Landmark) -> u32 {
+    match kind {
+        Landmark::Lock => LOCK_STEPS,
+        _ => FERRY_STEPS,
+    }
+}
 
 impl Landmarks {
-    /// The lock gate the boat is held at, if any: its number and x.
-    pub fn lock_ahead(&self, hull_right: f32) -> Option<(u32, f32)> {
-        between(hull_right - 200.0, hull_right + 60.0)
+    /// The lock or ferry ahead that the boat has not yet gone past: its number,
+    /// kind and place.
+    pub fn hold_ahead(&self, hull_right: f32) -> Option<(u32, Landmark, f32)> {
+        between(hull_right - 200.0, hull_right + 120.0)
             .into_iter()
-            .find(|&(n, k, _)| k == Landmark::Lock && self.lock_passed.is_none_or(|p| p < n))
-            .map(|(n, _, x)| (n, x))
+            .find(|&(n, k, _)| holds(k) && self.lock_passed.is_none_or(|p| p < n))
+    }
+
+    /// Whether the boat has gone past landmark `n`'s hold.
+    pub fn passed(&self, n: u32) -> bool {
+        self.lock_passed.is_some_and(|p| p >= n)
     }
 
     /// The next landmark ahead and how many miles to it.
