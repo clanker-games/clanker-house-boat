@@ -901,6 +901,35 @@ impl World {
         }
     }
 
+    /// How bright the northern lights are, 0 to 1: on about half the clear
+    /// nights of winter they ripple over the sky, rising an hour after dusk
+    /// and gone by first light.
+    pub fn aurora(&self) -> f32 {
+        let (day, hour) = self.clock();
+        if !self.night()
+            || self.season() != weather::Season::Winter
+            || self.weather() != Weather::Clear
+        {
+            return 0.0;
+        }
+        // The night belongs to the evening it began on.
+        let evening = if hour < 12.0 {
+            day.saturating_sub(1)
+        } else {
+            day
+        };
+        if river::unit(river::hash3(self.river.seed, evening, 0xA0A0)) >= 0.5 {
+            return 0.0;
+        }
+        let after_dusk = if hour >= 12.0 {
+            hour - 20.5
+        } else {
+            hour + 3.5
+        };
+        let before_dawn = if hour < 12.0 { 6.0 - hour } else { 30.0 - hour };
+        after_dusk.min(before_dawn).clamp(0.0, 1.0)
+    }
+
     /// The season of today.
     pub fn season(&self) -> weather::Season {
         weather::Season::of_day(self.clock().0, self.tuning.day.season_days)
@@ -991,6 +1020,14 @@ impl World {
             events.push(Event::Mile { mile });
         }
         milestones::step(self, events);
+        if self.aurora() > 0.0 {
+            self.tick -= 1;
+            let before = self.aurora();
+            self.tick += 1;
+            if before == 0.0 {
+                self.say("Green lights ripple across the northern sky.");
+            }
+        }
         self.step_camera();
         self.prev_input = *input;
         Lessons::step_in(self, lessons::LESSONS, |w| &mut w.lessons);

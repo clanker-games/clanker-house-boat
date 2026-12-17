@@ -11,6 +11,7 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- Northern lights: on about half the clear winter nights, green and pink curtains ripple across the top of the view, told once in the log when they rise.
 - The crew panel shows all eight of a full crew (it stopped at seven), and past eight counts the rest.
 - Fourteen milestones of the voyage, from a bed aboard to a hundred miles down: each is told in the log once, with a chime, and the voyage log lists them and the next one.
 - A houseboat drifts down an endless river through six regions; steer with up and down, or leave it and it steers itself.

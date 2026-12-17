@@ -482,6 +482,7 @@ pub fn glow(w: &World, d: &mut DrawList) {
         return;
     }
     shooting_star(w, d);
+    aurora(w, d);
     let x = (w.camera.x + VIEW.x * 0.72).floor();
     let top = w.river.top(x) + 6.0;
     let bottom = w.river.bottom(x) - 6.0;
@@ -682,6 +683,57 @@ fn shooting_star(w: &World, d: &mut DrawList) {
     let p = fl(head);
     d.rect(Rect::new(p.x - 1.0, p.y - 1.0, 2.0, 2.0), WHITE)
         .tag("shooting_star", n);
+}
+
+/// Northern lights on a clear winter night: curtains of green, pink at
+/// their tops, rippling slowly along the top of the view.
+fn aurora(w: &World, d: &mut DrawList) {
+    let strength = w.aurora();
+    if strength <= 0.0 {
+        return;
+    }
+    let t = w.tick as f32;
+    let step = 4.0;
+    let columns = (VIEW.x / step) as u32;
+    for k in 0..columns {
+        let x = k as f32 * step;
+        // The curtain's foot waves slowly; its height and brightness move too.
+        let foot = 95.0
+            + 22.0 * trig::sin(x * 0.012 + t * 0.0015)
+            + 9.0 * trig::sin(x * 0.031 - t * 0.0023);
+        let tall = 44.0 + 46.0 * (0.5 + 0.5 * trig::sin(x * 0.019 + t * 0.001));
+        let bright = 0.25
+            + 0.5 * (0.5 + 0.5 * trig::sin(x * 0.047 + t * 0.004))
+            + 0.25 * (0.5 + 0.5 * trig::sin(x * 0.13 - t * 0.006));
+        let a = |base: f32| (base * strength * bright) as u8;
+        let at = w.camera + vec2(x, foot);
+        let lower = tall * 0.35;
+        d.rect(
+            Rect::new(at.x, (at.y - lower).floor(), step, lower.floor()),
+            Color::rgba(70, 235, 150, a(115.0)),
+        )
+        .blend(Blend::Add)
+        .tag("aurora", k);
+        let upper = tall * 0.45;
+        d.rect(
+            Rect::new(at.x, (at.y - lower - upper).floor(), step, upper.floor()),
+            Color::rgba(60, 190, 160, a(62.0)),
+        )
+        .blend(Blend::Add)
+        .tag("aurora", k);
+        let crown = tall * 0.2;
+        d.rect(
+            Rect::new(
+                at.x,
+                (at.y - lower - upper - crown).floor(),
+                step,
+                crown.floor(),
+            ),
+            Color::rgba(190, 80, 200, a(44.0)),
+        )
+        .blend(Blend::Add)
+        .tag("aurora", k);
+    }
 }
 
 /// Steps an otter takes to swim along, dive and come up again.

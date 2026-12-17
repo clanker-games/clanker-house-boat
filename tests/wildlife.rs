@@ -193,3 +193,51 @@ fn shooting_stars_cross_a_clear_night_now_and_then() {
     }
     assert!((1..=8).contains(&seen.len()), "{} stars", seen.len());
 }
+
+#[test]
+fn northern_lights_rise_on_some_clear_winter_nights_and_are_told_once() {
+    let mut lit = 0;
+    for seed in 1..=12 {
+        let mut t = Tuning::default();
+        t.day.start_hour = 200.0; // day 9, winter, 8 in the morning
+        t.day.weather = "clear".into();
+        let mut w = World::new(seed, t);
+        let mut events = Vec::new();
+        let mut seen = false;
+        for _ in 0..9000 {
+            w.step(&Input::NONE, &mut events);
+            if w.aurora() > 0.0 {
+                assert!(w.night(), "lights by day");
+                seen = true;
+            }
+        }
+        let told = w
+            .log
+            .iter()
+            .filter(|l| l.text.contains("northern sky"))
+            .count();
+        if seen {
+            lit += 1;
+            assert_eq!(told, 1, "seed {seed}");
+            let mut d = DrawList::default();
+            w.draw(&mut d);
+            assert!(d.tagged("aurora").count() > 0);
+        } else {
+            assert_eq!(told, 0, "seed {seed}");
+        }
+    }
+    assert!((2..=10).contains(&lit), "lights on {lit} of 12 nights");
+}
+
+#[test]
+fn no_northern_lights_out_of_winter_or_under_cloud() {
+    for (hour, weather) in [(22.0, "clear"), (214.0, "cloudy"), (214.0, "storm")] {
+        for seed in 1..=8 {
+            let mut t = Tuning::default();
+            t.day.start_hour = hour;
+            t.day.weather = weather.into();
+            let w = World::new(seed, t);
+            assert_eq!(w.aurora(), 0.0, "{hour} {weather} {seed}");
+        }
+    }
+}
