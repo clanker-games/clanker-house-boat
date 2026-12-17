@@ -12,6 +12,7 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - Snow lies on the open deck and roofs in winter: a white rim on each cell and drifted flecks that thicken through the season. The flower boxes on the hull lose their blooms till spring.
+- A crew card says how many days they have been aboard.
 - Birthdays: each of the crew has one day in the year. At noon the log says so and there is cake; they wear a paper party hat till nine at night, and their card says BIRTHDAY TODAY.
 - Two more milestones for a long watch: two hundred miles down, and two whole years afloat.
 - A crew card says who they were wed to, after the wedding on deck.

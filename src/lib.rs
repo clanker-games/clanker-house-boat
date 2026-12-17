@@ -745,7 +745,9 @@ impl World {
         self.next_crew += 1;
         let name = ((self.river.seed as usize + id as usize * 7) % crew::NAMES.len()) as u8;
         let look = self.rng.u32();
-        self.crew.push(crew::new_member(id, name, look, &self.boat));
+        let mut m = crew::new_member(id, name, look, &self.boat);
+        m.joined = self.clock().0;
+        self.crew.push(m);
         id
     }
 

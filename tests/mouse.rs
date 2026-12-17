@@ -177,6 +177,12 @@ fn pointing_at_a_crew_member_shows_their_card() {
             .any(|c| matches!(&c.op, Op::Text { text, .. } if text.starts_with(&name))),
         "the card does not name {name}"
     );
+    // A crew member from the start joined on day 1, today.
+    assert!(
+        d.tagged("crew_card")
+            .any(|c| matches!(&c.op, Op::Text { text, .. } if text == "JOINED TODAY")),
+        "the card does not say when they came aboard"
+    );
     // Once wed, the card says to whom.
     w.wedding = Some(house_boat::wedding::Wedding {
         names: ("Someone".into(), m.name().to_string()),

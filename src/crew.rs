@@ -74,6 +74,9 @@ pub struct Member {
     pub food: f32,
     pub water: f32,
     pub rest: f32,
+    /// The day they came aboard, from 1; 0 in a save from before it was kept.
+    #[serde(default)]
+    pub joined: u32,
 }
 
 impl Member {
@@ -620,6 +623,7 @@ pub fn new_member(id: u32, name: u8, look: u32, boat: &Boat) -> Member {
         food: 0.9,
         water: 0.9,
         rest: 0.9,
+        joined: 0,
     }
 }
 

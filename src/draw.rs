@@ -1590,14 +1590,27 @@ fn crew_card(w: &World, d: &mut DrawList) {
             None
         }
     });
-    let wide = (8.0 * title.len() as f32 + 8.0).max(96.0);
-    let mut extra: Vec<String> = Vec::new();
+    let mut extra: Vec<(String, Color)> = Vec::new();
+    if m.joined > 0 {
+        let days = w.clock().0.saturating_sub(m.joined);
+        let line = match days {
+            0 => "JOINED TODAY".to_string(),
+            1 => "ABOARD 1 DAY".to_string(),
+            n => format!("ABOARD {n} DAYS"),
+        };
+        extra.push((line, STONE3));
+    }
     if let Some(name) = &spouse {
-        extra.push(format!("WED TO {}", name.to_uppercase()));
+        extra.push((format!("WED TO {}", name.to_uppercase()), FIRE1));
     }
     if crate::birthday::today(w, m) {
-        extra.push("BIRTHDAY TODAY".to_string());
+        extra.push(("BIRTHDAY TODAY".to_string(), FIRE1));
     }
+    let longest = extra
+        .iter()
+        .map(|(l, _)| l.len())
+        .fold(title.len(), usize::max);
+    let wide = (8.0 * longest as f32 + 8.0).max(96.0);
     let tall = 46.0 + 10.0 * extra.len() as f32;
     let x = (p.x + 10.0).min(crate::VIEW_W - wide - 2.0);
     let y = if p.y + 10.0 + tall > crate::VIEW_H - 2.0 {
@@ -1628,8 +1641,8 @@ fn crew_card(w: &World, d: &mut DrawList) {
                 .tag("crew_card", m.id);
         }
     }
-    for (i, line) in extra.into_iter().enumerate() {
-        d.text(vec2(x + 4.0, y + 44.0 + 10.0 * i as f32), line, FIRE1)
+    for (i, (line, color)) in extra.into_iter().enumerate() {
+        d.text(vec2(x + 4.0, y + 44.0 + 10.0 * i as f32), line, color)
             .tag("crew_card", m.id);
     }
 }
