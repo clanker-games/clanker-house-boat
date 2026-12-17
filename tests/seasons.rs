@@ -100,3 +100,31 @@ fn autumn_birds_are_geese_in_bigger_flocks() {
         "summer {summer}, autumn {autumn}"
     );
 }
+
+#[test]
+fn spring_rain_floods_the_river_high_fast_and_brown() {
+    let run = |weather: &str| {
+        let mut t = Tuning::default();
+        t.day.weather = weather.into();
+        // Day 13, eight in the morning: spring.
+        t.day.start_hour = 12.0 * 24.0 + 8.0;
+        let mut w = World::new(6, t);
+        let start = w.boat.center().x;
+        let mut events = Vec::new();
+        for _ in 0..3000 {
+            w.step(&Input::default(), &mut events);
+        }
+        (w.boat.center().x - start, w)
+    };
+    let (wet, w) = run("rain");
+    let (dry, d) = run("clear");
+    assert_eq!(w.season(), Season::Spring);
+    assert!(w.flood() && !d.flood());
+    assert!(wet > dry * 1.15, "flood {wet:.0} px, clear {dry:.0} px");
+    assert!(tags(&w, "flood") > 0);
+    assert_eq!(tags(&d, "flood"), 0);
+    // Summer rain is no flood.
+    let mut t = Tuning::default();
+    t.day.weather = "rain".into();
+    assert!(!World::new(6, t).flood());
+}

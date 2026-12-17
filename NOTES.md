@@ -38,6 +38,7 @@ v0.3, dated today, and commits nothing. -->
 - Right (or D) speeds the river up to two, four or eight times, for watching a long voyage go by; left (or A) slows it down again. The pace shows at the top right. Build mode always goes at the plain pace, and the keys don't stop the watching.
 - Now and then on a fine day out of winter, a striped hot air balloon drifts slowly over the river, its shadow sliding along below it.
 - When the stores are full to spare, the crew dress the boat at dawn, a step at a time: bunting round the top floor, then flower boxes over the side, then a red stripe painted along the hull. Each costs some cloth and wood.
+- Rainy days in spring flood the river: it runs high, fast and muddy brown, and more driftwood comes down with it.
 - Point at something afloat within a hook's reach and its name shows over it.
 - Point at one of the crew to see a card with their name, what they are doing, and bars for food, water and rest.
 - Folk on the banks by day: anglers sitting with a line in the water, people by the farms and the old town who wave as the boat goes by, and town children who run along the bank beside it. They stay in when it rains.

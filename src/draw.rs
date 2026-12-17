@@ -362,6 +362,14 @@ fn water(w: &World, d: &mut DrawList) {
             )
             .tag("water", 2);
         }
+        // A spring flood runs muddy brown.
+        if w.flood() {
+            d.rect(
+                Rect::new(x, top, STRIP, bottom - top),
+                Color::rgba(150, 104, 52, 130),
+            )
+            .tag("flood", 0);
+        }
         // Foam where the water meets the bank, broken.
         let h = hash(river.seed ^ 0xF0, col);
         if !h.is_multiple_of(5) {

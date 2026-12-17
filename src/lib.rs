@@ -284,6 +284,9 @@ fn one() -> u8 {
     1
 }
 
+/// How much faster the river runs in a spring flood.
+pub const FLOOD_CURRENT: f32 = 1.35;
+
 /// The most steps a frame the world takes when sped up.
 pub const MAX_SPEED: u8 = 8;
 
@@ -591,12 +594,13 @@ impl World {
     /// aside, and the first touch of each springs a leak.
     fn step_ice(&mut self, events: &mut Vec<Event>) {
         let winter = self.season() == weather::Season::Winter;
+        let current = self.current();
         self.ice.step(
             &self.river,
             winter,
             self.camera.x,
             VIEW_W,
-            self.tuning.river.current,
+            current,
             self.tuning.flotsam.speed,
         );
         for s in self.ice.shove(&self.boat, &self.river) {
@@ -612,11 +616,15 @@ impl World {
     fn step_flotsam(&mut self, input: &Input, pressed: &Input, events: &mut Vec<Event>) {
         let mut t = self.tuning.flotsam.clone();
         t.reach = self.reach();
+        let current = self.current();
+        if self.flood() {
+            // A flood brings more down with it.
+            t.gap *= 0.7;
+        }
         let t = &t;
         self.flotsam
             .spawn(&mut self.rng, &self.river, self.camera.x, VIEW_W, t);
-        self.flotsam
-            .drift(&self.river, self.tuning.river.current, t);
+        self.flotsam.drift(&self.river, current, t);
         let caps = stores::caps(&self.boat);
         let max_hooks = self.max_hooks();
         // Once a voyage, a dog paddling in the river ahead; again later if missed.
@@ -708,14 +716,10 @@ impl World {
 
     /// Brings a steamer up from behind now and then, and moves it on.
     fn step_traffic(&mut self, events: &mut Vec<Event>) {
+        let current = self.current();
         if let Some(s) = &mut self.steamer {
             let view_right = self.camera.x + VIEW_W;
-            match s.step(
-                &self.river,
-                self.tuning.river.current,
-                &self.boat,
-                view_right,
-            ) {
+            match s.step(&self.river, current, &self.boat, view_right) {
                 traffic::Moment::Passed => {
                     let at = s.pos;
                     self.say("The paddle steamer churns past. Its passengers wave.");
@@ -831,6 +835,18 @@ impl World {
         weather::Season::of_day(self.clock().0, self.tuning.day.season_days)
     }
 
+    /// Whether the river is in flood: a rainy day in spring, when it runs
+    /// high, fast and brown, with more driftwood coming down.
+    pub fn flood(&self) -> bool {
+        self.season() == weather::Season::Spring && self.weather() == Weather::Rain
+    }
+
+    /// The current the river runs at today.
+    pub fn current(&self) -> f32 {
+        let flood = if self.flood() { FLOOD_CURRENT } else { 1.0 };
+        self.tuning.river.current * flood
+    }
+
     pub fn night(&self) -> bool {
         weather::is_night(self.clock().1)
     }
@@ -854,11 +870,12 @@ impl World {
         };
 
         let steer = self.steer(input);
+        let current = self.current();
         let knock = boat::drift(
             &mut self.boat,
             &self.river,
             steer,
-            self.tuning.river.current,
+            current,
             &self.tuning.boat,
         );
         if let Knock::Hit { col, row, rock } = knock
@@ -937,6 +954,9 @@ impl World {
             let line = match w {
                 Weather::Clear => format!("Day {day}: a clear morning."),
                 Weather::Cloudy => format!("Day {day}: grey skies."),
+                Weather::Rain if self.flood() => {
+                    format!("Day {day}: spring rain. The river runs high and fast.")
+                }
                 Weather::Rain => format!("Day {day}: rain. The barrels will fill."),
                 Weather::Storm => format!("Day {day}: a storm is coming in."),
                 Weather::Fog => format!("Day {day}: thick fog on the water."),
