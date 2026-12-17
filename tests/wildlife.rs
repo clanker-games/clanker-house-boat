@@ -547,3 +547,35 @@ fn kites_fly_over_the_farmland_on_fine_days() {
     );
     println!("kites near {start}");
 }
+
+fn lambs_seen(start_hour: f32) -> (usize, usize) {
+    let mut t = Tuning {
+        start: "near2".into(),
+        ..Tuning::default()
+    };
+    t.day.start_hour = start_hour;
+    t.day.weather = "cloudy".into();
+    let mut w = World::new(3, t);
+    let mut events = Vec::new();
+    let (mut sheep, mut lambs) = (0, 0);
+    for i in 0..3000 {
+        w.step(&Input::NONE, &mut events);
+        if i % 50 == 0 {
+            let mut d = DrawList::default();
+            w.draw(&mut d);
+            sheep += d.tagged("sheep").count();
+            lambs += d.tagged("lamb").count();
+        }
+    }
+    (sheep, lambs)
+}
+
+#[test]
+fn lambs_follow_the_ewes_in_spring_only() {
+    let (sheep, lambs) = lambs_seen(12.0 * 24.0 + 10.0);
+    assert!(sheep > 0, "no sheep in the farmland to check");
+    assert!(lambs > 0, "no lambs in spring");
+    let (sheep, lambs) = lambs_seen(10.0);
+    assert!(sheep > 0, "no sheep in summer");
+    assert_eq!(lambs, 0, "lambs in summer");
+}

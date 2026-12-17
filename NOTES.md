@@ -12,6 +12,7 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - Snow lies on the open deck and roofs in winter: a white rim on each cell and drifted flecks that thicken through the season. The flower boxes on the hull lose their blooms till spring.
+- In spring some of the sheep in the farmland have a lamb at heel.
 - Folk on the farmland and town banks fly kites out over the water on fine days.
 - Each new day's line in the log says how many miles the river carried the boat the day before.
 - Fireworks go up over the lantern festival when the boat passes it after dark.

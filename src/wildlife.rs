@@ -503,6 +503,7 @@ fn deer(w: &World, d: &mut DrawList) {
 
 /// Sheep grazing on the farmland's banks, drifting a little as they eat.
 fn sheep(w: &World, d: &mut DrawList) {
+    let spring = w.season() == crate::weather::Season::Spring;
     for (x, h) in stretches(w, 200.0, 0x5EE) {
         if w.river.region(x) != Region::Farmland || unit(h) > 0.6 {
             continue;
@@ -531,6 +532,21 @@ fn sheep(w: &World, d: &mut DrawList) {
             let face = if hk.is_multiple_of(2) { 1.0 } else { -1.0 };
             d.circle(p + vec2(face * 3.0, 0.0), 1.3, INK)
                 .tag("sheep", hk);
+            // In spring some ewes have a lamb at heel, skipping now and then.
+            if spring && !hash(hk, 7).is_multiple_of(3) {
+                let hop = if (w.tick / 20 + u64::from(hk)).is_multiple_of(5) {
+                    1.0
+                } else {
+                    0.0
+                };
+                let q = p + vec2(-face * 5.0, 2.0 - hop);
+                d.circle(q + vec2(0.5, 1.5 + hop), 2.0, INK)
+                    .blend(Blend::Darker)
+                    .tag("lamb", hk);
+                d.circle(q, 2.0, SNOW2).tag("lamb", hk);
+                d.rect(Rect::new(q.x + face * 1.5 - 0.5, q.y - 0.5, 1.0, 1.0), INK)
+                    .tag("lamb", hk);
+            }
         }
     }
 }
