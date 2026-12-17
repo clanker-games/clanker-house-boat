@@ -38,6 +38,7 @@ length = 14400
 start_hour = 7.0
 grow_steps = 7200         # a planter on the deck grows in half a day
 rain_every = 300          # steps between each barrel's catch of rain
+season_days = 4           # days to each season: summer, autumn, winter, spring
 storm_every = 1500        # steps between storm waves that can spring a leak
 weather = ""              # hold one weather all day (clear, cloudy, rain, storm, fog); "" = by day
 

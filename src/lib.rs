@@ -67,10 +67,17 @@ pub struct DayTuning {
     pub rain_every: u32,
     /// Steps between a storm's knocks that can spring a leak.
     pub storm_every: u32,
+    /// Days to each season: summer, autumn, winter, spring, then round again.
+    #[serde(default = "season_days")]
+    pub season_days: u32,
     /// Weather to hold all day, for testing and screenshots: clear, cloudy, rain,
     /// storm or fog. Empty lets each day pick its own.
     #[serde(default)]
     pub weather: String,
+}
+
+fn season_days() -> u32 {
+    4
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -606,6 +613,11 @@ impl World {
             .into_iter()
             .find(|k| k.name() == self.tuning.day.weather)
             .unwrap_or_else(|| weather::of_day(self.river.seed, self.clock().0))
+    }
+
+    /// The season of today.
+    pub fn season(&self) -> weather::Season {
+        weather::Season::of_day(self.clock().0, self.tuning.day.season_days)
     }
 
     pub fn night(&self) -> bool {
@@ -1157,8 +1169,11 @@ impl Game for World {
 
     fn voices(&self, _seat: u32, voices: &mut Voices) {
         voices.play("river").level(0.5);
+        // Snow falls quietly: only a storm's wind is heard in winter.
+        let winter = self.season() == weather::Season::Winter;
         let rain = match self.weather() {
-            Weather::Rain => 0.5,
+            Weather::Rain if !winter => 0.5,
+            Weather::Storm if winter => 0.4,
             Weather::Storm => 0.9,
             _ => 0.0,
         };

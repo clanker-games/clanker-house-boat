@@ -3,6 +3,8 @@
 
 use engine::prelude::*;
 
+use crate::weather::Season;
+
 use crate::boat::Room;
 use crate::build::{self, Tool};
 use crate::colors::*;
@@ -21,7 +23,22 @@ const STRIP: f32 = 2.0;
 
 /// The land's colors in a region, dark to light: the main tone is repeated so it
 /// covers most of the ground.
-fn land_colors(region: Region) -> [Color; 5] {
+fn land_colors(region: Region, season: Season) -> [Color; 5] {
+    if season == Season::Winter {
+        return match region {
+            Region::Marsh => [MARSH1, SNOW0, SNOW1, SNOW1, SNOW2],
+            Region::Delta => [SAND2, SNOW0, SNOW1, SNOW1, SNOW2],
+            _ => [SNOW0, SNOW1, SNOW1, SNOW2, SNOW2],
+        };
+    }
+    if season == Season::Autumn {
+        return match region {
+            Region::Highland | Region::Pines => [GRASS0, GRASS1, GRASS1, FIELD0, GRASS2],
+            Region::Farmland | Region::Town => [GRASS1, FIELD1, GRASS2, FIELD1, FIELD2],
+            Region::Marsh => [MARSH0, MARSH1, FIELD0, MARSH2, MARSH3],
+            Region::Delta => [SAND1, SAND2, SAND2, SAND2, SAND3],
+        };
+    }
     match region {
         Region::Highland => [GRASS0, GRASS1, GRASS1, GRASS1, GRASS2],
         Region::Pines => [GRASS0, GRASS0, GRASS1, GRASS1, GRASS1],
@@ -102,10 +119,14 @@ fn weather(w: &World, d: &mut DrawList) {
             d.rect(Rect::new(0.0, 0.0, vw, vh), shade)
                 .blend(Blend::Multiply)
                 .tag("sky", 0);
+            let t = w.tick as f32;
+            if w.season() == Season::Winter {
+                snow(d, t, storm);
+                return;
+            }
             let n = if storm { 140 } else { 70 };
             let fall = if storm { 9.0 } else { 6.0 };
             let lean = if storm { -4.0 } else { -1.5 };
-            let t = w.tick as f32;
             for i in 0..n {
                 let h = crate::river::hash(i, 77);
                 let x0 = crate::river::unit(h) * (vw + 40.0);
@@ -249,7 +270,7 @@ fn land(w: &World, d: &mut DrawList) {
     let last = index_of((cam.x + VIEW_W).max(0.0), size);
     for n in first..=last {
         let region = w.river.region(n as f32 * size + 1.0);
-        let colors = land_colors(region);
+        let colors = land_colors(region, w.season());
         let x0 = (n as f32 * size).max(cam.x - 40.0);
         let x1 = ((n + 1) as f32 * size).min(cam.x + VIEW_W + 40.0);
         if n == first {
@@ -475,6 +496,7 @@ fn trees(w: &World, d: &mut DrawList) {
             .blend(Blend::Darker)
             .tag("tree_shadow", i as u32);
     }
+    let season = w.season();
     for (i, t) in trees.iter().enumerate() {
         let r = t.radius;
         let p = t.pos;
@@ -482,12 +504,27 @@ fn trees(w: &World, d: &mut DrawList) {
             d.circle(p, r, LEAF1).tag("tree", i as u32);
             d.circle(p + vec2(-0.5, -0.5), r * 0.7, LEAF2)
                 .tag("tree", i as u32);
-            d.circle(p + vec2(-1.0, -1.0), r * 0.35, LEAF3)
+            let top = if season == Season::Winter {
+                SNOW2
+            } else {
+                LEAF3
+            };
+            d.circle(p + vec2(-1.0, -1.0), r * 0.35, top)
+                .tag("tree", i as u32);
+        } else if season == Season::Winter {
+            // Bare: a dark crown of branches with snow on its top.
+            d.circle(p, r * 0.8, WOOD1).tag("tree", i as u32);
+            d.circle(p, r * 0.55, WOOD0).tag("tree", i as u32);
+            d.circle(p + vec2(-r * 0.3, -r * 0.35), r * 0.35, SNOW1)
                 .tag("tree", i as u32);
         } else {
-            let (dark, mid, light) = match t.tint {
-                0 => (LEAF1, LEAF2, LEAF3),
-                1 => (LEAF1, LEAF3, LEAF4),
+            let (dark, mid, light) = match (season, t.tint) {
+                (Season::Autumn, 0) => (ROOF0, ROOF2, FIRE1),
+                (Season::Autumn, 1) => (WOOD1, FIRE0, FIRE2),
+                (Season::Autumn, _) => (FIELD0, FIELD2, FIELD3),
+                (Season::Spring, 1) => (LEAF1, ROOF3, CLOTH2),
+                (_, 0) => (LEAF1, LEAF2, LEAF3),
+                (_, 1) => (LEAF1, LEAF3, LEAF4),
                 _ => (LEAF0, LEAF2, LEAF3),
             };
             d.circle(p, r, dark).tag("tree", i as u32);
@@ -520,9 +557,12 @@ fn fields_and_houses(w: &World, d: &mut DrawList) {
                     if near(x, y + fh * 0.5).min(near(x + fw, y + fh * 0.5)) < fh * 0.5 + 18.0 {
                         continue;
                     }
-                    let (dark, light) = match hash(h, 1) % 3 {
-                        0 => (FIELD1, FIELD2),
-                        1 => (FIELD2, FIELD3),
+                    let (dark, light) = match (w.season(), hash(h, 1) % 3) {
+                        (Season::Winter, _) => (SNOW0, SNOW1),
+                        (Season::Spring, 2) => (GRASS2, GRASS3),
+                        (Season::Spring, _) => (SAND0, GRASS2),
+                        (_, 0) => (FIELD1, FIELD2),
+                        (_, 1) => (FIELD2, FIELD3),
                         _ => (GRASS2, GRASS3),
                     };
                     d.rect(Rect::new(x + 3.0, y + 5.0, fw, fh), dark)
@@ -839,11 +879,12 @@ pub fn hud(w: &World, d: &mut DrawList) {
     d.text(vec2(4.0, 2.0), mile, WHITE).tag("hud", 0);
     let (day, hour) = w.clock();
     let clock = format!(
-        "DAY {day}  {:02}:{:02}",
+        "DAY {day} {}  {:02}:{:02}",
+        w.season().name(),
         hour as u32,
         ((hour % 1.0) * 60.0) as u32 / 10 * 10
     );
-    d.text(vec2(crate::VIEW_W * 0.5 + 40.0, 2.0), clock, WHITE)
+    d.text(vec2(crate::VIEW_W * 0.5 + 8.0, 2.0), clock, WHITE)
         .tag("hud", 1);
     let helm = if w.anchor.down {
         "ANCHORED"
@@ -1166,4 +1207,24 @@ fn anchor_rope(w: &World, d: &mut DrawList) {
         .tag("anchor_ring", 0);
     d.line(to - vec2(r, 0.0), to - vec2(r * 0.4, -r * 0.6), FOAM)
         .tag("anchor_ring", 1);
+}
+
+/// Snow falling in place of rain in winter: slow flakes that drift, thick in a
+/// storm.
+fn snow(d: &mut DrawList, t: f32, storm: bool) {
+    let (vw, vh) = (crate::VIEW_W, crate::VIEW_H);
+    let n = if storm { 220 } else { 110 };
+    let lean = if storm { -1.6 } else { -0.3 };
+    for i in 0..n {
+        let h = hash(i, 91);
+        let x0 = unit(h) * (vw + 40.0);
+        let y0 = unit(hash(h, 3)) * vh;
+        let speed = 0.6 + 0.6 * unit(hash(h, 5));
+        let y = (y0 + t * speed) % (vh + 20.0) - 10.0;
+        let sway = trig::sin(t * 0.03 + i as f32) * 3.0;
+        let x = (x0 + t * lean + sway).rem_euclid(vw + 40.0) - 20.0;
+        let size = if hash(h, 7).is_multiple_of(3) { 2.0 } else { 1.0 };
+        d.rect(Rect::new(x.floor(), y.floor(), size, size), SNOW2)
+            .tag("snow", i);
+    }
 }

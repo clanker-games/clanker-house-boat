@@ -53,6 +53,9 @@ fn ducks(w: &World, d: &mut DrawList) {
     let t = w.tick as f32;
     for (x, h) in stretches(w, 260.0, 0xD0C) {
         let region = w.river.region(x);
+        if w.season() == crate::weather::Season::Winter {
+            continue;
+        }
         let chance = match region {
             Region::Pines | Region::Farmland | Region::Marsh => 0.55,
             Region::Delta => 0.35,
@@ -306,7 +309,12 @@ fn dry_night(w: &World) -> bool {
 /// banks of the quiet regions on a dry night, each blinking on its own beat.
 fn fireflies(w: &World) -> Vec<(Vec2, bool, u32)> {
     let mut out = Vec::new();
-    if !dry_night(w) {
+    if !dry_night(w)
+        || !matches!(
+            w.season(),
+            crate::weather::Season::Summer | crate::weather::Season::Spring
+        )
+    {
         return out;
     }
     let t = w.tick as f32;

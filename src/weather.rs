@@ -52,6 +52,38 @@ pub fn of_day(seed: u32, day: u32) -> Weather {
     }
 }
 
+/// The season, from the day: it turns every few days, starting in summer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Season {
+    Summer,
+    Autumn,
+    Winter,
+    Spring,
+}
+
+impl Season {
+    pub const ALL: [Season; 4] = [
+        Season::Summer,
+        Season::Autumn,
+        Season::Winter,
+        Season::Spring,
+    ];
+
+    /// The season of a day, from 1, with `days` days to each season.
+    pub fn of_day(day: u32, days: u32) -> Season {
+        Season::ALL[((day.saturating_sub(1) / days.max(1)) % 4) as usize]
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Season::Summer => "SUMMER",
+            Season::Autumn => "AUTUMN",
+            Season::Winter => "WINTER",
+            Season::Spring => "SPRING",
+        }
+    }
+}
+
 /// Whether the hour is night: the crew sleep, the lanterns are lit.
 pub fn is_night(hour: f32) -> bool {
     !(6.0..20.5).contains(&hour)
