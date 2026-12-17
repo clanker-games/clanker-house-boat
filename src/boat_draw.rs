@@ -51,6 +51,9 @@ pub fn boat(w: &World, d: &mut DrawList) {
             }
         }
         floor(w, d, f, off);
+        if f == 0 {
+            snowman(w, d, off);
+        }
         crew_on_floor(w, d, f, off);
     }
     // Floors above the one shown: only their outline, so the boat's size still reads.
@@ -170,6 +173,47 @@ fn floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
             leak(w, d, r, c);
         }
     }
+}
+
+/// The deck cell a snowman stands on in winter: a bare deck cell of the
+/// lowest floor with open sky above, picked from the seed.
+pub fn snowman_cell(w: &World) -> Option<(i32, i32)> {
+    if w.season() != crate::weather::Season::Winter {
+        return None;
+    }
+    let b = &w.boat;
+    b.cells
+        .iter()
+        .filter(|c| c.floor == 0 && c.room == Room::Deck && !is(b, 1, c.col, c.row))
+        .min_by_key(|c| crate::river::hash(w.river.seed, (c.col * 31 + c.row) as u32))
+        .map(|c| (c.col, c.row))
+}
+
+/// A snowman on deck all winter.
+fn snowman(w: &World, d: &mut DrawList, off: Vec2) {
+    let Some((col, row)) = snowman_cell(w) else {
+        return;
+    };
+    let p = fl(w.boat.cell_rect(col, row).center() + off);
+    d.circle(p + vec2(2.0, 4.0), 5.0, INK)
+        .blend(Blend::Darker)
+        .tag("snowman", 0);
+    d.line(p + vec2(-4.0, 0.0), p + vec2(-8.0, -3.0), WOOD0)
+        .tag("snowman", 0);
+    d.line(p + vec2(4.0, 0.0), p + vec2(8.0, -4.0), WOOD0)
+        .tag("snowman", 0);
+    d.circle(p + vec2(0.0, 2.0), 5.0, SNOW1).tag("snowman", 0);
+    d.circle(p + vec2(-1.0, 1.0), 4.0, SNOW2).tag("snowman", 0);
+    d.rect(Rect::new(p.x - 3.0, p.y - 2.0, 6.0, 2.0), ROOF2)
+        .tag("snowman", 0);
+    d.circle(p + vec2(0.0, -4.0), 3.5, SNOW1).tag("snowman", 0);
+    d.circle(p + vec2(-0.5, -4.5), 2.5, SNOW2).tag("snowman", 0);
+    d.rect(Rect::new(p.x - 2.0, p.y - 6.0, 1.0, 1.0), INK)
+        .tag("snowman", 0);
+    d.rect(Rect::new(p.x + 1.0, p.y - 6.0, 1.0, 1.0), INK)
+        .tag("snowman", 0);
+    d.rect(Rect::new(p.x, p.y - 4.0, 3.0, 1.0), FIRE1)
+        .tag("snowman", 0);
 }
 
 /// What the crew dress the boat with when the stores are full to spare: a

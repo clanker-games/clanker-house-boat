@@ -22,7 +22,7 @@ Numbers for the pace, the crew and the boat are in `tuning.toml`.
 
 ## Along the river
 
-Ten landmarks in a lap of 20 miles, then round again further apart: the landing, a sunken barge, the floating market, the old lock, a low bridge, the heron colony, the lighthouse, the old mill, the rope ferry and the lantern festival. Castaways and bottles with notes in them float by now and then, a dog is in the water around mile 6, a paddle steamer overtakes every few miles, folk on the banks wave as you pass, and on fine days a hot air balloon may drift over. The seasons turn every four days: summer storms bring lightning, winter brings ice floes and slower fishing. Of an evening the crew gather by a lantern for a fiddle tune, and once the stores are full they dress the boat with bunting, flower boxes and paint.
+Ten landmarks in a lap of 20 miles, then round again further apart: the landing, a sunken barge, the floating market, the old lock, a low bridge, the heron colony, the lighthouse, the old mill, the rope ferry and the lantern festival. Castaways and bottles with notes in them float by now and then, a dog is in the water around mile 6, a paddle steamer overtakes every few miles, folk on the banks wave as you pass, and on fine days a hot air balloon may drift over. The seasons turn every four days: summer storms bring lightning, autumn brings geese going south, and winter brings ice floes, slower fishing and a snowman on deck. Of an evening the crew gather by a lantern for a fiddle tune, and once the stores are full they dress the boat with bunting, flower boxes and paint.
 
 ## For a look without playing
 

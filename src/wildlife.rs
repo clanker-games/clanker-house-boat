@@ -340,7 +340,14 @@ fn birds(w: &World, d: &mut DrawList) {
     // Across the view in screen space, slightly downstream as the boat goes.
     let start = vec2(-40.0, 30.0 + unit(hash(h, 1)) * (VIEW.y - 120.0));
     let lead = start + vec2(k * (VIEW.x + 80.0), (unit(hash(h, 2)) - 0.5) * 60.0 * k);
-    let count = 3 + hash(h, 3) % 5;
+    // In autumn they are geese going south: more of them, grey and brown.
+    let autumn = w.season() == crate::weather::Season::Autumn;
+    let count = 3 + hash(h, 3) % 5 + if autumn { 4 } else { 0 };
+    let (wing, body) = if autumn {
+        (STONE3, SAND1)
+    } else {
+        (WHITE, SNOW2)
+    };
     let flap = (w.tick / 12).is_multiple_of(2);
     for b in 0..count {
         let row = b.div_ceil(2);
@@ -348,9 +355,9 @@ fn birds(w: &World, d: &mut DrawList) {
         let p = fl(w.camera + lead - vec2(row as f32 * 7.0, side * row as f32 * 5.0));
         let (back, spread) = if flap { (2.0, 4.0) } else { (4.0, 2.5) };
         let id = hash(h, 10 + b);
-        d.line(p, p + vec2(-back, -spread), WHITE).tag("bird", id);
-        d.line(p, p + vec2(-back, spread), WHITE).tag("bird", id);
-        d.rect(Rect::new(p.x - 1.0, p.y, 2.0, 1.0), SNOW2)
+        d.line(p, p + vec2(-back, -spread), wing).tag("bird", id);
+        d.line(p, p + vec2(-back, spread), wing).tag("bird", id);
+        d.rect(Rect::new(p.x - 1.0, p.y, 2.0, 1.0), body)
             .tag("bird", id);
         // Its shadow on the ground, far below.
         d.rect(Rect::new(p.x - 2.0, p.y + 40.0, 4.0, 1.0), INK)

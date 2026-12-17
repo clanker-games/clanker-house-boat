@@ -41,3 +41,59 @@ fn winter_snows_where_summer_rains() {
     assert!(d.tagged("snow").next().is_some());
     assert!(d.tagged("rain").next().is_none());
 }
+
+fn tags(w: &World, tag: &str) -> usize {
+    let mut d = DrawList::default();
+    w.draw(&mut d);
+    d.tagged(tag).count()
+}
+
+#[test]
+fn the_crew_build_a_snowman_when_winter_comes_and_it_melts_in_spring() {
+    let mut t = Tuning {
+        start: "homestead".into(),
+        ..Tuning::default()
+    };
+    t.day.weather = "clear".into();
+    // Day 8, an hour before midnight: the last of autumn.
+    t.day.start_hour = 7.0 * 24.0 + 23.0;
+    let mut w = World::new(3, t);
+    let mut events = Vec::new();
+    assert_eq!(w.season(), Season::Autumn);
+    assert_eq!(tags(&w, "snowman"), 0);
+    for _ in 0..1200 {
+        w.step(&Input::default(), &mut events);
+    }
+    assert_eq!(w.season(), Season::Winter);
+    assert!(tags(&w, "snowman") > 0);
+    assert!(w.log.iter().any(|l| l.text.contains("snowman")));
+    // Into spring.
+    for _ in 0..4 * 14400 {
+        w.step(&Input::default(), &mut events);
+        events.clear();
+    }
+    assert_eq!(w.season(), Season::Spring);
+    assert_eq!(tags(&w, "snowman"), 0);
+}
+
+#[test]
+fn autumn_birds_are_geese_in_bigger_flocks() {
+    let flock = |start_hour: f32| {
+        let mut t = Tuning::default();
+        t.day.weather = "clear".into();
+        t.day.start_hour = start_hour;
+        let mut w = World::new(2, t);
+        let mut events = Vec::new();
+        let mut most = 0;
+        for _ in 0..12000 {
+            w.step(&Input::default(), &mut events);
+            if w.tick.is_multiple_of(50) {
+                most = most.max(tags(&w, "bird") / 3);
+            }
+        }
+        most
+    };
+    let summer = flock(8.0);
+    let autumn = flock(4.0 * 24.0 + 8.0);
+    assert!(summer > 0 && autumn > summer, "summer {summer}, autumn {autumn}");
+}

@@ -942,6 +942,15 @@ impl World {
                 Weather::Fog => format!("Day {day}: thick fog on the water."),
             };
             self.say(line);
+            let days = self.tuning.day.season_days;
+            let winter = weather::Season::Winter;
+            if weather::Season::of_day(day, days) == winter
+                && weather::Season::of_day(day.saturating_sub(1), days) != winter
+                && !self.crew.is_empty()
+                && boat_draw::snowman_cell(self).is_some()
+            {
+                self.say("Snow on the deck! The crew build a snowman by the rail.");
+            }
             self.dress_up(day);
         }
         let weather = self.weather();

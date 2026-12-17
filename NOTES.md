@@ -33,6 +33,7 @@ v0.3, dated today, and commits nothing. -->
 - Each time round the landmarks change a little: the barge spills more, the keeper's parcel grows, more herons stand in the shallows, and the lantern festival comes in blue and silver, then green and gold.
 - In the old town, chimneys smoke in the mornings and evenings, and most of the day in winter.
 - Left to their own plan, the crew finish a third floor as a roof garden: planters, lamps and a lookout up top. Cabins stay on the floor below.
+- When winter comes the crew build a snowman on deck, and it stands till spring. In autumn the birds overhead are geese going south, in bigger flocks.
 - Now and then a green bottle floats by with a note in it. Hook it and the note shows in the log: twelve of them, in order, from a boat that went down the river before.
 - Right (or D) speeds the river up to two, four or eight times, for watching a long voyage go by; left (or A) slows it down again. The pace shows at the top right. Build mode always goes at the plain pace, and the keys don't stop the watching.
 - Now and then on a fine day out of winter, a striped hot air balloon drifts slowly over the river, its shadow sliding along below it.
