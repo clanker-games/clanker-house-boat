@@ -160,7 +160,7 @@ fn roof(d: &mut DrawList, b: &Boat, c: &BoatCell, r: Rect) {
 }
 
 /// A room on its cell.
-fn room(w: &World, d: &mut DrawList, r: Rect, c: &BoatCell) {
+pub fn room(w: &World, d: &mut DrawList, r: Rect, c: &BoatCell) {
     let center = r.center();
     let f = c.floor as u32;
     match c.room {

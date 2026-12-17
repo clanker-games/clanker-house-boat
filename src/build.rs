@@ -1,0 +1,422 @@
+//! Building: what each piece costs, where it may go, and the build mode the
+//! player works in (a bar of tools, a cursor on the boat's grid, a floor shown).
+
+use engine::prelude::*;
+use serde::{Deserialize, Serialize};
+
+use crate::boat::{Boat, FLOORS, GRID_H, GRID_W, Room};
+use crate::river::River;
+use crate::stores::Stores;
+
+/// What the build bar holds: more boat, or a room on a cell.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Tool {
+    /// A hull cell on the deck, or a floor cell above one.
+    Hull,
+    Room(Room),
+}
+
+/// The bar, in the order of its digit keys: 1 is the hull.
+pub const BAR: [Tool; 13] = [
+    Tool::Hull,
+    Tool::Room(Room::Crate),
+    Tool::Room(Room::Barrel),
+    Tool::Room(Room::Fishing),
+    Tool::Room(Room::Planter),
+    Tool::Room(Room::Bed),
+    Tool::Room(Room::Stove),
+    Tool::Room(Room::Lantern),
+    Tool::Room(Room::Workbench),
+    Tool::Room(Room::Stairs),
+    Tool::Room(Room::Sail),
+    Tool::Room(Room::Cabin),
+    Tool::Room(Room::Lookout),
+];
+
+impl Tool {
+    pub fn name(self, floor: u8) -> &'static str {
+        match self {
+            Tool::Hull if floor == 0 => "Hull",
+            Tool::Hull => "Floor",
+            Tool::Room(r) => r.name(),
+        }
+    }
+
+    /// What it costs.
+    pub fn cost(self) -> Stores {
+        match self {
+            Tool::Hull => Stores::new(4, 0, 0, 0, 0),
+            Tool::Room(r) => match r {
+                Room::Deck => Stores::default(),
+                Room::Crate => Stores::new(3, 0, 0, 0, 0),
+                Room::Barrel => Stores::new(3, 1, 0, 0, 0),
+                Room::Fishing => Stores::new(2, 1, 0, 0, 0),
+                Room::Planter => Stores::new(3, 0, 0, 1, 2),
+                Room::Bed => Stores::new(3, 0, 3, 0, 0),
+                Room::Stove => Stores::new(1, 4, 0, 0, 0),
+                Room::Lantern => Stores::new(1, 1, 1, 0, 0),
+                Room::Workbench => Stores::new(4, 2, 0, 0, 0),
+                Room::Stairs => Stores::new(4, 1, 0, 0, 0),
+                Room::Sail => Stores::new(3, 0, 4, 0, 0),
+                Room::Cabin => Stores::new(5, 1, 1, 0, 0),
+                Room::Lookout => Stores::new(4, 1, 1, 0, 0),
+            },
+        }
+    }
+
+    /// One line on what it is for, for the bar.
+    pub fn about(self, floor: u8) -> &'static str {
+        match self {
+            Tool::Hull if floor == 0 => "more deck: must touch the boat",
+            Tool::Hull => "a floor above: over the boat, reached by stairs",
+            Tool::Room(r) => match r {
+                Room::Deck => "open deck",
+                Room::Crate => "holds more wood, scrap, cloth and food",
+                Room::Barrel => "holds water; fills in the rain",
+                Room::Fishing => "a crew member fishes here; one more hook",
+                Room::Planter => "grows food, faster in the sun up top",
+                Room::Bed => "crew sleep here; room for one more crew",
+                Room::Stove => "cooks fish into meals, warms the night",
+                Room::Lantern => "light at night; cheers the crew",
+                Room::Workbench => "the crew fix leaks faster",
+                Room::Stairs => "leads to the floor above",
+                Room::Sail => "the boat goes faster",
+                Room::Cabin => "a roof over a floor cell; cosy",
+                Room::Lookout => "top floor: the helm sees further",
+            },
+        }
+    }
+}
+
+/// Why a piece cannot go somewhere.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Refusal {
+    OffGrid,
+    Taken,
+    NotTouching,
+    OnLand,
+    NothingBelow,
+    NoStairs,
+    NoCell,
+    NotDeck,
+    WrongFloor,
+    Short,
+}
+
+impl Refusal {
+    pub fn text(self) -> &'static str {
+        match self {
+            Refusal::OffGrid => "too far from the boat",
+            Refusal::Taken => "already built",
+            Refusal::NotTouching => "must touch the boat",
+            Refusal::OnLand => "too near the bank",
+            Refusal::NothingBelow => "needs a cell below",
+            Refusal::NoStairs => "needs stairs below to start a floor",
+            Refusal::NoCell => "build hull or floor here first",
+            Refusal::NotDeck => "clear this cell first (right click)",
+            Refusal::WrongFloor => "not on this floor",
+            Refusal::Short => "not enough in the stores",
+        }
+    }
+}
+
+/// Whether `tool` can go at (floor, col, row), stores aside.
+pub fn place_ok(boat: &Boat, river: &River, tool: Tool, floor: u8, col: i32, row: i32) -> Result<(), Refusal> {
+    if !(0..GRID_W).contains(&col) || !(0..GRID_H).contains(&row) || floor >= FLOORS {
+        return Err(Refusal::OffGrid);
+    }
+    match tool {
+        Tool::Hull => {
+            if boat.has(floor, col, row) {
+                return Err(Refusal::Taken);
+            }
+            if floor == 0 {
+                let touching = Boat::neighbours(col, row).iter().any(|&(c, r)| boat.has(0, c, r));
+                if !touching {
+                    return Err(Refusal::NotTouching);
+                }
+                let r = boat.cell_rect(col, row);
+                let corners = [r.center(), r.center() + vec2(0.0, -5.0), r.center() + vec2(0.0, 5.0)];
+                if !corners.iter().all(|&p| river.in_water(p)) {
+                    return Err(Refusal::OnLand);
+                }
+                Ok(())
+            } else {
+                if !boat.has(floor - 1, col, row) {
+                    return Err(Refusal::NothingBelow);
+                }
+                let on_floor = boat.cells.iter().any(|c| c.floor == floor);
+                if !on_floor {
+                    // A new floor starts over stairs.
+                    let stairs = boat.cell(floor - 1, col, row).is_some_and(|c| c.room == Room::Stairs);
+                    return if stairs { Ok(()) } else { Err(Refusal::NoStairs) };
+                }
+                let touching = Boat::neighbours(col, row).iter().any(|&(c, r)| boat.has(floor, c, r));
+                let stairs = boat.cell(floor - 1, col, row).is_some_and(|c| c.room == Room::Stairs);
+                if touching || stairs { Ok(()) } else { Err(Refusal::NotTouching) }
+            }
+        }
+        Tool::Room(room) => {
+            let Some(cell) = boat.cell(floor, col, row) else {
+                return Err(Refusal::NoCell);
+            };
+            if cell.room != Room::Deck {
+                return Err(if cell.room == room { Refusal::Taken } else { Refusal::NotDeck });
+            }
+            let ok_floor = match room {
+                Room::Cabin => floor > 0,
+                Room::Lookout => floor > 0 && floor + 1 == FLOORS.min(boat.top_floor() + 1),
+                Room::Stairs => floor + 1 < FLOORS && !boat.has(floor + 1, col, row),
+                Room::Fishing => floor == 0,
+                _ => true,
+            };
+            if !ok_floor {
+                return Err(Refusal::WrongFloor);
+            }
+            Ok(())
+        }
+    }
+}
+
+/// Whether `tool` can be built there with these stores.
+pub fn can_build(boat: &Boat, river: &River, stores: &Stores, tool: Tool, floor: u8, col: i32, row: i32) -> Result<(), Refusal> {
+    place_ok(boat, river, tool, floor, col, row)?;
+    if stores.has(&tool.cost()) { Ok(()) } else { Err(Refusal::Short) }
+}
+
+/// Builds it: takes the cost and changes the boat. The caller checked `can_build`.
+pub fn build(boat: &mut Boat, stores: &mut Stores, tool: Tool, floor: u8, col: i32, row: i32) {
+    stores.take(&tool.cost());
+    match tool {
+        Tool::Hull => {
+            boat.cells.push(crate::boat::BoatCell { floor, col, row, room: Room::Deck, leak: 0, fill: 0 });
+            // Keep the cells in a fixed order: floor, row, col.
+            boat.cells.sort_by_key(|c| (c.floor, c.row, c.col));
+        }
+        Tool::Room(room) => boat.set_room(floor, col, row, room),
+    }
+}
+
+/// Clears a room back to deck, giving back half its cost. Returns what came back.
+pub fn clear(boat: &mut Boat, stores: &mut Stores, caps: &Stores, floor: u8, col: i32, row: i32) -> Option<Stores> {
+    let room = boat.cell(floor, col, row)?.room;
+    if room == Room::Deck {
+        return None;
+    }
+    // Stairs with a floor above them stay: the floor would lose its way up.
+    if room == Room::Stairs && boat.has(floor + 1, col, row) {
+        let others = boat.cells.iter().filter(|c| c.floor == floor && c.room == Room::Stairs).count();
+        if others <= 1 {
+            return None;
+        }
+    }
+    boat.set_room(floor, col, row, Room::Deck);
+    let cost = Tool::Room(room).cost();
+    let mut back = Stores::default();
+    for g in crate::stores::Good::ALL {
+        *back.get_mut(g) = stores.add(g, cost.get(g) / 2, caps);
+    }
+    Some(back)
+}
+
+/// The build mode's state.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct BuildMode {
+    pub open: bool,
+    /// The index in `BAR` of the tool picked.
+    pub tool: usize,
+    /// The floor shown and built on.
+    pub floor: u8,
+    /// The cursor's cell on the grid.
+    pub cursor: (i32, i32),
+    /// The last refusal, shown for a moment, and steps it has left.
+    pub refused: Option<(Refusal, u32)>,
+}
+
+impl BuildMode {
+    pub fn new() -> BuildMode {
+        BuildMode { open: false, tool: 0, floor: 0, cursor: (11, 4), refused: None }
+    }
+
+    pub fn tool(&self) -> Tool {
+        BAR[self.tool.min(BAR.len() - 1)]
+    }
+}
+
+impl Default for BuildMode {
+    fn default() -> Self {
+        BuildMode::new()
+    }
+}
+
+/// The crew's own plan for growing the boat while it is left to itself: the
+/// next piece worth building, if the stores have it. Hull first while the boat
+/// is small, then the rooms a boat needs, then wider and taller.
+pub fn next_by_plan(boat: &Boat, river: &River, stores: &Stores) -> Option<(Tool, u8, i32, i32)> {
+    let hull = boat.hull_count();
+    let want: &[(Room, usize)] = &[
+        (Room::Crate, 2),
+        (Room::Bed, 1),
+        (Room::Barrel, 2),
+        (Room::Planter, 1),
+        (Room::Stove, 1),
+        (Room::Lantern, 1),
+        (Room::Fishing, 2),
+        (Room::Bed, 2),
+        (Room::Sail, 1),
+        (Room::Stairs, 1),
+        (Room::Workbench, 1),
+        (Room::Crate, 3),
+        (Room::Planter, 3),
+        (Room::Lantern, 3),
+        (Room::Barrel, 3),
+        (Room::Bed, 3),
+        (Room::Sail, 2),
+    ];
+    let decks = boat.hull().filter(|c| c.room == Room::Deck).count();
+    // Grow the hull when there is little open deck left.
+    if (hull < 15 || decks < 3)
+        && let Some(spot) = hull_spot(boat, river)
+    {
+        return stores.has(&Tool::Hull.cost()).then_some((Tool::Hull, 0, spot.0, spot.1));
+    }
+    for &(room, n) in want {
+        if boat.count(room) >= n {
+            continue;
+        }
+        let tool = Tool::Room(room);
+        if !stores.has(&tool.cost()) {
+            return None;
+        }
+        // Fishing spots go on the edge; the rest anywhere on open deck, the
+        // middle first so the edges stay walkable.
+        let mut best: Option<(i32, u8, i32, i32)> = None;
+        for c in &boat.cells {
+            if place_ok(boat, river, tool, c.floor, c.col, c.row).is_err() {
+                continue;
+            }
+            let edge = Boat::neighbours(c.col, c.row).iter().filter(|&&(nc, nr)| !boat.has(c.floor, nc, nr)).count() as i32;
+            let score = if room == Room::Fishing || room == Room::Sail { edge * 10 } else { -edge * 10 } - c.col;
+            if best.is_none_or(|b| score > b.0) {
+                best = Some((score, c.floor, c.col, c.row));
+            }
+        }
+        if let Some((_, f, col, row)) = best {
+            return Some((tool, f, col, row));
+        }
+        // No open deck: more hull.
+        let spot = hull_spot(boat, river)?;
+        return stores.has(&Tool::Hull.cost()).then_some((Tool::Hull, 0, spot.0, spot.1));
+    }
+    // Up top: a floor over part of the deck once it is roomy, a cabin roof over
+    // half of it, planters in the sun, and a lookout on the highest floor.
+    if hull >= 20 {
+        let on = |f: u8| boat.cells.iter().filter(|c| c.floor == f).count();
+        for f in 1..FLOORS {
+            let below = on(f - 1);
+            let limit = if f == 1 { hull / 3 } else { on(1) / 2 };
+            if on(f) >= limit || below == 0 {
+                continue;
+            }
+            if let Some(spot) = floor_spot(boat, river, f) {
+                return stores.has(&Tool::Hull.cost()).then_some((Tool::Hull, f, spot.0, spot.1));
+            }
+        }
+        let up: &[(Room, usize)] = &[(Room::Cabin, 3), (Room::Planter, 4), (Room::Lantern, 4), (Room::Lookout, 1), (Room::Cabin, 8), (Room::Sail, 3)];
+        for &(room, n) in up {
+            if boat.count(room) >= n {
+                continue;
+            }
+            let tool = Tool::Room(room);
+            let spot = boat.cells.iter().filter(|c| c.floor > 0).find(|c| place_ok(boat, river, tool, c.floor, c.col, c.row).is_ok());
+            if let Some(c) = spot {
+                return stores.has(&tool.cost()).then_some((tool, c.floor, c.col, c.row));
+            }
+        }
+        // Stairs up to the next floor, from the floor below it.
+        for f in 1..FLOORS - 1 {
+            if on(f) >= 4 && on(f + 1) == 0 && !boat.cells.iter().any(|c| c.floor == f && c.room == Room::Stairs) {
+                let tool = Tool::Room(Room::Stairs);
+                let spot = boat.cells.iter().filter(|c| c.floor == f).find(|c| place_ok(boat, river, tool, f, c.col, c.row).is_ok());
+                if let Some(c) = spot {
+                    return stores.has(&tool.cost()).then_some((tool, f, c.col, c.row));
+                }
+            }
+        }
+    }
+    let spot = hull_spot(boat, river)?;
+    (stores.has(&Tool::Hull.cost()) && hull < 60).then_some((Tool::Hull, 0, spot.0, spot.1))
+}
+
+/// The next floor cell above: beside the others, toward the middle of the boat.
+fn floor_spot(boat: &Boat, river: &River, f: u8) -> Option<(i32, i32)> {
+    let (c0, r0, c1, r1) = boat.hull_cells_box();
+    let mid = vec2((c0 + c1) as f32 * 0.5, (r0 + r1) as f32 * 0.5);
+    let mut best: Option<(f32, i32, i32)> = None;
+    for c in boat.cells.iter().filter(|c| c.floor + 1 == f) {
+        if place_ok(boat, river, Tool::Hull, f, c.col, c.row).is_err() {
+            continue;
+        }
+        let around = Boat::neighbours(c.col, c.row).iter().filter(|&&(nc, nr)| boat.has(f, nc, nr)).count() as f32;
+        let score = around * 4.0 - (vec2(c.col as f32, c.row as f32) - mid).length();
+        if best.is_none_or(|b| score > b.0) {
+            best = Some((score, c.col, c.row));
+        }
+    }
+    best.map(|(_, c, r)| (c, r))
+}
+
+/// The best place for one more hull cell: keep the boat a long, low shape,
+/// growing down the river before across it.
+fn hull_spot(boat: &Boat, river: &River) -> Option<(i32, i32)> {
+    let (c0, r0, c1, r1) = boat.hull_cells_box();
+    let wide = r1 - r0 + 1;
+    let long = c1 - c0 + 1;
+    let mut best: Option<(i32, i32, i32)> = None;
+    for col in 0..GRID_W {
+        for row in 0..GRID_H {
+            if place_ok(boat, river, Tool::Hull, 0, col, row).is_err() {
+                continue;
+            }
+            let around = Boat::neighbours(col, row).iter().filter(|&&(c, r)| boat.has(0, c, r)).count() as i32;
+            let mid = (GRID_H / 2 - row).abs();
+            let grows_long = col < c0 || col > c1;
+            let grows_wide = row < r0 || row > r1;
+            let mut score = around * 20 - mid * 3;
+            if grows_wide && wide * 2 >= long {
+                score -= 40;
+            }
+            if grows_long {
+                score -= 5;
+            }
+            if best.is_none_or(|b| score > b.0) {
+                best = Some((score, col, row));
+            }
+        }
+    }
+    best.map(|(_, c, r)| (c, r))
+}
+
+/// The build bar along the bottom of the screen, in canvas pixels.
+pub const SLOT_W: f32 = 48.0;
+pub const BAR_Y: f32 = crate::VIEW_H - 26.0;
+
+/// The canvas rect of slot `i` of the bar.
+pub fn slot_rect(i: usize) -> Rect {
+    let x0 = (crate::VIEW_W - SLOT_W * BAR.len() as f32) * 0.5;
+    Rect::new(x0 + i as f32 * SLOT_W, BAR_Y, SLOT_W - 2.0, 24.0)
+}
+
+/// The button that opens build mode, bottom right.
+pub fn button_rect() -> Rect {
+    Rect::new(crate::VIEW_W - 100.0, crate::VIEW_H - 16.0, 96.0, 13.0)
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BuildTuning {
+    /// Whether the crew build by their own plan while the helm is on auto.
+    pub auto: bool,
+    /// Steps between the crew's builds.
+    pub auto_every: u32,
+}

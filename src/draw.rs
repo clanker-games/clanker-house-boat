@@ -5,6 +5,7 @@ use engine::prelude::*;
 
 use crate::colors::*;
 use crate::river::{REACH, River, Region, hash, hash3, index_of, unit};
+use crate::build::{self, Tool};
 use crate::flotsam::{Item, Kind};
 use crate::stores::Good;
 use crate::{VIEW_H, VIEW_W, World};
@@ -54,6 +55,9 @@ pub fn world(w: &World, d: &mut DrawList) {
     flotsam(w, d);
     crate::boat_draw::boat(w, d);
     hooks(w, d);
+    if w.build.open {
+        build_overlay(w, d);
+    }
     trees(w, d);
 }
 
@@ -476,6 +480,7 @@ pub fn hud(w: &World, d: &mut DrawList) {
     let helm_color = if w.helm_is_auto() { FIELD3 } else { WHITE };
     d.text(vec2(crate::VIEW_W - 8.0 * helm.len() as f32 - 4.0, 2.0), helm, helm_color).tag("hud", 2);
 
+    build_bar(w, d);
     let caps = crate::stores::caps(&w.boat);
     let mut x = 4.0;
     d.rect(Rect::new(0.0, 12.0, 5.0 * 66.0 + 4.0, 11.0), INK).blend(Blend::Darker).tag("hud", 3);
@@ -487,4 +492,123 @@ pub fn hud(w: &World, d: &mut DrawList) {
         d.text(vec2(x + 10.0, 14.0), format!("{have}/{cap}"), color).tag("hud", 4);
         x += 66.0;
     }
+}
+
+/// In build mode: where hull could go, and the piece at the cursor, green if it
+/// can be built there and red if not.
+fn build_overlay(w: &World, d: &mut DrawList) {
+    let b = &w.boat;
+    let f = w.build.floor;
+    let up = crate::boat_draw::lift(f);
+    let tool = w.build.tool();
+    if tool == Tool::Hull {
+        let mut n = 0;
+        for col in 0..crate::boat::GRID_W {
+            for row in 0..crate::boat::GRID_H {
+                if build::place_ok(b, &w.river, tool, f, col, row).is_ok() {
+                    let r = b.cell_rect(col, row);
+                    d.rect_outline(Rect::new(r.x + 2.0, r.y + 2.0 - up, r.w - 4.0, r.h - 4.0), FOAM).tag("spot", n);
+                    n += 1;
+                }
+            }
+        }
+    }
+    let (col, row) = w.build.cursor;
+    let r = b.cell_rect(col, row);
+    let r = Rect::new(r.x, r.y - up, r.w, r.h);
+    let ok = build::can_build(b, &w.river, &w.stores, tool, f, col, row);
+    if ok.is_ok() {
+        if let Tool::Room(room) = tool {
+            let cell = crate::boat::BoatCell { floor: f, col, row, room, leak: 0, fill: 1200 };
+            crate::boat_draw::room(w, d, r, &cell);
+        } else {
+            d.rect(r, if f == 0 { WOOD2 } else { WOOD3 }).tag("ghost", 0);
+        }
+    }
+    let color = if ok.is_ok() { FIELD3 } else { ROOF3 };
+    d.rect_outline(Rect::new(r.x - 1.0, r.y - 1.0, r.w + 2.0, r.h + 2.0), color).tag("cursor", 0);
+    if (w.tick / 20).is_multiple_of(2) {
+        d.rect_outline(r, WHITE).tag("cursor", 1);
+    }
+}
+
+/// A cost as icons and numbers, from `at`; returns the x it ended at.
+fn cost_line(d: &mut DrawList, at: Vec2, cost: &crate::stores::Stores, stores: &crate::stores::Stores) -> f32 {
+    let mut x = at.x;
+    for g in Good::ALL {
+        let n = cost.get(g);
+        if n == 0 {
+            continue;
+        }
+        good_icon(d, vec2(x, at.y), g);
+        let color = if stores.get(g) >= n { WHITE } else { ROOF3 };
+        d.text(vec2(x + 9.0, at.y), format!("{n}"), color).tag("hud", 6);
+        x += 9.0 + 8.0 * format!("{n}").len() as f32 + 5.0;
+    }
+    x
+}
+
+/// The build bar and its line of help, or the button that opens it.
+pub fn build_bar(w: &World, d: &mut DrawList) {
+    d.camera(Vec2::ZERO);
+    if !w.build.open {
+        let r = build::button_rect();
+        d.rect(r, INK).blend(Blend::Darker).tag("hud", 7);
+        d.rect_outline(r, WOOD3).tag("hud", 7);
+        d.text(vec2(r.x + 4.0, r.y + 3.0), "BUILD {start}", WHITE).tag("hud", 7);
+        return;
+    }
+    let f = w.build.floor;
+    let first = build::slot_rect(0);
+    let last = build::slot_rect(build::BAR.len() - 1);
+    d.rect(Rect::new(first.x - 4.0, first.y - 14.0, last.right() - first.x + 8.0, 40.0), INK)
+        .blend(Blend::Darker)
+        .tag("hud", 8);
+    d.rect(Rect::new(first.x - 4.0, first.y - 14.0, last.right() - first.x + 8.0, 40.0), INK)
+        .blend(Blend::Darker)
+        .tag("hud", 8);
+    for (i, &tool) in build::BAR.iter().enumerate() {
+        let r = build::slot_rect(i);
+        let picked = i == w.build.tool;
+        let can = w.stores.has(&tool.cost());
+        d.rect(r, if picked { WOOD1 } else { INK }).tag("slot", i as u32);
+        d.rect_outline(r, if picked { WHITE } else if can { WOOD2 } else { STONE0 }).tag("slot", i as u32);
+        let cell_r = Rect::new(r.x + 3.0, r.y + 6.0, 12.0, 12.0);
+        match tool {
+            Tool::Hull => {
+                d.rect(cell_r, WOOD2).tag("slot", i as u32);
+                d.rect(Rect::new(cell_r.x, cell_r.y + 3.0, 12.0, 1.0), WOOD1).tag("slot", i as u32);
+                d.rect(Rect::new(cell_r.x, cell_r.y + 7.0, 12.0, 1.0), WOOD1).tag("slot", i as u32);
+            }
+            Tool::Room(room) => {
+                let cell = crate::boat::BoatCell { floor: f, col: 0, row: 0, room, leak: 0, fill: 1200 };
+                if room == crate::boat::Room::Cabin {
+                    d.rect(cell_r, ROOF2).tag("slot", i as u32);
+                    d.rect(Rect::new(cell_r.x, cell_r.y + 6.0, 12.0, 6.0), ROOF1).tag("slot", i as u32);
+                } else {
+                    d.rect(cell_r, WOOD2).tag("slot", i as u32);
+                    crate::boat_draw::room(w, d, cell_r, &cell);
+                }
+            }
+        }
+        let key = match i {
+            0..=8 => format!("{}", i + 1),
+            9 => "0".to_string(),
+            _ => String::new(),
+        };
+        d.text(vec2(r.x + 19.0, r.y + 3.0), key, if can { WHITE } else { STONE2 }).tag("slot", i as u32);
+    }
+    // The picked tool: its name, its cost, what it is for, or why it was refused.
+    let tool = w.build.tool();
+    let y = first.y - 11.0;
+    let name = tool.name(f).to_uppercase();
+    d.text(vec2(first.x, y), name.clone(), WHITE).tag("hud", 9);
+    let x = cost_line(d, vec2(first.x + 8.0 * name.len() as f32 + 8.0, y), &tool.cost(), &w.stores);
+    let (line, color) = match w.build.refused {
+        Some((why, _)) => (why.text(), ROOF3),
+        None => (tool.about(f), STONE3),
+    };
+    d.text(vec2(x + 4.0, y), line, color).tag("hud", 10);
+    let floor = format!("FLOOR {} {{b}}", f);
+    d.text(vec2(last.right() - 8.0 * floor.len() as f32 + 16.0, y), floor, FIELD3).tag("hud", 11);
 }

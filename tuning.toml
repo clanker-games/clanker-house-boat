@@ -34,3 +34,7 @@ auto_every = 60
 length = 14400
 start_hour = 7.0
 fish_every = 900
+
+[build]
+auto = true               # the crew build by their own plan while the boat is left alone
+auto_every = 600          # steps between their builds

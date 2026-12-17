@@ -5,6 +5,7 @@
 
 pub mod boat;
 pub mod boat_draw;
+pub mod build;
 pub mod colors;
 pub mod draw;
 pub mod flotsam;
@@ -16,6 +17,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use boat::{Boat, BoatTuning, Knock, Room};
+use build::{BuildMode, BuildTuning, Refusal, Tool};
 use flotsam::{Flotsam, FlotsamTuning, Kind};
 use stores::{Good, Stores};
 use river::River;
@@ -35,6 +37,7 @@ pub struct Tuning {
     pub camera: CameraTuning,
     pub flotsam: FlotsamTuning,
     pub day: DayTuning,
+    pub build: BuildTuning,
 }
 
 /// The clock and the fishing.
@@ -94,6 +97,12 @@ pub enum Event {
     Landed { kind: Kind, wood: u32, scrap: u32, cloth: u32, food: u32, water: u32, x: f32, y: f32 },
     /// A fishing spot caught a fish.
     Fish { col: i32, row: i32 },
+    /// A piece was built, by the player or by the crew's own plan.
+    Built { tool: Tool, floor: u8, col: i32, row: i32, by_crew: bool },
+    /// A build was refused.
+    Refused { reason: Refusal },
+    /// A room was cleared back to deck.
+    Cleared { floor: u8, col: i32, row: i32 },
 }
 
 /// The whole state of the game.
@@ -119,12 +128,15 @@ pub struct World {
     pub stores: Stores,
     /// Steps until the next fish, per fishing spot, in the order of the boat's cells.
     pub fish_wait: u32,
+    pub build: BuildMode,
+    /// Steps until the crew's next build of their own.
+    pub plan_wait: u32,
 }
 
 impl World {
     /// The steering of this step: the player's, or the autopilot's.
     fn steer(&self, input: &Input) -> f32 {
-        let player = input.axis_y();
+        let player = if self.build.open { 0.0 } else { input.axis_y() };
         if player != 0.0 {
             return player;
         }
@@ -139,7 +151,116 @@ impl World {
 
     /// Whether the autopilot has the helm.
     pub fn helm_is_auto(&self) -> bool {
-        self.idle >= self.tuning.camera.idle_helm
+        self.build.open || self.idle >= self.tuning.camera.idle_helm
+    }
+
+    /// Whether the crew build by their plan now: the boat is left to itself.
+    pub fn crew_builds(&self) -> bool {
+        self.tuning.build.auto && !self.build.open && self.idle >= self.tuning.camera.idle_helm
+    }
+
+    fn try_build(&mut self, tool: Tool, floor: u8, col: i32, row: i32, by_crew: bool, events: &mut Vec<Event>) -> bool {
+        match build::can_build(&self.boat, &self.river, &self.stores, tool, floor, col, row) {
+            Ok(()) => {
+                build::build(&mut self.boat, &mut self.stores, tool, floor, col, row);
+                events.push(Event::Built { tool, floor, col, row, by_crew });
+                true
+            }
+            Err(reason) => {
+                if !by_crew {
+                    self.build.refused = Some((reason, 120));
+                    events.push(Event::Refused { reason });
+                }
+                false
+            }
+        }
+    }
+
+    fn step_build(&mut self, input: &Input, pressed: &Input, events: &mut Vec<Event>) {
+        if let Some((_, left)) = &mut self.build.refused {
+            *left = left.saturating_sub(1);
+            if *left == 0 {
+                self.build.refused = None;
+            }
+        }
+        let at = input.pointer.map(|(x, y)| vec2(x as f32, y as f32));
+        let on_button = at.is_some_and(|p| build::button_rect().contains(p));
+        if pressed.start || (pressed.mouse_left && on_button) {
+            self.build.open = !self.build.open;
+            self.build.refused = None;
+            if self.build.open {
+                let (c0, r0, c1, r1) = self.boat.hull_cells_box();
+                self.build.cursor = ((c0 + c1) / 2, (r0 + r1) / 2);
+            }
+            return;
+        }
+        if !self.build.open {
+            if self.crew_builds() {
+                if self.plan_wait > 0 {
+                    self.plan_wait -= 1;
+                } else {
+                    self.plan_wait = self.tuning.build.auto_every;
+                    if let Some((tool, f, col, row)) = build::next_by_plan(&self.boat, &self.river, &self.stores) {
+                        self.try_build(tool, f, col, row, true, events);
+                    }
+                }
+            }
+            return;
+        }
+        let digits = pressed.digits();
+        for (n, &down) in digits.iter().enumerate() {
+            if down {
+                self.build.tool = if n == 0 { 9 } else { n - 1 };
+            }
+        }
+        if input.wheel != 0 {
+            let len = build::BAR.len() as i32;
+            self.build.tool = (self.build.tool as i32 + input.wheel.signum()).rem_euclid(len) as usize;
+        }
+        if pressed.b {
+            let floors = (self.boat.top_floor() + 2).min(boat::FLOORS);
+            self.build.floor = (self.build.floor + 1) % floors;
+        }
+        let (mut col, mut row) = self.build.cursor;
+        if pressed.left {
+            col -= 1;
+        }
+        if pressed.right {
+            col += 1;
+        }
+        if pressed.up {
+            row -= 1;
+        }
+        if pressed.down {
+            row += 1;
+        }
+        let on_bar = at.is_some_and(|p| p.y >= build::BAR_Y);
+        if let Some(p) = at
+            && !on_bar
+            && input.pointer != self.prev_input.pointer
+        {
+            let world = p + self.camera + vec2(0.0, boat_draw::lift(self.build.floor));
+            (col, row) = self.boat.grid_at(world);
+        }
+        self.build.cursor = (col.clamp(0, boat::GRID_W - 1), row.clamp(0, boat::GRID_H - 1));
+        if pressed.mouse_left && on_bar {
+            if let Some(p) = at
+                && let Some(i) = (0..build::BAR.len()).find(|&i| build::slot_rect(i).contains(p))
+            {
+                self.build.tool = i;
+            }
+            return;
+        }
+        let (col, row) = self.build.cursor;
+        if pressed.a || pressed.mouse_left {
+            self.try_build(self.build.tool(), self.build.floor, col, row, false, events);
+        }
+        if pressed.mouse_right {
+            let caps = stores::caps(&self.boat);
+            if build::clear(&mut self.boat, &mut self.stores, &caps, self.build.floor, col, row).is_some() {
+                events.push(Event::Cleared { floor: self.build.floor, col, row });
+            }
+        }
     }
 
     fn step_camera(&mut self) {
@@ -167,6 +288,7 @@ impl World {
         let caps = stores::caps(&self.boat);
         let max_hooks = self.max_hooks();
         if pressed.mouse_left
+            && !self.build.open
             && let Some(at) = World::pointer(input, self.camera)
             && let Some(item) = self.flotsam.throw_at(&self.boat, at, max_hooks, t)
         {
@@ -218,7 +340,7 @@ impl World {
 
     /// The highest floor drawn in full; floors above it show as outlines.
     pub fn shown_floor(&self) -> u8 {
-        self.boat.top_floor()
+        if self.build.open { self.build.floor } else { self.boat.top_floor() }
     }
 
     /// Whether the stove has a fire in it.
@@ -265,6 +387,8 @@ impl Game for World {
             flotsam: Flotsam::new(0.0),
             stores: stores::START,
             fish_wait: 0,
+            build: BuildMode::new(),
+            plan_wait: 0,
         };
         world.fish_wait = world.tuning.day.fish_every;
         world.camera_y = world.boat.center().y - VIEW_H * 0.5;
@@ -299,6 +423,7 @@ impl Game for World {
             let at = self.boat.cell_rect(c, r).center();
             events.push(Event::Knocked { col: c, row: r, rock, x: at.x, y: at.y });
         }
+        self.step_build(input, &pressed, events);
         self.step_flotsam(input, &pressed, events);
         self.step_fishing(events);
         let mile = self.mile().floor() as u32;
