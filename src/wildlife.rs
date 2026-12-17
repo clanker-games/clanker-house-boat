@@ -37,6 +37,7 @@ fn seen(w: &World, p: Vec2) -> bool {
 
 /// Everything on the water and the banks, under the boat.
 pub fn low(w: &World, d: &mut DrawList) {
+    mist(w, d);
     leaves(w, d);
     dragonflies(w, d);
     ducks(w, d);
@@ -48,6 +49,68 @@ pub fn low(w: &World, d: &mut DrawList) {
     folk(w, d);
     regatta(w, d);
     night_anglers(w, d);
+}
+
+/// How thick the morning mist lies on the water, 0 to 1: still dawns of
+/// spring and autumn, thickest an hour after first light, gone by half past 8.
+pub fn mist_strength(w: &World) -> f32 {
+    use crate::weather::{Season, Weather};
+    if !matches!(w.season(), Season::Autumn | Season::Spring)
+        || !matches!(w.weather(), Weather::Clear | Weather::Cloudy)
+    {
+        return 0.0;
+    }
+    let (_, hour) = w.clock();
+    match hour {
+        h if (4.5..6.0).contains(&h) => (h - 4.5) / 1.5,
+        h if (6.0..7.0).contains(&h) => 1.0,
+        h if (7.0..8.5).contains(&h) => (8.5 - h) / 1.5,
+        _ => 0.0,
+    }
+}
+
+/// Morning mist: long pale wisps lying low on the water, drifting slower
+/// than the current.
+fn mist(w: &World, d: &mut DrawList) {
+    let strength = mist_strength(w);
+    if strength <= 0.0 {
+        return;
+    }
+    const GAP: f32 = 36.0;
+    const DRIFT: f32 = 0.08;
+    let t = w.tick as f32;
+    let shift = t * DRIFT;
+    let cam = w.camera;
+    let first = ((cam.x - 80.0 - shift) / GAP).floor() as i32;
+    let last = ((cam.x + crate::VIEW_W + 20.0 - shift) / GAP).ceil() as i32;
+    for n in first..=last {
+        let h = hash3(w.river.seed ^ 0x3157, n as u32, 11);
+        let x = n as f32 * GAP + unit(hash(h, 1)) * GAP + shift;
+        let across = unit(hash(h, 2)) * 1.6 - 0.8;
+        let sway = 3.0 * trig::sin(t * 0.004 + unit(hash(h, 3)) * core::f32::consts::TAU);
+        let y = w.river.center(x) + across * w.river.half_width(x) + sway;
+        let long = 40.0 + unit(hash(h, 4)) * 50.0;
+        if y < cam.y - 20.0 || y > cam.y + crate::VIEW_H + 20.0 {
+            continue;
+        }
+        // Three layers, each a little shorter and thicker, so it looks soft.
+        for k in 0..3u32 {
+            let kf = k as f32;
+            let len = long * (1.0 - 0.2 * kf);
+            let tall = 3.0 + 2.0 * kf;
+            let a = (strength * (26.0 + 8.0 * kf)) as u8;
+            d.rect(
+                Rect::new(
+                    (x + long * 0.1 * kf).floor(),
+                    (y - tall * 0.5).floor(),
+                    len.floor(),
+                    tall,
+                ),
+                Color::rgba(232, 236, 240, a),
+            )
+            .tag("mist", n as u32);
+        }
+    }
 }
 
 /// Fallen leaves floating down the river in autumn, and blossom petals in

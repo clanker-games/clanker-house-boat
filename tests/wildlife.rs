@@ -459,3 +459,34 @@ fn rain_rings_the_water_but_not_snow_or_sun() {
         "rings in winter snow"
     );
 }
+
+fn mist_at(start_hour: f32, weather: &str) -> usize {
+    let mut t = Tuning::default();
+    t.day.start_hour = start_hour;
+    t.day.weather = weather.into();
+    let mut w = World::new(3, t);
+    let mut events = Vec::new();
+    for _ in 0..60 {
+        w.step(&Input::NONE, &mut events);
+    }
+    let mut d = DrawList::default();
+    w.draw(&mut d);
+    d.tagged("mist").count()
+}
+
+#[test]
+fn mist_lies_on_the_water_on_still_spring_and_autumn_dawns() {
+    let autumn = 4.0 * 24.0;
+    let spring = 12.0 * 24.0;
+    assert!(
+        mist_at(autumn + 6.5, "clear") > 10,
+        "no mist on an autumn dawn"
+    );
+    assert!(
+        mist_at(spring + 6.5, "cloudy") > 10,
+        "no mist on a spring dawn"
+    );
+    assert_eq!(mist_at(autumn + 12.0, "clear"), 0, "mist at noon");
+    assert_eq!(mist_at(autumn + 6.5, "rain"), 0, "mist in the rain");
+    assert_eq!(mist_at(6.5, "clear"), 0, "mist on a summer dawn");
+}
