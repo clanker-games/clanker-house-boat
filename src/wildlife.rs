@@ -939,6 +939,8 @@ fn deer(w: &World, d: &mut DrawList) {
 /// Sheep grazing on the farmland's banks, drifting a little as they eat.
 fn sheep(w: &World, d: &mut DrawList) {
     let spring = w.season() == crate::weather::Season::Spring;
+    // Sheep keep clear of a bonfire and the folk round it.
+    let fires = bonfires(w);
     for (x, h) in stretches(w, 200.0, 0x5EE) {
         if w.river.region(x) != Region::Farmland || unit(h) > 0.6 {
             continue;
@@ -956,7 +958,7 @@ fn sheep(w: &World, d: &mut DrawList) {
             let half = w.river.half_width(px);
             let py = w.river.center(px) + side * (half + 22.0 + unit(hash(hk, 1)) * 40.0);
             let p = fl(vec2(px, py));
-            if !seen(w, p) {
+            if !seen(w, p) || fires.iter().any(|(f, _)| (*f - p).length() < 24.0) {
                 continue;
             }
             d.circle(p + vec2(1.0, 2.0), 3.0, INK)
@@ -1201,14 +1203,33 @@ fn bonfires(w: &World) -> Vec<(Vec2, u32)> {
 fn bonfire_folk(w: &World, d: &mut DrawList) {
     let t = w.tick as f32;
     for (p, h) in bonfires(w) {
-        for k in 0..6u32 {
-            let a = k as f32 * (core::f32::consts::TAU / 6.0);
-            let s = fl(p + vec2(trig::cos(a) * 5.0, trig::sin(a) * 3.5));
-            d.rect(Rect::new(s.x - 1.0, s.y - 1.0, 2.0, 2.0), STONE2)
+        // A scorched patch, then a ring of stones round the hearth, each with
+        // a shadow under it and its top caught by the light.
+        d.ellipse(p + vec2(0.0, 1.0), 9.0, 6.0, INK)
+            .blend(Blend::Darker)
+            .tag("bonfire", h);
+        d.ellipse(p, 5.0, 3.0, STONE0).tag("bonfire", h);
+        for k in 0..8u32 {
+            let a = k as f32 * (core::f32::consts::TAU / 8.0) + 0.2;
+            let s = fl(p + vec2(trig::cos(a) * 6.5, trig::sin(a) * 4.5));
+            d.rect(Rect::new(s.x - 1.0, s.y, 3.0, 1.0), STONE0)
+                .tag("bonfire", h);
+            d.rect(Rect::new(s.x - 1.0, s.y - 1.0, 3.0, 1.0), STONE2)
+                .tag("bonfire", h);
+            d.rect(Rect::new(s.x, s.y - 1.0, 1.0, 1.0), STONE3)
                 .tag("bonfire", h);
         }
-        d.rect(Rect::new(p.x - 3.0, p.y - 1.0, 6.0, 2.0), WOOD0)
-            .tag("bonfire", h);
+        // Logs leant in to a point, their ends sticking out of the fire.
+        for (a, b) in [
+            (vec2(-5.0, 1.0), vec2(-1.0, 0.0)),
+            (vec2(4.0, 2.0), vec2(1.0, 0.0)),
+            (vec2(-2.0, -3.0), vec2(0.0, -1.0)),
+            (vec2(2.0, -3.0), vec2(1.0, -1.0)),
+        ] {
+            d.line(p + a, p + b, WOOD1).tag("bonfire", h);
+            d.rect(Rect::new(p.x + a.x, p.y + a.y, 1.0, 1.0), WOOD3)
+                .tag("bonfire", h);
+        }
         // Two or three folk sat round, facing in.
         let count = 2 + hash(h, 3) % 2;
         for k in 0..count {
@@ -1229,7 +1250,7 @@ fn bonfire_folk(w: &World, d: &mut DrawList) {
             let s = ((w.tick + u64::from(k) * 30) % 120) as f32 / 120.0;
             let sp = p + vec2(
                 s * 16.0 + trig::sin(t * 0.03 + k as f32) * 2.0,
-                -4.0 - s * 22.0,
+                -10.0 - s * 22.0,
             );
             d.circle(
                 fl(sp),
@@ -1243,19 +1264,68 @@ fn bonfire_folk(w: &World, d: &mut DrawList) {
 
 /// The flames, bright over the dark.
 fn bonfire_flames(w: &World, d: &mut DrawList) {
+    const EMBER: Color = Color::rgb(150, 44, 22);
+    const LICK: Color = Color::rgb(255, 250, 220);
     for (p, h) in bonfires(w) {
-        for k in 0..4u32 {
-            let f = hash3(h, k, (w.tick / 5) as u32);
-            let x = p.x - 2.0 + (f % 4) as f32;
-            let tall = 2.0 + (hash(f, 1) % 4) as f32;
-            let c = if k % 2 == 0 {
-                Color::rgb(255, 170, 60)
-            } else {
-                Color::rgb(255, 230, 120)
-            };
-            d.rect(Rect::new(x, p.y - tall, 1.0, tall), c)
-                .blend(Blend::Add)
-                .tag("bonfire_flame", h.wrapping_mul(4).wrapping_add(k));
+        let beat = (w.tick / 5) as u32;
+        // The embers glowing in the hearth, a coal or two flaring.
+        d.ellipse(p + vec2(0.0, 0.5), 3.5, 2.0, EMBER)
+            .tag("bonfire_flame", h.wrapping_mul(4));
+        for k in 0..3u32 {
+            let e = hash3(h, k + 9, beat / 2);
+            let at = fl(p + vec2((e % 7) as f32 - 3.0, (hash(e, 1) % 3) as f32 - 1.0));
+            d.rect(Rect::new(at.x, at.y, 1.0, 1.0), FIRE1)
+                .tag("bonfire", h);
+        }
+        // The flame: five columns, tallest in the middle, red at the edges,
+        // orange inside and a yellow heart, leaning as the air takes it.
+        let lean = (hash3(h, 7, beat / 3) % 3) as f32 - 1.0;
+        for k in 0..5u32 {
+            let dx = k as f32 - 2.0;
+            let f = hash3(h, k, beat);
+            let tall = 11.0 - dx.abs() * 3.0 - (f % 3) as f32;
+            if tall < 1.0 {
+                continue;
+            }
+            let x = p.x + dx;
+            let base = p.y + 1.0;
+            let top = base - tall;
+            let tagged = h.wrapping_mul(4).wrapping_add(k % 4);
+            // The upper half leans; the foot stays in the fire.
+            let half = (tall / 2.0).floor();
+            d.rect(Rect::new(x, top + half, 1.0, tall - half), FIRE0)
+                .tag("bonfire_flame", tagged);
+            if half > 0.0 {
+                d.rect(Rect::new(x + lean, top, 1.0, half), FIRE0)
+                    .tag("bonfire_flame", tagged);
+            }
+            if dx.abs() < 2.0 && half > 1.0 {
+                d.rect(Rect::new(x, top + half, 1.0, tall - half - 1.0), FIRE1)
+                    .tag("bonfire_flame", tagged);
+                d.rect(Rect::new(x + lean, top + 1.0, 1.0, half - 1.0), FIRE1)
+                    .tag("bonfire_flame", tagged);
+            }
+            if k == 2 && half > 2.0 {
+                d.rect(Rect::new(x, top + half, 1.0, tall - half - 1.0), FIRE2)
+                    .tag("bonfire_flame", tagged);
+                d.rect(Rect::new(x + lean, top + 2.0, 1.0, half - 2.0), LICK)
+                    .tag("bonfire_flame", tagged);
+            }
+        }
+        // Sparks going up on the heat and drifting downstream, winking out.
+        for k in 0..3u32 {
+            let life = 70u64;
+            let age = (w.tick + u64::from(hash(h, 40 + k)) % life) % life;
+            let s = age as f32 / life as f32;
+            if s > 0.75 {
+                continue;
+            }
+            let round = ((w.tick + u64::from(hash(h, 40 + k)) % life) / life) as u32;
+            let wob = (hash3(h, k, round) % 5) as f32 - 2.0;
+            let sp = fl(p + vec2(wob + s * (6.0 + wob * 2.0), -6.0 - s * 26.0));
+            let c = if s < 0.35 { FIRE2 } else { FIRE1 };
+            d.rect(Rect::new(sp.x, sp.y, 1.0, 1.0), c)
+                .tag("bonfire_spark", h.wrapping_mul(4).wrapping_add(k));
         }
     }
 }
@@ -1263,9 +1333,14 @@ fn bonfire_flames(w: &World, d: &mut DrawList) {
 /// The fireflies' light, inside the dark.
 pub fn lights(w: &World, d: &mut DrawList) {
     for (p, id) in bonfires(w) {
-        d.light(p, 44.0, Color::rgb(255, 160, 80))
+        // The light leaps with the flames.
+        let flick = (hash3(id, 5, (w.tick / 5) as u32) % 3) as f32;
+        d.light(p, 42.0 + flick * 3.0, Color::rgb(255, 150, 70))
             .bands(4)
             .dither()
+            .tag("bonfire_light", id);
+        d.light(p, 16.0 + flick, Color::rgb(255, 200, 120))
+            .bands(2)
             .tag("bonfire_light", id);
     }
     for (p, _, id) in anglers(w) {

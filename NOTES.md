@@ -20,8 +20,8 @@ v0.3, dated today, and commits nothing. -->
 - The build bar dims a piece that has no place on the floor shown and says why, such as a cabin on the deck or a new floor with no stairs under it.
 - A line over the build bar says what the buttons do.
 - Snow lies on the open deck and roofs in winter: a white rim on each cell and drifted flecks that thicken through the season. The flower boxes on the hull lose their blooms till spring.
-- The crew put on yellow oilskin hats in the rain.
-- On autumn evenings folk sit round bonfires on the banks, the smoke drifting downstream.
+- The crew put on yellow oilskin hats in the rain, wide-brimmed and shining wet.
+- On autumn evenings folk sit round bonfires on the banks: a ring of stones, crackling flames and sparks, a warm glow in the dark, the smoke drifting downstream. The sheep keep their distance.
 - Stars glint on the water on clear nights.
 - On clear days the shadows of passing clouds slide over the river, the banks and the boat.
 - Shoals of little fish show under the water near the banks on clear days, darting now and then.

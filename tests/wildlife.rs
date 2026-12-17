@@ -871,3 +871,45 @@ fn the_crew_put_on_oilskin_hats_in_the_rain() {
     assert!(rain_hats_at(11.0, "storm") > 0, "no hats in a storm");
     assert_eq!(rain_hats_at(11.0, "clear"), 0, "rain hats in the sun");
 }
+
+#[test]
+fn bonfires_throw_sparks_and_the_sheep_keep_clear_of_them() {
+    let mut t = Tuning {
+        start: "near2".into(),
+        ..Tuning::default()
+    };
+    t.day.start_hour = 4.0 * 24.0 + 19.5;
+    t.day.weather = "clear".into();
+    let mut w = World::new(5, t);
+    let mut events = Vec::new();
+    let (mut sparks, mut fires) = (0, 0);
+    for i in 0..2000 {
+        w.step(&Input::NONE, &mut events);
+        if i % 25 != 0 {
+            continue;
+        }
+        let mut d = DrawList::default();
+        w.draw(&mut d);
+        sparks += d.tagged("bonfire_spark").count();
+        let at: Vec<Vec2> = d
+            .tagged("bonfire_light")
+            .filter_map(|c| match c.op {
+                Op::Light { center, .. } => Some(center),
+                _ => None,
+            })
+            .collect();
+        fires += at.len();
+        for c in d.tagged("sheep") {
+            if let Op::Circle { center, .. } = c.op {
+                for f in &at {
+                    assert!(
+                        (center - *f).length() > 16.0,
+                        "a sheep in the fire at step {i}"
+                    );
+                }
+            }
+        }
+    }
+    assert!(fires > 0, "no bonfire to test by");
+    assert!(sparks > 0, "a bonfire with no sparks");
+}

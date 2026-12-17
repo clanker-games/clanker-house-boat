@@ -878,11 +878,24 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
                 .tag("scarf", id);
         }
         if wet && !winter {
-            // A yellow oilskin hat in the rain, brim and crown.
-            let oil = Color::rgb(236, 196, 58);
-            d.rect(Rect::new(p.x - 4.0, p.y - 3.0, 8.0, 1.0), oil)
+            // A yellow oilskin hat in the rain: a wide brim, its back flap
+            // over the neck, a crown with a crease, and a wet shine on top.
+            const OIL0: Color = Color::rgb(168, 118, 30);
+            const OIL1: Color = Color::rgb(226, 178, 48);
+            const OIL2: Color = Color::rgb(252, 222, 110);
+            d.rect(Rect::new(p.x - 4.0, p.y - 4.0, 8.0, 3.0), OIL1)
                 .tag("rain_hat", id);
-            d.rect(Rect::new(p.x - 2.0, p.y - 5.0, 5.0, 2.0), oil)
+            d.rect(Rect::new(p.x - 3.0, p.y - 5.0, 6.0, 1.0), OIL1)
+                .tag("rain_hat", id);
+            d.rect(Rect::new(p.x - 4.0, p.y - 2.0, 8.0, 1.0), OIL0)
+                .tag("rain_hat", id);
+            d.rect(Rect::new(p.x - 2.0, p.y - 6.0, 4.0, 3.0), OIL1)
+                .tag("rain_hat", id);
+            d.rect(Rect::new(p.x - 2.0, p.y - 3.0, 4.0, 1.0), OIL0)
+                .tag("rain_hat", id);
+            d.rect(Rect::new(p.x - 2.0, p.y - 6.0, 2.0, 1.0), OIL2)
+                .tag("rain_hat", id);
+            d.rect(Rect::new(p.x - 3.0, p.y - 4.0, 1.0, 1.0), OIL2)
                 .tag("rain_hat", id);
         }
         if cold {
