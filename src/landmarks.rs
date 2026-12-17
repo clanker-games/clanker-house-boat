@@ -45,7 +45,10 @@ impl Landmark {
 
     /// Whether the river runs straight past it.
     pub fn wants_straight(self) -> bool {
-        matches!(self, Landmark::Market | Landmark::Lock | Landmark::Bridge | Landmark::Landing)
+        matches!(
+            self,
+            Landmark::Market | Landmark::Lock | Landmark::Bridge | Landmark::Landing
+        )
     }
 
     /// How far before its place the boat is said to reach it, px.

@@ -77,7 +77,10 @@ impl Room {
 
     /// Whether crew can walk across it.
     pub fn walkable(self) -> bool {
-        !matches!(self, Room::Crate | Room::Barrel | Room::Planter | Room::Stove | Room::Workbench | Room::Sail)
+        !matches!(
+            self,
+            Room::Crate | Room::Barrel | Room::Planter | Room::Stove | Room::Workbench | Room::Sail
+        )
     }
 }
 
@@ -116,10 +119,24 @@ impl Boat {
         let mut cells = Vec::new();
         for col in 6..11 {
             for row in 3..6 {
-                cells.push(BoatCell { floor: 0, col, row, room: Room::Deck, leak: 0, fill: 0 });
+                cells.push(BoatCell {
+                    floor: 0,
+                    col,
+                    row,
+                    room: Room::Deck,
+                    leak: 0,
+                    fill: 0,
+                });
             }
         }
-        let mut boat = Boat { pos, vy: 0.0, vx: 0.0, cells, knock_wait: 0, since_knock: 999 };
+        let mut boat = Boat {
+            pos,
+            vy: 0.0,
+            vx: 0.0,
+            cells,
+            knock_wait: 0,
+            since_knock: 999,
+        };
         boat.set_room(0, 7, 4, Room::Crate);
         boat.set_room(0, 6, 3, Room::Barrel);
         boat.set_room(0, 9, 5, Room::Fishing);
@@ -127,11 +144,15 @@ impl Boat {
     }
 
     pub fn cell(&self, floor: u8, col: i32, row: i32) -> Option<&BoatCell> {
-        self.cells.iter().find(|c| c.floor == floor && c.col == col && c.row == row)
+        self.cells
+            .iter()
+            .find(|c| c.floor == floor && c.col == col && c.row == row)
     }
 
     pub fn cell_mut(&mut self, floor: u8, col: i32, row: i32) -> Option<&mut BoatCell> {
-        self.cells.iter_mut().find(|c| c.floor == floor && c.col == col && c.row == row)
+        self.cells
+            .iter_mut()
+            .find(|c| c.floor == floor && c.col == col && c.row == row)
     }
 
     pub fn set_room(&mut self, floor: u8, col: i32, row: i32, room: Room) {
@@ -179,12 +200,20 @@ impl Boat {
 
     /// A cell's rect in the world, before the lift of its floor.
     pub fn cell_rect(&self, col: i32, row: i32) -> Rect {
-        Rect::new(self.pos.x + col as f32 * CELL, self.pos.y + row as f32 * CELL, CELL, CELL)
+        Rect::new(
+            self.pos.x + col as f32 * CELL,
+            self.pos.y + row as f32 * CELL,
+            CELL,
+            CELL,
+        )
     }
 
     /// The cell under a world point on floor 0's grid, in or out of the boat.
     pub fn grid_at(&self, p: Vec2) -> (i32, i32) {
-        (((p.x - self.pos.x) / CELL).floor() as i32, ((p.y - self.pos.y) / CELL).floor() as i32)
+        (
+            ((p.x - self.pos.x) / CELL).floor() as i32,
+            ((p.y - self.pos.y) / CELL).floor() as i32,
+        )
     }
 
     pub fn count(&self, room: Room) -> usize {
@@ -207,7 +236,12 @@ impl Boat {
 
     /// The four neighbours on the same floor.
     pub fn neighbours(col: i32, row: i32) -> [(i32, i32); 4] {
-        [(col - 1, row), (col + 1, row), (col, row - 1), (col, row + 1)]
+        [
+            (col - 1, row),
+            (col + 1, row),
+            (col, row - 1),
+            (col, row + 1),
+        ]
     }
 
     /// Whether every cell of each floor is joined to the others of its floor.
@@ -249,14 +283,21 @@ pub fn autopilot(boat: &Boat, river: &River, look: f32, want_y: Option<f32>) -> 
     // A thing worth catching pulls the aim toward it, but never past the water's edge.
     if let Some(y) = want_y {
         let room = river.half_width(ahead) - hull.h * 0.5 - 8.0;
-        target = y.clamp(river.center(ahead) - room.max(0.0), river.center(ahead) + room.max(0.0));
+        target = y.clamp(
+            river.center(ahead) - room.max(0.0),
+            river.center(ahead) + room.max(0.0),
+        );
     }
     // Rocks ahead push the aim away.
     for rock in river.rocks_between(hull.x - 10.0, hull.right() + look) {
         let d = rock.pos.y - target;
         let reach = hull.h * 0.5 + rock.radius + 10.0;
         if d.abs() < reach {
-            let side = if rock.pos.y >= river.center(rock.pos.x) { -1.0 } else { 1.0 };
+            let side = if rock.pos.y >= river.center(rock.pos.x) {
+                -1.0
+            } else {
+                1.0
+            };
             target = rock.pos.y + side * reach;
         }
     }
@@ -298,7 +339,11 @@ pub struct BoatTuning {
 pub enum Knock {
     None,
     /// The hull hit a bank or a rock at this cell.
-    Hit { col: i32, row: i32, rock: bool },
+    Hit {
+        col: i32,
+        row: i32,
+        rock: bool,
+    },
 }
 
 /// Moves the boat one step: down the river with the current, across with `steer`.
@@ -316,7 +361,9 @@ pub fn drift(boat: &mut Boat, river: &River, steer: f32, current: f32, t: &BoatT
 
     let hull = boat.hull_rect();
     let leak = (boat.leaks() as f32 * t.leak_drag).min(0.6);
-    let speed = ((current * river.current(hull.center().x) + boat.sails() as f32 * t.sail_push) * (1.0 - leak)).max(0.0);
+    let speed = ((current * river.current(hull.center().x) + boat.sails() as f32 * t.sail_push)
+        * (1.0 - leak))
+        .max(0.0);
     boat.vx = speed;
     boat.pos.x += speed * DT;
     boat.pos.y += boat.vy * DT;
@@ -348,7 +395,11 @@ pub fn drift(boat: &mut Boat, river: &River, steer: f32, current: f32, t: &BoatT
         boat.vy = -boat.vy * 0.3;
         if hard && boat.knock_wait == 0 {
             let (col, row) = boat.grid_at(vec2(at.0, at.1));
-            knock = Knock::Hit { col, row, rock: false };
+            knock = Knock::Hit {
+                col,
+                row,
+                rock: false,
+            };
         }
     }
     // Rocks: a circle against the hull's cells.
@@ -362,12 +413,20 @@ pub fn drift(boat: &mut Boat, river: &River, steer: f32, current: f32, t: &BoatT
         let len = d.length();
         if len < rock.radius {
             // Push the boat across the river, away from the rock.
-            let side = if rock.pos.y > hull.center().y { -1.0 } else { 1.0 };
+            let side = if rock.pos.y > hull.center().y {
+                -1.0
+            } else {
+                1.0
+            };
             boat.pos.y += side * (rock.radius - len + 0.5).min(4.0);
             boat.vy = side * 20.0;
             if boat.knock_wait == 0 {
                 let (col, row) = boat.grid_at(nearest);
-                knock = Knock::Hit { col, row, rock: true };
+                knock = Knock::Hit {
+                    col,
+                    row,
+                    rock: true,
+                };
             }
         }
     }

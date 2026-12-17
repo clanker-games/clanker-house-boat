@@ -16,7 +16,13 @@ pub enum Good {
 }
 
 impl Good {
-    pub const ALL: [Good; 5] = [Good::Wood, Good::Scrap, Good::Cloth, Good::Food, Good::Water];
+    pub const ALL: [Good; 5] = [
+        Good::Wood,
+        Good::Scrap,
+        Good::Cloth,
+        Good::Food,
+        Good::Water,
+    ];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -41,7 +47,13 @@ pub struct Stores {
 
 impl Stores {
     pub const fn new(wood: u32, scrap: u32, cloth: u32, food: u32, water: u32) -> Stores {
-        Stores { wood, scrap, cloth, food, water }
+        Stores {
+            wood,
+            scrap,
+            cloth,
+            food,
+            water,
+        }
     }
 
     pub fn get(&self, g: Good) -> u32 {
@@ -93,7 +105,11 @@ impl Stores {
     pub fn fullness(&self, cap: &Stores) -> f32 {
         let have: u32 = Good::ALL.iter().map(|&g| self.get(g).min(cap.get(g))).sum();
         let total: u32 = Good::ALL.iter().map(|&g| cap.get(g)).sum();
-        if total == 0 { 1.0 } else { have as f32 / total as f32 }
+        if total == 0 {
+            1.0
+        } else {
+            have as f32 / total as f32
+        }
     }
 }
 

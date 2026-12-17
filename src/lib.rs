@@ -12,7 +12,9 @@ pub mod draw;
 pub mod flotsam;
 pub mod landmarks;
 pub mod landmarks_draw;
+pub mod lessons;
 pub mod river;
+pub mod save;
 pub mod scenarios;
 pub mod stores;
 pub mod weather;
@@ -26,9 +28,9 @@ use boat::{Boat, BoatTuning, Knock, Room};
 use build::{BuildMode, BuildTuning, Refusal, Tool};
 use crew::{CrewTuning, Deed, Member};
 use flotsam::{Flotsam, FlotsamTuning, Kind};
-use weather::Weather;
-use stores::{Good, Stores};
 use river::River;
+use stores::{Good, Stores};
+use weather::Weather;
 
 /// The canvas: 640 by 360, shown ×2 in a 1280 by 720 window.
 pub const VIEW_W: f32 = 640.0;
@@ -89,6 +91,14 @@ pub struct CameraTuning {
     pub follow: f32,
     /// Steps with no input before the autopilot takes the helm.
     pub idle_helm: u32,
+    /// Steps with no input before the screen turns to watching: the crew's
+    /// panel shows and the build button hides.
+    #[serde(default = "watch_after")]
+    pub watch_after: u32,
+}
+
+fn watch_after() -> u32 {
+    1800
 }
 
 impl Default for Tuning {
@@ -120,13 +130,28 @@ pub enum Event {
     /// The lighthouse keeper's gift came aboard.
     Gift,
     /// The hull hit a bank or a rock and a cell sprang a leak.
-    Knocked { col: i32, row: i32, rock: bool, x: f32, y: f32 },
+    Knocked {
+        col: i32,
+        row: i32,
+        rock: bool,
+        x: f32,
+        y: f32,
+    },
     /// The boat passed a mile.
     Mile { mile: u32 },
     /// A hook was thrown at a floating thing.
     Hooked { item: u32 },
     /// A floating thing came aboard.
-    Landed { kind: Kind, wood: u32, scrap: u32, cloth: u32, food: u32, water: u32, x: f32, y: f32 },
+    Landed {
+        kind: Kind,
+        wood: u32,
+        scrap: u32,
+        cloth: u32,
+        food: u32,
+        water: u32,
+        x: f32,
+        y: f32,
+    },
     /// A crew member caught a fish.
     Fish { who: u32 },
     /// A crew member fixed a point of leak.
@@ -138,7 +163,13 @@ pub enum Event {
     /// A new day began, with its weather.
     Dawn { day: u32, weather: Weather },
     /// A piece was built, by the player or by the crew's own plan.
-    Built { tool: Tool, floor: u8, col: i32, row: i32, by_crew: bool },
+    Built {
+        tool: Tool,
+        floor: u8,
+        col: i32,
+        row: i32,
+        by_crew: bool,
+    },
     /// A build was refused.
     Refused { reason: Refusal },
     /// A room was cleared back to deck.
@@ -163,6 +194,15 @@ pub struct World {
     pub idle: u32,
     /// Miles passed, whole.
     pub miles: u32,
+    /// Floating things hauled aboard, all trip.
+    #[serde(default)]
+    pub hauled: u32,
+    /// Hooks the player threw, all trip.
+    #[serde(default)]
+    pub thrown: u32,
+    /// The lessons' progress.
+    #[serde(default)]
+    pub lessons: Lessons,
     pub prev_input: Input,
     pub flotsam: Flotsam,
     pub stores: Stores,
@@ -204,11 +244,25 @@ impl World {
         self.tuning.build.auto && !self.build.open && self.idle >= self.tuning.camera.idle_helm
     }
 
-    fn try_build(&mut self, tool: Tool, floor: u8, col: i32, row: i32, by_crew: bool, events: &mut Vec<Event>) -> bool {
+    fn try_build(
+        &mut self,
+        tool: Tool,
+        floor: u8,
+        col: i32,
+        row: i32,
+        by_crew: bool,
+        events: &mut Vec<Event>,
+    ) -> bool {
         match build::can_build(&self.boat, &self.river, &self.stores, tool, floor, col, row) {
             Ok(()) => {
                 build::build(&mut self.boat, &mut self.stores, tool, floor, col, row);
-                events.push(Event::Built { tool, floor, col, row, by_crew });
+                events.push(Event::Built {
+                    tool,
+                    floor,
+                    col,
+                    row,
+                    by_crew,
+                });
                 true
             }
             Err(reason) => {
@@ -245,7 +299,9 @@ impl World {
                     self.plan_wait -= 1;
                 } else {
                     self.plan_wait = self.tuning.build.auto_every;
-                    if let Some((tool, f, col, row)) = build::next_by_plan(&self.boat, &self.river, &self.stores) {
+                    if let Some((tool, f, col, row)) =
+                        build::next_by_plan(&self.boat, &self.river, &self.stores)
+                    {
                         self.try_build(tool, f, col, row, true, events);
                     }
                 }
@@ -260,7 +316,8 @@ impl World {
         }
         if input.wheel != 0 {
             let len = build::BAR.len() as i32;
-            self.build.tool = (self.build.tool as i32 + input.wheel.signum()).rem_euclid(len) as usize;
+            self.build.tool =
+                (self.build.tool as i32 + input.wheel.signum()).rem_euclid(len) as usize;
         }
         if pressed.b {
             let floors = (self.boat.top_floor() + 2).min(boat::FLOORS);
@@ -287,7 +344,10 @@ impl World {
             let world = p + self.camera + vec2(0.0, boat_draw::lift(self.build.floor));
             (col, row) = self.boat.grid_at(world);
         }
-        self.build.cursor = (col.clamp(0, boat::GRID_W - 1), row.clamp(0, boat::GRID_H - 1));
+        self.build.cursor = (
+            col.clamp(0, boat::GRID_W - 1),
+            row.clamp(0, boat::GRID_H - 1),
+        );
         if pressed.mouse_left && on_bar {
             if let Some(p) = at
                 && let Some(i) = (0..build::BAR.len()).find(|&i| build::slot_rect(i).contains(p))
@@ -302,14 +362,30 @@ impl World {
         }
         if pressed.mouse_right {
             let caps = stores::caps(&self.boat);
-            match build::clear(&mut self.boat, &mut self.stores, &caps, self.build.floor, col, row) {
-                Ok(_) => events.push(Event::Cleared { floor: self.build.floor, col, row }),
+            match build::clear(
+                &mut self.boat,
+                &mut self.stores,
+                &caps,
+                self.build.floor,
+                col,
+                row,
+            ) {
+                Ok(_) => events.push(Event::Cleared {
+                    floor: self.build.floor,
+                    col,
+                    row,
+                }),
                 Err(reason) => {
                     self.build.refused = Some((reason, 120));
                     events.push(Event::Refused { reason });
                 }
             }
         }
+    }
+
+    /// Whether nobody has touched anything for a while, so the screen is for watching.
+    pub fn watching(&self) -> bool {
+        !self.build.open && self.idle >= self.tuning.camera.watch_after
     }
 
     /// Puts the camera on the boat at once, for a scenario's start.
@@ -325,7 +401,10 @@ impl World {
         let ahead = self.river.center(c.x + 260.0);
         let aim = c.y * 0.65 + ahead * 0.35 - VIEW_H * 0.5;
         self.camera_y += (aim - self.camera_y) * self.tuning.camera.follow;
-        self.camera = vec2((c.x - self.tuning.camera.boat_at).floor(), self.camera_y.floor());
+        self.camera = vec2(
+            (c.x - self.tuning.camera.boat_at).floor(),
+            self.camera_y.floor(),
+        );
     }
 
     /// How many hooks can be out at once: one, and one more per fishing spot.
@@ -335,7 +414,9 @@ impl World {
 
     /// The pointer in world pixels, if it is over the canvas.
     pub fn pointer(input: &Input, camera: Vec2) -> Option<Vec2> {
-        input.pointer.map(|(x, y)| vec2(x as f32, y as f32) + camera)
+        input
+            .pointer
+            .map(|(x, y)| vec2(x as f32, y as f32) + camera)
     }
 
     /// How far a hook reaches: further with a lookout to spot from.
@@ -348,8 +429,10 @@ impl World {
         let mut t = self.tuning.flotsam.clone();
         t.reach = self.reach();
         let t = &t;
-        self.flotsam.spawn(&mut self.rng, &self.river, self.camera.x, VIEW_W, t);
-        self.flotsam.drift(&self.river, self.tuning.river.current, t);
+        self.flotsam
+            .spawn(&mut self.rng, &self.river, self.camera.x, VIEW_W, t);
+        self.flotsam
+            .drift(&self.river, self.tuning.river.current, t);
         let caps = stores::caps(&self.boat);
         let max_hooks = self.max_hooks();
         if pressed.mouse_left
@@ -357,13 +440,19 @@ impl World {
             && let Some(at) = World::pointer(input, self.camera)
             && let Some(item) = self.flotsam.throw_at(&self.boat, at, max_hooks, t)
         {
+            self.thrown += 1;
             events.push(Event::Hooked { item });
         }
         if self.helm_is_auto() {
-            self.flotsam.auto_throw(&self.boat, &self.stores, &caps, max_hooks, t);
+            self.flotsam
+                .auto_throw(&self.boat, &self.stores, &caps, max_hooks, t);
         }
         for l in self.flotsam.haul(&self.boat, &mut self.stores, &caps, t) {
             let g = l.got;
+            self.hauled += 1;
+            if l.kind == flotsam::Kind::Castaway {
+                self.rescue(events);
+            }
             events.push(Event::Landed {
                 kind: l.kind,
                 wood: g.wood,
@@ -387,13 +476,31 @@ impl World {
         id
     }
 
+    /// A castaway pulled from the water: they stay if there is room, or are
+    /// set on the bank.
+    fn rescue(&mut self, events: &mut Vec<Event>) {
+        if self.crew.len() < self.crew_room() {
+            let who = self.add_crew();
+            events.push(Event::Joined { who });
+            let name = self.member(who).map(|m| m.name()).unwrap_or("Someone");
+            self.say(format!(
+                "{name} was pulled from the water and stays aboard."
+            ));
+        } else {
+            self.say("A castaway, dried off, wades for the bank. Build a bed to keep the next.");
+        }
+    }
+
     /// How many crew the boat has room for: one more than its beds.
     pub fn crew_room(&self) -> usize {
         self.boat.count(Room::Bed) + 1
     }
 
     pub fn say(&mut self, text: impl Into<String>) {
-        self.log.push(LogLine { tick: self.tick, text: text.into() });
+        self.log.push(LogLine {
+            tick: self.tick,
+            text: text.into(),
+        });
         if self.log.len() > 6 {
             self.log.remove(0);
         }
@@ -467,7 +574,12 @@ impl World {
             crew_t.fish_every = (crew_t.fish_every / 2).max(1);
         }
         for i in 0..self.crew.len() {
-            let others: Vec<Member> = self.crew.iter().filter(|o| o.id != self.crew[i].id).cloned().collect();
+            let others: Vec<Member> = self
+                .crew
+                .iter()
+                .filter(|o| o.id != self.crew[i].id)
+                .cloned()
+                .collect();
             let mut ship = crew::Ship {
                 boat: &mut self.boat,
                 stores: &mut self.stores,
@@ -484,7 +596,12 @@ impl World {
                 Some(Deed::Fished) => {
                     events.push(Event::Fish { who });
                     let at = m.world(&self.boat) + vec2(10.0, 6.0);
-                    self.flotsam.popups.push(flotsam::Popup { pos: at, good: Good::Food, amount: 1, age: 0 });
+                    self.flotsam.popups.push(flotsam::Popup {
+                        pos: at,
+                        good: Good::Food,
+                        amount: 1,
+                        age: 0,
+                    });
                 }
                 Some(Deed::Repaired) => {
                     events.push(Event::Repaired { who });
@@ -494,7 +611,9 @@ impl World {
                     events.push(Event::Harvested { who });
                     said.push(format!("{name} picked the planter."));
                 }
-                Some(Deed::WentToBed) if night => said.push(format!("{name} turned in for the night.")),
+                Some(Deed::WentToBed) if night => {
+                    said.push(format!("{name} turned in for the night."))
+                }
                 Some(Deed::Hungry) => said.push(format!("{name} is hungry and thirsty.")),
                 _ => {}
             }
@@ -532,7 +651,9 @@ impl World {
     /// Holds the boat at a closed lock gate until the lock has filled.
     fn hold_at_lock(&mut self, events: &mut Vec<Event>) {
         let right = self.boat.hull_rect().right();
-        let Some((n, lx)) = self.landmarks.lock_ahead(right) else { return };
+        let Some((n, lx)) = self.landmarks.lock_ahead(right) else {
+            return;
+        };
         let gate = landmarks::gate_x(lx);
         if right <= gate - 6.0 {
             return;
@@ -554,9 +675,11 @@ impl World {
     /// Whether the boat is under a low bridge, with its upper floors folded down.
     pub fn folded(&self) -> bool {
         let hull = self.boat.hull_rect();
-        landmarks::between(hull.x - 80.0, hull.right() + 80.0).iter().any(|&(_, k, lx)| {
-            k == Landmark::Bridge && hull.right() > lx - 34.0 && hull.x < lx + 34.0
-        })
+        landmarks::between(hull.x - 80.0, hull.right() + 80.0)
+            .iter()
+            .any(|&(_, k, lx)| {
+                k == Landmark::Bridge && hull.right() > lx - 34.0 && hull.x < lx + 34.0
+            })
     }
 
     fn step_landmarks(&mut self, events: &mut Vec<Event>) {
@@ -589,7 +712,9 @@ impl World {
                 let who = self.add_crew();
                 events.push(Event::Joined { who });
                 let name = self.member(who).map(|m| m.name()).unwrap_or("Someone");
-                self.say(format!("{name}, a fisher stranded at the landing, comes aboard."));
+                self.say(format!(
+                    "{name}, a fisher stranded at the landing, comes aboard."
+                ));
             }
             Landmark::Barge => {
                 let half = self.river.half_width(lx);
@@ -605,9 +730,13 @@ impl World {
                     let roll = self.rng.u32();
                     self.flotsam.put(k, vec2(px, py), roll);
                 }
-                self.say(format!("We pass the sunken barge{lap}. Scrap in the water!"));
+                self.say(format!(
+                    "We pass the sunken barge{lap}. Scrap in the water!"
+                ));
             }
-            Landmark::Market => self.say(format!("The floating market{lap}. We trade what we have spare.")),
+            Landmark::Market => self.say(format!(
+                "The floating market{lap}. We trade what we have spare."
+            )),
             Landmark::Lock => self.say(format!("The old lock{lap} ahead.")),
             Landmark::Bridge => {
                 let line = if self.boat.top_floor() > 0 {
@@ -617,15 +746,27 @@ impl World {
                 };
                 self.say(line);
             }
-            Landmark::Herons => self.say(format!("The heron colony{lap}: calm water, full of fish.")),
+            Landmark::Herons => {
+                self.say(format!("The heron colony{lap}: calm water, full of fish."))
+            }
             Landmark::Lighthouse => {
                 let caps = stores::caps(&self.boat);
-                let gift = [(Good::Food, 10), (Good::Water, 10), (Good::Cloth, 6), (Good::Scrap, 6)];
+                let gift = [
+                    (Good::Food, 10),
+                    (Good::Water, 10),
+                    (Good::Cloth, 6),
+                    (Good::Scrap, 6),
+                ];
                 let at = self.boat.center();
                 for (k, (g, n)) in gift.into_iter().enumerate() {
                     let got = self.stores.add(g, n, &caps);
                     if got > 0 {
-                        self.flotsam.popups.push(flotsam::Popup { pos: at + vec2(0.0, -10.0 * k as f32), good: g, amount: got, age: 0 });
+                        self.flotsam.popups.push(flotsam::Popup {
+                            pos: at + vec2(0.0, -10.0 * k as f32),
+                            good: g,
+                            amount: got,
+                            age: 0,
+                        });
                     }
                 }
                 events.push(Event::Gift);
@@ -644,19 +785,44 @@ impl World {
             .into_iter()
             .filter(|&g| self.stores.get(g) >= 4 && full(g) > if vital(g) { 0.9 } else { 0.5 })
             .max_by(|a, b| full(*a).total_cmp(&full(*b)));
-        let want = |g: Good| full(g) - if vital(g) || g == Good::Cloth { 0.25 } else { 0.0 };
-        let get = Good::ALL.into_iter().filter(|&g| full(g) < 0.6 && Some(g) != give).min_by(|a, b| want(*a).total_cmp(&want(*b)));
-        let (Some(give), Some(get)) = (give, get) else { return };
+        let want = |g: Good| {
+            full(g)
+                - if vital(g) || g == Good::Cloth {
+                    0.25
+                } else {
+                    0.0
+                }
+        };
+        let get = Good::ALL
+            .into_iter()
+            .filter(|&g| full(g) < 0.6 && Some(g) != give)
+            .min_by(|a, b| want(*a).total_cmp(&want(*b)));
+        let (Some(give), Some(get)) = (give, get) else {
+            return;
+        };
         if give == get {
             return;
         }
         let back = if get == Good::Cloth { 1 } else { 2 };
         *self.stores.get_mut(give) -= 3;
         let got = self.stores.add(get, back, &caps);
-        events.push(Event::Traded { gave: give, got: get });
+        events.push(Event::Traded {
+            gave: give,
+            got: get,
+        });
         let at = self.boat.center() + vec2(0.0, -12.0);
-        self.flotsam.popups.push(flotsam::Popup { pos: at, good: get, amount: got, age: 0 });
-        self.say(format!("Traded 3 {} for {} {}.", give.name(), back, get.name()));
+        self.flotsam.popups.push(flotsam::Popup {
+            pos: at,
+            good: get,
+            amount: got,
+            age: 0,
+        });
+        self.say(format!(
+            "Traded 3 {} for {} {}.",
+            give.name(),
+            back,
+            get.name()
+        ));
     }
 
     /// The mile the boat is at, with its fraction.
@@ -671,9 +837,19 @@ impl Game for World {
     const CANVAS_SIZE: (u32, u32) = (640, 360);
     const POINTER: bool = true;
     const KEYS: bool = true;
+    const SLOTS: u32 = 3;
+    const SAVE_ANYWHERE: bool = true;
 
-    const ASSETS: &'static [AssetFile<'static>] =
-        &[AssetFile { name: "palette.txt", bytes: include_bytes!("../assets/palette.txt") }];
+    const ASSETS: &'static [AssetFile<'static>] = &[
+        AssetFile {
+            name: "palette.txt",
+            bytes: include_bytes!("../assets/palette.txt"),
+        },
+        AssetFile {
+            name: "sounds.toml",
+            bytes: include_bytes!("../assets/sounds.toml"),
+        },
+    ];
 
     type Tuning = Tuning;
     type Event = Event;
@@ -681,8 +857,15 @@ impl Game for World {
 
     fn new(seed: u64, tuning: Tuning) -> Self {
         let mut rng = Rng::new(seed);
-        let river = River::new(rng.u32(), tuning.river.base_half_width, tuning.river.meander);
-        let boat = Boat::starter(vec2(120.0 - 6.0 * boat::CELL, river.center(150.0) - 4.5 * boat::CELL));
+        let river = River::new(
+            rng.u32(),
+            tuning.river.base_half_width,
+            tuning.river.meander,
+        );
+        let boat = Boat::starter(vec2(
+            120.0 - 6.0 * boat::CELL,
+            river.center(150.0) - 4.5 * boat::CELL,
+        ));
         let mut world = World {
             rng,
             tuning,
@@ -693,6 +876,9 @@ impl Game for World {
             camera: Vec2::ZERO,
             camera_y: 0.0,
             idle: 0,
+            hauled: 0,
+            thrown: 0,
+            lessons: Lessons::default(),
             miles: 0,
             prev_input: Input::NONE,
             flotsam: Flotsam::new(0.0),
@@ -725,10 +911,20 @@ impl Game for World {
             || pressed.start
             || pressed.mouse_left
             || pressed.mouse_right;
-        self.idle = if touched { 0 } else { self.idle.saturating_add(1) };
+        self.idle = if touched {
+            0
+        } else {
+            self.idle.saturating_add(1)
+        };
 
         let steer = self.steer(input);
-        let knock = boat::drift(&mut self.boat, &self.river, steer, self.tuning.river.current, &self.tuning.boat);
+        let knock = boat::drift(
+            &mut self.boat,
+            &self.river,
+            steer,
+            self.tuning.river.current,
+            &self.tuning.boat,
+        );
         if let Knock::Hit { col, row, rock } = knock
             && let Some((c, r)) = boat::nearest_hull_cell(&self.boat, col, row)
         {
@@ -736,7 +932,13 @@ impl Game for World {
                 cell.leak = (cell.leak + 1).min(3);
             }
             let at = self.boat.cell_rect(c, r).center();
-            events.push(Event::Knocked { col: c, row: r, rock, x: at.x, y: at.y });
+            events.push(Event::Knocked {
+                col: c,
+                row: r,
+                rock,
+                x: at.x,
+                y: at.y,
+            });
         }
         self.hold_at_lock(events);
         self.step_build(input, &pressed, events);
@@ -753,11 +955,81 @@ impl Game for World {
         }
         self.step_camera();
         self.prev_input = *input;
+        Lessons::step_in(self, lessons::LESSONS, |w| &mut w.lessons);
     }
 
     fn draw(&self, d: &mut DrawList) {
         draw::world(self, d);
         draw::hud(self, d);
+    }
+
+    fn sound(event: &Event) -> Option<&'static str> {
+        Some(match event {
+            Event::Landed { .. } => "landed",
+            Event::Hooked { .. } => "hook",
+            Event::Built { .. } => "built",
+            Event::Knocked { .. } => "knocked",
+            Event::Fish { .. } => "fish",
+            Event::Refused { .. } => "refused",
+            Event::Cleared { .. } => "cleared",
+            Event::Dawn { .. } => "dawn",
+            Event::Joined { .. } => "joined",
+            Event::Traded { .. } => "traded",
+            Event::Gift => "gift",
+            Event::Landmark { .. } => "landmark",
+            Event::LockOpened { .. } => "lock",
+            Event::Mile { .. } | Event::Repaired { .. } | Event::Harvested { .. } => return None,
+        })
+    }
+
+    fn sound_at(event: &Event) -> Option<(f32, f32)> {
+        match *event {
+            Event::Knocked { x, y, .. } | Event::Landed { x, y, .. } => Some((x, y)),
+            _ => None,
+        }
+    }
+
+    fn ear(&self, _seat: u32) -> Option<(f32, f32)> {
+        Some((self.camera.x + VIEW_W * 0.5, self.camera.y + 180.0))
+    }
+
+    fn voices(&self, _seat: u32, voices: &mut Voices) {
+        voices.play("river").level(0.5);
+        let rain = match self.weather() {
+            Weather::Rain => 0.5,
+            Weather::Storm => 0.9,
+            _ => 0.0,
+        };
+        if rain > 0.0 {
+            voices.play("rain").level(rain);
+        }
+    }
+
+    fn saves(event: &Event) -> bool {
+        matches!(
+            event,
+            Event::Dawn { .. } | Event::Landmark { .. } | Event::LockOpened { .. }
+        )
+    }
+
+    fn save(&self) -> Option<Save> {
+        Some(Save::of(&save::Kept::of(self)))
+    }
+
+    fn summary(&self) -> Option<String> {
+        let (day, _) = self.clock();
+        Some(format!(
+            "Mile {:.1}, crew {}, day {day}",
+            self.mile(),
+            self.crew.len()
+        ))
+    }
+
+    fn load(seed: u64, tuning: Tuning, save: &Save) -> Result<Self, String> {
+        let kept: save::Kept = save.read()?;
+        let mut world = World::new(seed, tuning);
+        kept.put_into(&mut world);
+        Ok(world)
     }
 
     fn set_tuning(&mut self, tuning: Tuning) {
@@ -767,21 +1039,36 @@ impl Game for World {
     }
 
     fn check_invariants(&self) -> Result<(), String> {
+        self.lessons.check(lessons::LESSONS)?;
         if self.boat.hull_count() == 0 {
             return Err("the boat has no hull cells".into());
         }
         for c in &self.boat.cells {
-            if !(0..boat::GRID_W).contains(&c.col) || !(0..boat::GRID_H).contains(&c.row) || c.floor >= boat::FLOORS {
-                return Err(format!("boat cell {},{} on floor {} is off the grid", c.col, c.row, c.floor));
+            if !(0..boat::GRID_W).contains(&c.col)
+                || !(0..boat::GRID_H).contains(&c.row)
+                || c.floor >= boat::FLOORS
+            {
+                return Err(format!(
+                    "boat cell {},{} on floor {} is off the grid",
+                    c.col, c.row, c.floor
+                ));
             }
             if c.floor > 0 && !self.boat.has(c.floor - 1, c.col, c.row) {
-                return Err(format!("boat cell {},{} on floor {} has nothing under it", c.col, c.row, c.floor));
+                return Err(format!(
+                    "boat cell {},{} on floor {} has nothing under it",
+                    c.col, c.row, c.floor
+                ));
             }
         }
         let caps = stores::caps(&self.boat);
         for g in Good::ALL {
             if self.stores.get(g) > caps.get(g) {
-                return Err(format!("{} is {} over its cap of {}", g.name(), self.stores.get(g), caps.get(g)));
+                return Err(format!(
+                    "{} is {} over its cap of {}",
+                    g.name(),
+                    self.stores.get(g),
+                    caps.get(g)
+                ));
             }
         }
         if !self.boat.connected(0) {
@@ -793,5 +1080,6 @@ impl Game for World {
     fn goals(&self, goals: &mut Goals) {
         goals.reach("mile_1", self.miles >= 1);
         goals.reach("mile_3", self.miles >= 3);
+        self.lessons.goals(lessons::LESSONS, goals);
     }
 }

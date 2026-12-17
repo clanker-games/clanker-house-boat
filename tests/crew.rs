@@ -8,7 +8,10 @@ use house_boat::{Event, Tuning, World};
 
 fn run(start: &str, steps: u32, seed: u64) -> (World, Vec<Event>) {
     let script = Script::parse_inline(&format!("wait:{steps}")).unwrap();
-    let tuning = Tuning { start: start.into(), ..Tuning::default() };
+    let tuning = Tuning {
+        start: start.into(),
+        ..Tuning::default()
+    };
     let run = Run::<World>::new(seed, tuning, script);
     let mut runner = run.runner();
     for i in 0..steps {
@@ -23,10 +26,16 @@ fn run(start: &str, steps: u32, seed: u64) -> (World, Vec<Event>) {
 
 #[test]
 fn a_walk_goes_up_the_stairs_to_the_floor_above() {
-    let tuning = Tuning { start: "homestead".into(), ..Tuning::default() };
+    let tuning = Tuning {
+        start: "homestead".into(),
+        ..Tuning::default()
+    };
     let w = World::new(1, tuning);
     let path = crew::walk_to(&w.boat, (0, 7, 3), |s| s == (1, 8, 3)).expect("a way up");
-    assert!(path.contains(&(0, 8, 2)) && path.contains(&(1, 8, 2)), "by the stairs: {path:?}");
+    assert!(
+        path.contains(&(0, 8, 2)) && path.contains(&(1, 8, 2)),
+        "by the stairs: {path:?}"
+    );
     assert_eq!(*path.last().unwrap(), (1, 8, 3));
     assert!(crew::walk_to(&w.boat, (0, 7, 3), |s| s == (1, 14, 3)).is_none());
 }
@@ -38,20 +47,41 @@ fn a_crew_left_alone_for_two_days_on_a_good_boat_stays_fed() {
         let (w, events) = run("homestead", day * 2, seed);
         assert!(w.crew.len() >= 3, "crew {}", w.crew.len());
         for m in &w.crew {
-            assert!(m.food > 0.05 && m.water > 0.05, "seed {seed}: {} has food {} water {}", m.name(), m.food, m.water);
+            assert!(
+                m.food > 0.05 && m.water > 0.05,
+                "seed {seed}: {} has food {} water {}",
+                m.name(),
+                m.food,
+                m.water
+            );
         }
-        let fish = events.iter().filter(|e| matches!(e, Event::Fish { .. })).count();
-        let picked = events.iter().filter(|e| matches!(e, Event::Harvested { .. })).count();
-        assert!(fish > 3 && picked > 0, "seed {seed}: {fish} fish, {picked} harvests");
+        let fish = events
+            .iter()
+            .filter(|e| matches!(e, Event::Fish { .. }))
+            .count();
+        let picked = events
+            .iter()
+            .filter(|e| matches!(e, Event::Harvested { .. }))
+            .count();
+        assert!(
+            fish > 3 && picked > 0,
+            "seed {seed}: {fish} fish, {picked} harvests"
+        );
     }
 }
 
 #[test]
 fn the_crew_fix_leaks_with_wood() {
     let (w, events) = run("leaky", 6000, 2);
-    let fixed = events.iter().filter(|e| matches!(e, Event::Repaired { .. })).count();
+    let fixed = events
+        .iter()
+        .filter(|e| matches!(e, Event::Repaired { .. }))
+        .count();
     assert!(fixed >= 15, "only {fixed} points of leak fixed");
-    assert!(w.boat.leaks() + fixed as u32 >= 56 - 2, "leaks are fixed one point at a time");
+    assert!(
+        w.boat.leaks() + fixed as u32 >= 56 - 2,
+        "leaks are fixed one point at a time"
+    );
 }
 
 #[test]
@@ -72,4 +102,26 @@ fn the_crew_sleep_at_night() {
     let (w, _) = run("homestead", midnight, 4);
     let asleep = w.crew.iter().filter(|m| m.job == crew::Job::Sleep).count();
     assert!(asleep >= 2, "{asleep} asleep at midnight");
+}
+
+#[test]
+fn a_castaway_stays_if_there_is_a_bed_and_goes_ashore_if_not() {
+    use house_boat::flotsam::Kind;
+    let mut w = World::new(8, Tuning::default());
+    let mut events = Vec::new();
+    let before = w.crew.len();
+    assert_eq!(w.crew_room(), 1, "the starter boat has no bed");
+    let at = w.boat.center();
+    w.flotsam.put(Kind::Castaway, at, 1);
+    w.step(&Input::default(), &mut events);
+    assert_eq!(w.crew.len(), before, "no bed, so they wade ashore");
+    assert!(w.log.iter().any(|l| l.text.contains("wades for the bank")));
+
+    w.boat.set_room(0, 8, 3, house_boat::boat::Room::Bed);
+    let at = w.boat.center();
+    w.flotsam.put(Kind::Castaway, at, 2);
+    events.clear();
+    w.step(&Input::default(), &mut events);
+    assert_eq!(w.crew.len(), before + 1);
+    assert!(events.iter().any(|e| matches!(e, Event::Joined { .. })));
 }

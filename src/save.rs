@@ -1,0 +1,72 @@
+//! What the game keeps between launches: the boat, its crew and stores, how far
+//! down the river it is, and the time of day. Not the World: the flotsam, the
+//! log and the build mode start fresh.
+
+use serde::{Deserialize, Serialize};
+
+use crate::World;
+use crate::boat::Boat;
+use crate::crew::Member;
+use crate::landmarks::Landmarks;
+use crate::stores::Stores;
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Kept {
+    /// What the fields mean, for later changes.
+    #[serde(default)]
+    pub version: u32,
+    pub tick: u64,
+    pub boat: Boat,
+    pub stores: Stores,
+    pub crew: Vec<Member>,
+    pub next_crew: u32,
+    pub miles: u32,
+    pub day: u32,
+    pub landmarks: Landmarks,
+    #[serde(default)]
+    pub hauled: u32,
+    #[serde(default)]
+    pub thrown: u32,
+    #[serde(default)]
+    pub lessons: engine::prelude::Lessons,
+}
+
+impl Kept {
+    pub fn of(w: &World) -> Kept {
+        Kept {
+            version: 1,
+            tick: w.tick,
+            boat: w.boat.clone(),
+            stores: w.stores,
+            crew: w.crew.clone(),
+            next_crew: w.next_crew,
+            miles: w.miles,
+            day: w.day,
+            landmarks: w.landmarks.clone(),
+            hauled: w.hauled,
+            thrown: w.thrown,
+            lessons: w.lessons.clone(),
+        }
+    }
+
+    /// Puts what was kept into a fresh world.
+    pub fn put_into(self, w: &mut World) {
+        w.tick = self.tick;
+        w.boat = self.boat;
+        w.stores = self.stores;
+        w.crew = self.crew;
+        w.next_crew = self.next_crew;
+        w.miles = self.miles;
+        w.day = self.day;
+        w.landmarks = self.landmarks;
+        w.hauled = self.hauled;
+        w.thrown = self.thrown;
+        w.lessons = self.lessons;
+        let x = w.boat.center().x;
+        w.flotsam = crate::flotsam::Flotsam::new(x - 300.0);
+        w.camera_y = w.boat.center().y - crate::VIEW_H * 0.5;
+        w.step_camera_now();
+        w.log.clear();
+        w.say(format!("Back on the river at mile {:.1}.", w.mile()));
+    }
+}

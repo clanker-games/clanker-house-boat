@@ -3,11 +3,11 @@
 
 use engine::prelude::*;
 
-use crate::colors::*;
-use crate::river::{REACH, River, Region, hash, hash3, index_of, unit};
 use crate::boat::Room;
 use crate::build::{self, Tool};
+use crate::colors::*;
 use crate::flotsam::{Item, Kind};
+use crate::river::{REACH, Region, River, hash, hash3, index_of, unit};
 use crate::stores::Good;
 use crate::{VIEW_H, VIEW_W, World};
 
@@ -66,6 +66,13 @@ pub fn world(w: &World, d: &mut DrawList) {
     if w.build.open {
         build_overlay(w, d);
     }
+    if let (Some(now), Some(marker)) = (
+        w.lessons.now(crate::lessons::LESSONS),
+        w.lessons.marker(crate::lessons::LESSONS, w),
+    ) {
+        let view = Rect::new(cam.x, cam.y, VIEW_W, crate::VIEW_H);
+        marker.draw(view, now.age, &crate::lessons::STYLE, d);
+    }
 }
 
 /// Rain, storm and fog over the whole view, in screen space.
@@ -77,12 +84,20 @@ fn weather(w: &World, d: &mut DrawList) {
     match kind {
         Weather::Clear => {}
         Weather::Cloudy => {
-            d.rect(Rect::new(0.0, 0.0, vw, vh), Color::rgba(200, 204, 214, 70)).blend(Blend::Multiply).tag("sky", 0);
+            d.rect(Rect::new(0.0, 0.0, vw, vh), Color::rgba(200, 204, 214, 70))
+                .blend(Blend::Multiply)
+                .tag("sky", 0);
         }
         Weather::Rain | Weather::Storm => {
             let storm = kind == Weather::Storm;
-            let shade = if storm { Color::rgba(150, 156, 176, 130) } else { Color::rgba(190, 196, 210, 90) };
-            d.rect(Rect::new(0.0, 0.0, vw, vh), shade).blend(Blend::Multiply).tag("sky", 0);
+            let shade = if storm {
+                Color::rgba(150, 156, 176, 130)
+            } else {
+                Color::rgba(190, 196, 210, 90)
+            };
+            d.rect(Rect::new(0.0, 0.0, vw, vh), shade)
+                .blend(Blend::Multiply)
+                .tag("sky", 0);
             let n = if storm { 140 } else { 70 };
             let fall = if storm { 9.0 } else { 6.0 };
             let lean = if storm { -4.0 } else { -1.5 };
@@ -95,26 +110,37 @@ fn weather(w: &World, d: &mut DrawList) {
                 let y = (y0 + t * speed) % (vh + 20.0) - 10.0;
                 let x = (x0 + t * speed * lean / fall).rem_euclid(vw + 40.0) - 20.0;
                 let a = fl(vec2(x, y));
-                d.line(a, a + vec2(lean * 0.6, 5.0), Color::rgba(200, 214, 236, 150)).tag("rain", i);
+                d.line(
+                    a,
+                    a + vec2(lean * 0.6, 5.0),
+                    Color::rgba(200, 214, 236, 150),
+                )
+                .tag("rain", i);
             }
             // Now and then a flash in a storm.
             if storm && crate::river::hash((w.tick / 6) as u32, 991).is_multiple_of(900) {
-                d.rect(Rect::new(0.0, 0.0, vw, vh), Color::rgba(255, 255, 255, 120)).blend(Blend::Add).tag("flash", 0);
+                d.rect(Rect::new(0.0, 0.0, vw, vh), Color::rgba(255, 255, 255, 120))
+                    .blend(Blend::Add)
+                    .tag("flash", 0);
             }
         }
         Weather::Fog => {
-            d.rect(Rect::new(0.0, 0.0, vw, vh), Color::rgba(214, 220, 224, 100)).tag("fog", 0);
+            d.rect(Rect::new(0.0, 0.0, vw, vh), Color::rgba(214, 220, 224, 100))
+                .tag("fog", 0);
             let t = w.tick as f32 * 0.2;
             for i in 0..40u32 {
                 let h = crate::river::hash(i, 313);
                 let r = 24.0 + 30.0 * crate::river::unit(crate::river::hash(h, 1));
                 let y = crate::river::unit(crate::river::hash(h, 2)) * vh;
                 let x0 = crate::river::unit(h) * (vw + 2.0 * r);
-                let x = (x0 + t * (0.3 + 0.4 * crate::river::unit(crate::river::hash(h, 3)))).rem_euclid(vw + 2.0 * r) - r;
+                let x = (x0 + t * (0.3 + 0.4 * crate::river::unit(crate::river::hash(h, 3))))
+                    .rem_euclid(vw + 2.0 * r)
+                    - r;
                 let y = y + 6.0 * trig::sin(t * 0.01 + i as f32);
                 for k in 0..4u32 {
                     let rr = r * (1.0 - 0.22 * k as f32);
-                    d.circle(fl(vec2(x, y)), rr, Color::rgba(230, 234, 236, 10)).tag("fog", (i + 1) * 4 + k);
+                    d.circle(fl(vec2(x, y)), rr, Color::rgba(230, 234, 236, 10))
+                        .tag("fog", (i + 1) * 4 + k);
                 }
             }
         }
@@ -133,11 +159,50 @@ pub fn log(w: &World, d: &mut DrawList) {
         if age > 60 * 40 {
             continue;
         }
-        let color = if age < 60 * 10 && k == 0 { WHITE } else { STONE3 };
+        let color = if age < 60 * 10 && k == 0 {
+            WHITE
+        } else {
+            STONE3
+        };
         let y = crate::VIEW_H - 14.0 - 11.0 * k as f32;
         let wide = 8.0 * line.text.len() as f32 + 6.0;
-        d.rect(Rect::new(2.0, y - 2.0, wide, 11.0), INK).blend(Blend::Darker).tag("log", k as u32);
-        d.text(vec2(5.0, y), line.text.clone(), color).tag("log", k as u32);
+        d.rect(Rect::new(2.0, y - 2.0, wide, 11.0), PANEL)
+            .tag("log", k as u32);
+        d.text(vec2(5.0, y), line.text.clone(), color)
+            .tag("log", k as u32);
+    }
+}
+
+/// The ink behind the HUD's words, see-through so it holds over fog and rain.
+const PANEL: Color = Color::rgba(26, 28, 44, 210);
+
+/// While watching: who is aboard and what each is doing, bottom right.
+fn crew_panel(w: &World, d: &mut DrawList) {
+    d.camera(Vec2::ZERO);
+    let rows: Vec<_> = w.crew.iter().take(7).collect();
+    let wide = 212.0;
+    let tall = 13.0 + 11.0 * rows.len() as f32;
+    let top = crate::VIEW_H - tall - 3.0;
+    let left = crate::VIEW_W - wide - 3.0;
+    d.rect(Rect::new(left, top, wide, tall), PANEL)
+        .tag("crew", 0);
+    d.text(vec2(left + 4.0, top + 2.0), "ABOARD", FIELD3)
+        .tag("crew", 0);
+    for (k, m) in rows.iter().enumerate() {
+        let y = top + 13.0 + 11.0 * k as f32;
+        let mood = m.mood();
+        let dot = if mood > 0.6 {
+            FIELD3
+        } else if mood > 0.3 {
+            FIRE2
+        } else {
+            ROOF3
+        };
+        d.rect(Rect::new(left + 4.0, y + 2.0, 4.0, 4.0), dot)
+            .tag("crew", 1 + k as u32);
+        let line = format!("{} {}", m.name(), m.job.verb());
+        d.text(vec2(left + 12.0, y), line, WHITE)
+            .tag("crew", 1 + k as u32);
     }
 }
 
@@ -153,18 +218,29 @@ fn land(w: &World, d: &mut DrawList) {
         let x0 = (n as f32 * size).max(cam.x - 40.0);
         let x1 = ((n + 1) as f32 * size).min(cam.x + VIEW_W + 40.0);
         if n == first {
-            d.noise(Rect::new(x0, cam.y - 8.0, x1 - x0, VIEW_H + 16.0), &colors, 12, w.river.seed)
-                .octaves(3)
-                .tag("land", n as u32);
+            d.noise(
+                Rect::new(x0, cam.y - 8.0, x1 - x0, VIEW_H + 16.0),
+                &colors,
+                12,
+                w.river.seed,
+            )
+            .octaves(3)
+            .tag("land", n as u32);
         } else {
             // A ragged edge between regions, row by row.
             let mut y = (cam.y / 8.0).floor() * 8.0;
             while y < cam.y + VIEW_H + 8.0 {
-                let jitter = unit(hash3(w.river.seed, n as u32, (y / 8.0) as i32 as u32)) * 48.0 - 24.0;
+                let jitter =
+                    unit(hash3(w.river.seed, n as u32, (y / 8.0) as i32 as u32)) * 48.0 - 24.0;
                 let start = x0 + jitter;
-                d.noise(Rect::new(start, y, x1 - start, 8.0), &colors, 12, w.river.seed)
-                    .octaves(3)
-                    .tag("land", n as u32);
+                d.noise(
+                    Rect::new(start, y, x1 - start, 8.0),
+                    &colors,
+                    12,
+                    w.river.seed,
+                )
+                .octaves(3)
+                .tag("land", n as u32);
                 y += 8.0;
             }
         }
@@ -189,17 +265,30 @@ fn water(w: &World, d: &mut DrawList) {
         let region = river.region_mixed(mid, top);
         let (bank_dark, bank_light) = bank_colors(region);
         // The bank: a lip of sand or stone on each side.
-        d.rect(Rect::new(x, top - 7.0 - jt, STRIP, 7.0 + jt), bank_light).tag("bank", 0);
-        d.rect(Rect::new(x, top - 2.0, STRIP, 2.0), bank_dark).tag("bank", 0);
-        d.rect(Rect::new(x, bottom, STRIP, 6.0 + jb), bank_light).tag("bank", 1);
-        d.rect(Rect::new(x, bottom + 4.0 + jb, STRIP, 2.0), bank_dark).tag("bank", 1);
+        d.rect(Rect::new(x, top - 7.0 - jt, STRIP, 7.0 + jt), bank_light)
+            .tag("bank", 0);
+        d.rect(Rect::new(x, top - 2.0, STRIP, 2.0), bank_dark)
+            .tag("bank", 0);
+        d.rect(Rect::new(x, bottom, STRIP, 6.0 + jb), bank_light)
+            .tag("bank", 1);
+        d.rect(Rect::new(x, bottom + 4.0 + jb, STRIP, 2.0), bank_dark)
+            .tag("bank", 1);
         // The water, shallow at the edges and deep in the middle.
-        d.rect(Rect::new(x, top, STRIP, bottom - top), WATER3).tag("water", 0);
+        d.rect(Rect::new(x, top, STRIP, bottom - top), WATER3)
+            .tag("water", 0);
         let mid_in = hw * 0.18 + jt;
-        d.rect(Rect::new(x, top + mid_in, STRIP, (bottom - top) - mid_in * 2.0), WATER2).tag("water", 1);
+        d.rect(
+            Rect::new(x, top + mid_in, STRIP, (bottom - top) - mid_in * 2.0),
+            WATER2,
+        )
+        .tag("water", 1);
         let deep_in = hw * 0.45 + jb;
         if bottom - top > deep_in * 2.0 {
-            d.rect(Rect::new(x, top + deep_in, STRIP, (bottom - top) - deep_in * 2.0), WATER1).tag("water", 2);
+            d.rect(
+                Rect::new(x, top + deep_in, STRIP, (bottom - top) - deep_in * 2.0),
+                WATER1,
+            )
+            .tag("water", 2);
         }
         // Foam where the water meets the bank, broken.
         let h = hash(river.seed ^ 0xF0, col);
@@ -207,7 +296,8 @@ fn water(w: &World, d: &mut DrawList) {
             d.rect(Rect::new(x, top, STRIP, 1.0), FOAM).tag("foam", 0);
         }
         if !(h >> 4).is_multiple_of(5) {
-            d.rect(Rect::new(x, bottom - 1.0, STRIP, 1.0), WATER4).tag("foam", 1);
+            d.rect(Rect::new(x, bottom - 1.0, STRIP, 1.0), WATER4)
+                .tag("foam", 1);
         }
         x += STRIP;
     }
@@ -235,15 +325,22 @@ fn ripples(w: &World, d: &mut DrawList) {
                 continue;
             }
             let len = 3.0 + (unit(hash(h, 3)) * 6.0).floor();
-            let x = cx as f32 * cw + unit(hash(h, 4)) * (cw - len) + phase * 10.0 * river.current(cx as f32 * cw);
+            let x = cx as f32 * cw
+                + unit(hash(h, 4)) * (cw - len)
+                + phase * 10.0 * river.current(cx as f32 * cw);
             let y = cy as f32 * ch + (unit(hash(h, 5)) * (ch - 1.0)).floor();
             let edge = river.half_width(x) - 6.0;
             let off = y - river.center(x);
             if off.abs() > edge {
                 continue;
             }
-            let color = if off.abs() > edge * 0.55 || (phase > 0.2 && phase < 0.5) { WATER4 } else { WATER3 };
-            d.rect(Rect::new(x.floor(), y, len, 1.0), color).tag("ripple", 0);
+            let color = if off.abs() > edge * 0.55 || (phase > 0.2 && phase < 0.5) {
+                WATER4
+            } else {
+                WATER3
+            };
+            d.rect(Rect::new(x.floor(), y, len, 1.0), color)
+                .tag("ripple", 0);
         }
     }
 }
@@ -257,18 +354,22 @@ fn rocks(w: &World, d: &mut DrawList) {
         let p = rock.pos;
         let r = rock.radius;
         let tail = 6.0 + (trig::sin(t * 3.0 + i as f32) + 1.0) * 3.0;
-        d.rect(Rect::new(p.x, p.y - 1.0, r + tail, 2.0), WATER4).tag("rock_foam", i as u32);
+        d.rect(Rect::new(p.x, p.y - 1.0, r + tail, 2.0), WATER4)
+            .tag("rock_foam", i as u32);
         d.circle(p, r + 2.0, FOAM).tag("rock_foam", i as u32);
     }
     for (i, rock) in rocks.iter().enumerate() {
-        d.circle(rock.pos + vec2(2.0, 2.0), rock.radius, WATER0).tag("rock_shadow", i as u32);
+        d.circle(rock.pos + vec2(2.0, 2.0), rock.radius, WATER0)
+            .tag("rock_shadow", i as u32);
     }
     for (i, rock) in rocks.iter().enumerate() {
         let p = rock.pos;
         let r = rock.radius;
         d.circle(p, r, STONE1).tag("rock", i as u32);
-        d.circle(p + vec2(-r * 0.25, -r * 0.25), r * 0.65, STONE2).tag("rock", i as u32);
-        d.circle(p + vec2(-r * 0.4, -r * 0.4), (r * 0.25).max(1.0), STONE3).tag("rock", i as u32);
+        d.circle(p + vec2(-r * 0.25, -r * 0.25), r * 0.65, STONE2)
+            .tag("rock", i as u32);
+        d.circle(p + vec2(-r * 0.4, -r * 0.4), (r * 0.25).max(1.0), STONE3)
+            .tag("rock", i as u32);
     }
 }
 
@@ -311,11 +412,20 @@ pub fn trees_in(river: &River, area: Rect) -> Vec<Tree> {
                 continue;
             }
             let pine = unit(hash(h, 3)) < pine;
-            let radius = if pine { 4.0 + unit(hash(h, 4)) * 3.0 } else { 6.0 + unit(hash(h, 4)) * 5.0 };
+            let radius = if pine {
+                4.0 + unit(hash(h, 4)) * 3.0
+            } else {
+                6.0 + unit(hash(h, 4)) * 5.0
+            };
             if away < radius + 6.0 {
                 continue;
             }
-            out.push(Tree { pos: vec2(x.floor(), y.floor()), radius, pine, tint: hash(h, 5) % 3 });
+            out.push(Tree {
+                pos: vec2(x.floor(), y.floor()),
+                radius,
+                pine,
+                tint: hash(h, 5) % 3,
+            });
         }
     }
     out
@@ -326,15 +436,19 @@ fn trees(w: &World, d: &mut DrawList) {
     let area = Rect::new(cam.x - 20.0, cam.y - 20.0, VIEW_W + 40.0, VIEW_H + 40.0);
     let trees = trees_in(&w.river, area);
     for (i, t) in trees.iter().enumerate() {
-        d.circle(t.pos + vec2(3.0, 3.0), t.radius, INK).blend(Blend::Darker).tag("tree_shadow", i as u32);
+        d.circle(t.pos + vec2(3.0, 3.0), t.radius, INK)
+            .blend(Blend::Darker)
+            .tag("tree_shadow", i as u32);
     }
     for (i, t) in trees.iter().enumerate() {
         let r = t.radius;
         let p = t.pos;
         if t.pine {
             d.circle(p, r, LEAF1).tag("tree", i as u32);
-            d.circle(p + vec2(-0.5, -0.5), r * 0.7, LEAF2).tag("tree", i as u32);
-            d.circle(p + vec2(-1.0, -1.0), r * 0.35, LEAF3).tag("tree", i as u32);
+            d.circle(p + vec2(-0.5, -0.5), r * 0.7, LEAF2)
+                .tag("tree", i as u32);
+            d.circle(p + vec2(-1.0, -1.0), r * 0.35, LEAF3)
+                .tag("tree", i as u32);
         } else {
             let (dark, mid, light) = match t.tint {
                 0 => (LEAF1, LEAF2, LEAF3),
@@ -342,8 +456,10 @@ fn trees(w: &World, d: &mut DrawList) {
                 _ => (LEAF0, LEAF2, LEAF3),
             };
             d.circle(p, r, dark).tag("tree", i as u32);
-            d.circle(p + vec2(-r * 0.15, -r * 0.2), r * 0.75, mid).tag("tree", i as u32);
-            d.circle(p + vec2(-r * 0.35, -r * 0.4), r * 0.35, light).tag("tree", i as u32);
+            d.circle(p + vec2(-r * 0.15, -r * 0.2), r * 0.75, mid)
+                .tag("tree", i as u32);
+            d.circle(p + vec2(-r * 0.35, -r * 0.4), r * 0.35, light)
+                .tag("tree", i as u32);
         }
     }
 }
@@ -374,10 +490,12 @@ fn fields_and_houses(w: &World, d: &mut DrawList) {
                         1 => (FIELD2, FIELD3),
                         _ => (GRASS2, GRASS3),
                     };
-                    d.rect(Rect::new(x + 3.0, y + 5.0, fw, fh), dark).tag("field", 0);
+                    d.rect(Rect::new(x + 3.0, y + 5.0, fw, fh), dark)
+                        .tag("field", 0);
                     let mut row = y + 6.0;
                     while row < y + 5.0 + fh - 1.0 {
-                        d.rect(Rect::new(x + 4.0, row, fw - 2.0, 1.0), light).tag("field", 0);
+                        d.rect(Rect::new(x + 4.0, row, fw - 2.0, 1.0), light)
+                            .tag("field", 0);
                         row += 3.0;
                     }
                 }
@@ -402,12 +520,27 @@ fn fields_and_houses(w: &World, d: &mut DrawList) {
 
 /// A house from above: a pitched roof in two shades and a chimney.
 pub fn house(d: &mut DrawList, r: Rect, h: u32) {
-    d.rect(Rect::new(r.x + 3.0, r.y + 3.0, r.w, r.h), INK).blend(Blend::Darker).tag("house", 0);
-    let (dark, light) = if h.is_multiple_of(2) { (ROOF1, ROOF2) } else { (STONE1, STONE2) };
+    d.rect(Rect::new(r.x + 3.0, r.y + 3.0, r.w, r.h), INK)
+        .blend(Blend::Darker)
+        .tag("house", 0);
+    let (dark, light) = if h.is_multiple_of(2) {
+        (ROOF1, ROOF2)
+    } else {
+        (STONE1, STONE2)
+    };
     d.rect(r, light).tag("house", 0);
-    d.rect(Rect::new(r.x, r.y + (r.h * 0.5).floor(), r.w, (r.h * 0.5).ceil()), dark).tag("house", 0);
-    d.rect(Rect::new(r.x, r.y + (r.h * 0.5).floor() - 1.0, r.w, 1.0), ROOF0).tag("house", 0);
-    d.rect(Rect::new(r.x + r.w * 0.7, r.y + 2.0, 3.0, 3.0), STONE0).tag("house", 0);
+    d.rect(
+        Rect::new(r.x, r.y + (r.h * 0.5).floor(), r.w, (r.h * 0.5).ceil()),
+        dark,
+    )
+    .tag("house", 0);
+    d.rect(
+        Rect::new(r.x, r.y + (r.h * 0.5).floor() - 1.0, r.w, 1.0),
+        ROOF0,
+    )
+    .tag("house", 0);
+    d.rect(Rect::new(r.x + r.w * 0.7, r.y + 2.0, 3.0, 3.0), STONE0)
+        .tag("house", 0);
 }
 
 /// The reach number at the middle of the screen, for the HUD.
@@ -431,57 +564,99 @@ pub fn good_icon(d: &mut DrawList, at: Vec2, g: Good) {
     let c = good_color(g);
     match g {
         Good::Wood => {
-            d.rect(Rect::new(at.x, at.y + 2.0, 7.0, 3.0), WOOD2).tag("hud", 0);
-            d.rect(Rect::new(at.x, at.y + 2.0, 7.0, 1.0), c).tag("hud", 0);
-            d.rect(Rect::new(at.x + 6.0, at.y + 2.0, 1.0, 3.0), WOOD4).tag("hud", 0);
+            d.rect(Rect::new(at.x, at.y + 2.0, 7.0, 3.0), WOOD2)
+                .tag("hud", 0);
+            d.rect(Rect::new(at.x, at.y + 2.0, 7.0, 1.0), c)
+                .tag("hud", 0);
+            d.rect(Rect::new(at.x + 6.0, at.y + 2.0, 1.0, 3.0), WOOD4)
+                .tag("hud", 0);
         }
         Good::Scrap => {
-            d.rect(Rect::new(at.x, at.y + 3.0, 4.0, 3.0), STONE2).tag("hud", 0);
-            d.rect(Rect::new(at.x + 3.0, at.y + 1.0, 4.0, 3.0), c).tag("hud", 0);
+            d.rect(Rect::new(at.x, at.y + 3.0, 4.0, 3.0), STONE2)
+                .tag("hud", 0);
+            d.rect(Rect::new(at.x + 3.0, at.y + 1.0, 4.0, 3.0), c)
+                .tag("hud", 0);
         }
         Good::Cloth => {
             d.circle(at + vec2(3.5, 3.5), 3.0, CLOTH1).tag("hud", 0);
-            d.rect(Rect::new(at.x + 3.0, at.y + 1.0, 1.0, 5.0), c).tag("hud", 0);
+            d.rect(Rect::new(at.x + 3.0, at.y + 1.0, 1.0, 5.0), c)
+                .tag("hud", 0);
         }
         Good::Food => {
             d.circle(at + vec2(3.5, 3.5), 3.0, c).tag("hud", 0);
-            d.rect(Rect::new(at.x + 3.0, at.y, 1.0, 2.0), LEAF3).tag("hud", 0);
+            d.rect(Rect::new(at.x + 3.0, at.y, 1.0, 2.0), LEAF3)
+                .tag("hud", 0);
         }
         Good::Water => {
             d.circle(at + vec2(3.5, 4.0), 2.5, c).tag("hud", 0);
-            d.rect(Rect::new(at.x + 3.0, at.y + 1.0, 1.0, 2.0), c).tag("hud", 0);
+            d.rect(Rect::new(at.x + 3.0, at.y + 1.0, 1.0, 2.0), c)
+                .tag("hud", 0);
         }
     }
 }
 
 /// One floating thing, drawn at its place.
 pub fn item(d: &mut DrawList, i: &Item, tick: u64) {
-    let p = fl(i.pos + vec2(0.0, if (tick / 45 + i.roll as u64).is_multiple_of(2) { 0.0 } else { 1.0 }));
+    let p = fl(i.pos
+        + vec2(
+            0.0,
+            if (tick / 45 + i.roll as u64).is_multiple_of(2) {
+                0.0
+            } else {
+                1.0
+            },
+        ));
     let id = i.id;
     match i.kind {
         Kind::Driftwood => {
             let long = 10.0 + (i.roll % 5) as f32;
             let tilt = (i.roll % 3) as f32 - 1.0;
-            d.line(p - vec2(long * 0.5, tilt * 2.0), p + vec2(long * 0.5, tilt * 2.0), WOOD1).tag("item", id);
-            d.line(p - vec2(long * 0.5, tilt * 2.0 + 1.0), p + vec2(long * 0.5, tilt * 2.0 - 1.0), WOOD2).tag("item", id);
-            d.line(p - vec2(long * 0.5, tilt * 2.0 - 1.0), p + vec2(long * 0.5, tilt * 2.0 + 1.0), WOOD0).tag("item", id);
-            d.rect(Rect::new(p.x + long * 0.5 - 1.0, p.y + tilt * 2.0 - 1.0, 2.0, 2.0), WOOD3).tag("item", id);
+            d.line(
+                p - vec2(long * 0.5, tilt * 2.0),
+                p + vec2(long * 0.5, tilt * 2.0),
+                WOOD1,
+            )
+            .tag("item", id);
+            d.line(
+                p - vec2(long * 0.5, tilt * 2.0 + 1.0),
+                p + vec2(long * 0.5, tilt * 2.0 - 1.0),
+                WOOD2,
+            )
+            .tag("item", id);
+            d.line(
+                p - vec2(long * 0.5, tilt * 2.0 - 1.0),
+                p + vec2(long * 0.5, tilt * 2.0 + 1.0),
+                WOOD0,
+            )
+            .tag("item", id);
+            d.rect(
+                Rect::new(p.x + long * 0.5 - 1.0, p.y + tilt * 2.0 - 1.0, 2.0, 2.0),
+                WOOD3,
+            )
+            .tag("item", id);
         }
         Kind::Crate => {
             let r = Rect::new(p.x - 4.0, p.y - 4.0, 9.0, 9.0);
             d.rect(r, WOOD3).tag("item", id);
             d.rect_outline(r, WOOD1).tag("item", id);
-            d.line(vec2(r.x + 1.0, r.y + 1.0), vec2(r.right() - 2.0, r.bottom() - 2.0), WOOD1).tag("item", id);
+            d.line(
+                vec2(r.x + 1.0, r.y + 1.0),
+                vec2(r.right() - 2.0, r.bottom() - 2.0),
+                WOOD1,
+            )
+            .tag("item", id);
         }
         Kind::Barrel => {
             d.circle(p, 4.5, WOOD1).tag("item", id);
             d.circle(p, 3.5, WOOD3).tag("item", id);
-            d.rect(Rect::new(p.x - 4.0, p.y - 0.5, 9.0, 1.0), STONE1).tag("item", id);
+            d.rect(Rect::new(p.x - 4.0, p.y - 0.5, 9.0, 1.0), STONE1)
+                .tag("item", id);
         }
         Kind::Bundle => {
             d.circle(p, 4.0, CLOTH0).tag("item", id);
             d.circle(p + vec2(-0.5, -0.5), 3.0, CLOTH1).tag("item", id);
-            d.rect(Rect::new(p.x - 0.5, p.y - 4.0, 1.0, 8.0), ROOF1).tag("item", id);
+            d.rect(Rect::new(p.x - 0.5, p.y - 4.0, 1.0, 8.0), ROOF1)
+                .tag("item", id);
         }
         Kind::Basket => {
             d.circle(p, 4.0, WOOD2).tag("item", id);
@@ -489,10 +664,34 @@ pub fn item(d: &mut DrawList, i: &Item, tick: u64) {
             d.circle(p + vec2(-1.0, -1.0), 1.2, FIELD3).tag("item", id);
             d.circle(p + vec2(1.0, 0.5), 1.2, ROOF3).tag("item", id);
         }
+        Kind::Castaway => {
+            // A plank, and someone on it waving.
+            d.rect(Rect::new(p.x - 7.0, p.y, 14.0, 3.0), WOOD2)
+                .tag("item", id);
+            d.rect(Rect::new(p.x - 7.0, p.y + 2.0, 14.0, 1.0), WOOD0)
+                .tag("item", id);
+            d.circle(p + vec2(-1.0, -1.0), 3.0, CLOTH1).tag("item", id);
+            d.circle(p + vec2(-1.0, -4.0), 2.0, Color::hex(0xd59a6a))
+                .tag("item", id);
+            let wave = if (tick / 15).is_multiple_of(2) {
+                -2.0
+            } else {
+                0.0
+            };
+            d.line(
+                p + vec2(1.0, -3.0),
+                p + vec2(4.0, -7.0 + wave),
+                Color::hex(0xd59a6a),
+            )
+            .tag("item", id);
+        }
         Kind::Scrap => {
-            d.rect(Rect::new(p.x - 3.0, p.y - 2.0, 5.0, 3.0), STONE1).tag("item", id);
-            d.rect(Rect::new(p.x, p.y - 1.0, 4.0, 3.0), STONE2).tag("item", id);
-            d.rect(Rect::new(p.x + 1.0, p.y - 1.0, 2.0, 1.0), STONE3).tag("item", id);
+            d.rect(Rect::new(p.x - 3.0, p.y - 2.0, 5.0, 3.0), STONE1)
+                .tag("item", id);
+            d.rect(Rect::new(p.x, p.y - 1.0, 4.0, 3.0), STONE2)
+                .tag("item", id);
+            d.rect(Rect::new(p.x + 1.0, p.y - 1.0, 2.0, 1.0), STONE3)
+                .tag("item", id);
         }
     }
 }
@@ -501,13 +700,24 @@ pub fn item(d: &mut DrawList, i: &Item, tick: u64) {
 fn flotsam(w: &World, d: &mut DrawList) {
     let cam = w.camera;
     let view = Rect::new(cam.x - 20.0, cam.y - 20.0, VIEW_W + 40.0, VIEW_H + 40.0);
-    let seen: Vec<&Item> = w.flotsam.items.iter().filter(|i| view.contains(i.pos)).collect();
+    let seen: Vec<&Item> = w
+        .flotsam
+        .items
+        .iter()
+        .filter(|i| view.contains(i.pos))
+        .collect();
     for i in &seen {
-        d.circle(fl(i.pos) + vec2(2.0, 2.0), i.kind.radius(), INK).blend(Blend::Darker).tag("item_shadow", i.id);
+        d.circle(fl(i.pos) + vec2(2.0, 2.0), i.kind.radius(), INK)
+            .blend(Blend::Darker)
+            .tag("item_shadow", i.id);
     }
     for i in &seen {
         let r = i.kind.radius() + 1.0;
-        d.rect(Rect::new(i.pos.x.floor() - r - 3.0, i.pos.y.floor() + 1.0, 3.0, 1.0), FOAM).tag("item_foam", i.id);
+        d.rect(
+            Rect::new(i.pos.x.floor() - r - 3.0, i.pos.y.floor() + 1.0, 3.0, 1.0),
+            FOAM,
+        )
+        .tag("item_foam", i.id);
         item(d, i, w.tick);
     }
     // The thing under the pointer, if a hook can reach it.
@@ -517,8 +727,16 @@ fn flotsam(w: &World, d: &mut DrawList) {
             let near = (i.pos - at).length() <= i.kind.radius() + 8.0;
             if near && !i.hooked && (i.pos - from).length() <= w.reach() {
                 let r = i.kind.radius() + 4.0;
-                d.rect_outline(Rect::new(i.pos.x.floor() - r, i.pos.y.floor() - r, r * 2.0 + 1.0, r * 2.0 + 1.0), WHITE)
-                    .tag("hover", i.id);
+                d.rect_outline(
+                    Rect::new(
+                        i.pos.x.floor() - r,
+                        i.pos.y.floor() - r,
+                        r * 2.0 + 1.0,
+                        r * 2.0 + 1.0,
+                    ),
+                    WHITE,
+                )
+                .tag("hover", i.id);
                 break;
             }
         }
@@ -529,8 +747,13 @@ fn flotsam(w: &World, d: &mut DrawList) {
 fn hooks(w: &World, d: &mut DrawList) {
     for (n, h) in w.flotsam.hooks.iter().enumerate() {
         if let Some((from, head)) = w.flotsam.hook_line(&w.boat, h, &w.tuning.flotsam) {
-            d.line(fl(from), fl(head), CLOTH2).tag("hook_line", n as u32);
-            d.rect(Rect::new(head.x.floor() - 1.0, head.y.floor() - 1.0, 3.0, 3.0), STONE3).tag("hook", n as u32);
+            d.line(fl(from), fl(head), CLOTH2)
+                .tag("hook_line", n as u32);
+            d.rect(
+                Rect::new(head.x.floor() - 1.0, head.y.floor() - 1.0, 3.0, 3.0),
+                STONE3,
+            )
+            .tag("hook", n as u32);
         }
     }
     for (n, p) in w.flotsam.popups.iter().enumerate() {
@@ -539,9 +762,14 @@ fn hooks(w: &World, d: &mut DrawList) {
         }
         let at = fl(p.pos);
         let text = format!("+{}", p.amount);
-        d.text(at + vec2(1.0, 1.0), text.clone(), INK).tag("popup", n as u32);
+        d.text(at + vec2(1.0, 1.0), text.clone(), INK)
+            .tag("popup", n as u32);
         d.text(at, text, WHITE).tag("popup", n as u32);
-        good_icon(d, at + vec2(8.0 * if p.amount >= 10 { 3.0 } else { 2.0 } + 1.0, 0.0), p.good);
+        good_icon(
+            d,
+            at + vec2(8.0 * if p.amount >= 10 { 3.0 } else { 2.0 } + 1.0, 0.0),
+            p.good,
+        );
     }
 }
 
@@ -551,34 +779,66 @@ pub fn hud(w: &World, d: &mut DrawList) {
     d.camera(Vec2::ZERO);
     let region = w.river.region(w.boat.center().x);
     let mile = format!("MILE {:.1}  {}", w.mile(), region.name().to_uppercase());
-    d.rect(Rect::new(0.0, 0.0, crate::VIEW_W, 12.0), INK).blend(Blend::Darker).tag("hud", 0);
+    d.rect(Rect::new(0.0, 0.0, crate::VIEW_W, 12.0), PANEL)
+        .tag("hud", 0);
     d.text(vec2(4.0, 2.0), mile, WHITE).tag("hud", 0);
     let (day, hour) = w.clock();
-    let clock = format!("DAY {day}  {:02}:{:02}", hour as u32, ((hour % 1.0) * 60.0) as u32 / 10 * 10);
-    d.text(vec2(crate::VIEW_W * 0.5 + 40.0, 2.0), clock, WHITE).tag("hud", 1);
-    let helm = if w.helm_is_auto() { "HELM AUTO" } else { "HELM YOU" };
+    let clock = format!(
+        "DAY {day}  {:02}:{:02}",
+        hour as u32,
+        ((hour % 1.0) * 60.0) as u32 / 10 * 10
+    );
+    d.text(vec2(crate::VIEW_W * 0.5 + 40.0, 2.0), clock, WHITE)
+        .tag("hud", 1);
+    let helm = if w.helm_is_auto() {
+        "HELM AUTO"
+    } else {
+        "HELM YOU"
+    };
     let helm_color = if w.helm_is_auto() { FIELD3 } else { WHITE };
-    d.text(vec2(crate::VIEW_W - 8.0 * helm.len() as f32 - 4.0, 2.0), helm, helm_color).tag("hud", 2);
+    d.text(
+        vec2(crate::VIEW_W - 8.0 * helm.len() as f32 - 4.0, 2.0),
+        helm,
+        helm_color,
+    )
+    .tag("hud", 2);
 
-    build_bar(w, d);
+    if let Some(hints) = w.lessons.line(crate::lessons::LESSONS) {
+        crate::lessons::BAR.draw(&crate::lessons::BAR.fit(hints), d);
+    }
+    if w.watching() {
+        crew_panel(w, d);
+    } else {
+        build_bar(w, d);
+    }
     log(w, d);
     let caps = crate::stores::caps(&w.boat);
     let mut x = 4.0;
-    d.rect(Rect::new(0.0, 12.0, 5.0 * 66.0 + 4.0, 11.0), INK).blend(Blend::Darker).tag("hud", 3);
+    d.rect(Rect::new(0.0, 12.0, 5.0 * 66.0 + 4.0, 11.0), PANEL)
+        .tag("hud", 3);
     for g in Good::ALL {
         good_icon(d, vec2(x, 14.0), g);
         let have = w.stores.get(g);
         let cap = caps.get(g);
-        let color = if have >= cap { FIRE2 } else if have == 0 { ROOF3 } else { WHITE };
-        d.text(vec2(x + 10.0, 14.0), format!("{have}/{cap}"), color).tag("hud", 4);
+        let color = if have >= cap {
+            FIRE2
+        } else if have == 0 {
+            ROOF3
+        } else {
+            WHITE
+        };
+        d.text(vec2(x + 10.0, 14.0), format!("{have}/{cap}"), color)
+            .tag("hud", 4);
         x += 66.0;
     }
     // The next landmark and how far off it is.
     let (next, miles) = w.landmarks.next_ahead(w.boat.center().x);
     let line = format!("NEXT: {} {:.1} MI", next.name().to_uppercase(), miles);
     let wide = 8.0 * line.len() as f32 + 6.0;
-    d.rect(Rect::new(crate::VIEW_W - wide, 12.0, wide, 11.0), INK).blend(Blend::Darker).tag("hud", 5);
-    d.text(vec2(crate::VIEW_W - wide + 3.0, 14.0), line, FIELD3).tag("hud", 5);
+    d.rect(Rect::new(crate::VIEW_W - wide, 12.0, wide, 11.0), PANEL)
+        .tag("hud", 5);
+    d.text(vec2(crate::VIEW_W - wide + 3.0, 14.0), line, FIELD3)
+        .tag("hud", 5);
 }
 
 /// In build mode: where hull could go, and the piece at the cursor, green if it
@@ -594,7 +854,11 @@ fn build_overlay(w: &World, d: &mut DrawList) {
             for row in 0..crate::boat::GRID_H {
                 if build::place_ok(b, &w.river, tool, f, col, row).is_ok() {
                     let r = b.cell_rect(col, row);
-                    d.rect_outline(Rect::new(r.x + 2.0, r.y + 2.0 - up, r.w - 4.0, r.h - 4.0), FOAM).tag("spot", n);
+                    d.rect_outline(
+                        Rect::new(r.x + 2.0, r.y + 2.0 - up, r.w - 4.0, r.h - 4.0),
+                        FOAM,
+                    )
+                    .tag("spot", n);
                     n += 1;
                 }
             }
@@ -606,21 +870,35 @@ fn build_overlay(w: &World, d: &mut DrawList) {
     let ok = build::can_build(b, &w.river, &w.stores, tool, f, col, row);
     if ok.is_ok() {
         if let Tool::Room(room) = tool {
-            let cell = crate::boat::BoatCell { floor: f, col, row, room, leak: 0, fill: 1200 };
+            let cell = crate::boat::BoatCell {
+                floor: f,
+                col,
+                row,
+                room,
+                leak: 0,
+                fill: 1200,
+            };
             crate::boat_draw::room(w, d, r, &cell);
         } else {
-            d.rect(r, if f == 0 { WOOD2 } else { WOOD3 }).tag("ghost", 0);
+            d.rect(r, if f == 0 { WOOD2 } else { WOOD3 })
+                .tag("ghost", 0);
         }
     }
     let color = if ok.is_ok() { FIELD3 } else { ROOF3 };
-    d.rect_outline(Rect::new(r.x - 1.0, r.y - 1.0, r.w + 2.0, r.h + 2.0), color).tag("cursor", 0);
+    d.rect_outline(Rect::new(r.x - 1.0, r.y - 1.0, r.w + 2.0, r.h + 2.0), color)
+        .tag("cursor", 0);
     if (w.tick / 20).is_multiple_of(2) {
         d.rect_outline(r, WHITE).tag("cursor", 1);
     }
 }
 
 /// A cost as icons and numbers, from `at`; returns the x it ended at.
-fn cost_line(d: &mut DrawList, at: Vec2, cost: &crate::stores::Stores, stores: &crate::stores::Stores) -> f32 {
+fn cost_line(
+    d: &mut DrawList,
+    at: Vec2,
+    cost: &crate::stores::Stores,
+    stores: &crate::stores::Stores,
+) -> f32 {
     let mut x = at.x;
     for g in Good::ALL {
         let n = cost.get(g);
@@ -629,7 +907,8 @@ fn cost_line(d: &mut DrawList, at: Vec2, cost: &crate::stores::Stores, stores: &
         }
         good_icon(d, vec2(x, at.y), g);
         let color = if stores.get(g) >= n { WHITE } else { ROOF3 };
-        d.text(vec2(x + 9.0, at.y), format!("{n}"), color).tag("hud", 6);
+        d.text(vec2(x + 9.0, at.y), format!("{n}"), color)
+            .tag("hud", 6);
         x += 9.0 + 8.0 * format!("{n}").len() as f32 + 5.0;
     }
     x
@@ -640,38 +919,64 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
     d.camera(Vec2::ZERO);
     if !w.build.open {
         let r = build::button_rect();
-        d.rect(r, INK).blend(Blend::Darker).tag("hud", 7);
+        d.rect(r, PANEL).tag("hud", 7);
         d.rect_outline(r, WOOD3).tag("hud", 7);
-        d.text(vec2(r.x + 4.0, r.y + 3.0), "BUILD {start}", WHITE).tag("hud", 7);
+        d.text(vec2(r.x + 4.0, r.y + 3.0), "BUILD {start}", WHITE)
+            .tag("hud", 7);
         return;
     }
     let f = w.build.floor;
     let first = build::slot_rect(0);
     let last = build::slot_rect(build::BAR.len() - 1);
-    d.rect(Rect::new(first.x - 4.0, first.y - 14.0, last.right() - first.x + 8.0, 40.0), INK)
-        .blend(Blend::Darker)
-        .tag("hud", 8);
-    d.rect(Rect::new(first.x - 4.0, first.y - 14.0, last.right() - first.x + 8.0, 40.0), INK)
-        .blend(Blend::Darker)
-        .tag("hud", 8);
+    d.rect(
+        Rect::new(
+            first.x - 4.0,
+            first.y - 14.0,
+            last.right() - first.x + 8.0,
+            40.0,
+        ),
+        PANEL,
+    )
+    .tag("hud", 8);
     for (i, &tool) in build::BAR.iter().enumerate() {
         let r = build::slot_rect(i);
         let picked = i == w.build.tool;
         let can = w.stores.has(&tool.cost());
-        d.rect(r, if picked { WOOD1 } else { INK }).tag("slot", i as u32);
-        d.rect_outline(r, if picked { WHITE } else if can { WOOD2 } else { STONE0 }).tag("slot", i as u32);
+        d.rect(r, if picked { WOOD1 } else { INK })
+            .tag("slot", i as u32);
+        d.rect_outline(
+            r,
+            if picked {
+                WHITE
+            } else if can {
+                WOOD2
+            } else {
+                STONE0
+            },
+        )
+        .tag("slot", i as u32);
         let cell_r = Rect::new(r.x + 3.0, r.y + 6.0, 12.0, 12.0);
         match tool {
             Tool::Hull => {
                 d.rect(cell_r, WOOD2).tag("slot", i as u32);
-                d.rect(Rect::new(cell_r.x, cell_r.y + 3.0, 12.0, 1.0), WOOD1).tag("slot", i as u32);
-                d.rect(Rect::new(cell_r.x, cell_r.y + 7.0, 12.0, 1.0), WOOD1).tag("slot", i as u32);
+                d.rect(Rect::new(cell_r.x, cell_r.y + 3.0, 12.0, 1.0), WOOD1)
+                    .tag("slot", i as u32);
+                d.rect(Rect::new(cell_r.x, cell_r.y + 7.0, 12.0, 1.0), WOOD1)
+                    .tag("slot", i as u32);
             }
             Tool::Room(room) => {
-                let cell = crate::boat::BoatCell { floor: f, col: 0, row: 0, room, leak: 0, fill: 1200 };
+                let cell = crate::boat::BoatCell {
+                    floor: f,
+                    col: 0,
+                    row: 0,
+                    room,
+                    leak: 0,
+                    fill: 1200,
+                };
                 if room == crate::boat::Room::Cabin {
                     d.rect(cell_r, ROOF2).tag("slot", i as u32);
-                    d.rect(Rect::new(cell_r.x, cell_r.y + 6.0, 12.0, 6.0), ROOF1).tag("slot", i as u32);
+                    d.rect(Rect::new(cell_r.x, cell_r.y + 6.0, 12.0, 6.0), ROOF1)
+                        .tag("slot", i as u32);
                 } else {
                     d.rect(cell_r, WOOD2).tag("slot", i as u32);
                     crate::boat_draw::room(w, d, cell_r, &cell);
@@ -683,21 +988,36 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
             9 => "0".to_string(),
             _ => String::new(),
         };
-        d.text(vec2(r.x + 19.0, r.y + 3.0), key, if can { WHITE } else { STONE2 }).tag("slot", i as u32);
+        d.text(
+            vec2(r.x + 19.0, r.y + 3.0),
+            key,
+            if can { WHITE } else { STONE2 },
+        )
+        .tag("slot", i as u32);
     }
     // The picked tool: its name, its cost, what it is for, or why it was refused.
     let tool = w.build.tool();
     let y = first.y - 11.0;
     let name = tool.name(f).to_uppercase();
     d.text(vec2(first.x, y), name.clone(), WHITE).tag("hud", 9);
-    let x = cost_line(d, vec2(first.x + 8.0 * name.len() as f32 + 8.0, y), &tool.cost(), &w.stores);
+    let x = cost_line(
+        d,
+        vec2(first.x + 8.0 * name.len() as f32 + 8.0, y),
+        &tool.cost(),
+        &w.stores,
+    );
     let (line, color) = match w.build.refused {
         Some((why, _)) => (why.text(), ROOF3),
         None => (tool.about(f), STONE3),
     };
     d.text(vec2(x + 4.0, y), line, color).tag("hud", 10);
     let floor = format!("FLOOR {} {{b}}", f);
-    d.text(vec2(last.right() - 8.0 * floor.len() as f32 + 16.0, y), floor, FIELD3).tag("hud", 11);
+    d.text(
+        vec2(last.right() - 8.0 * floor.len() as f32 + 16.0, y),
+        floor,
+        FIELD3,
+    )
+    .tag("hud", 11);
 }
 
 /// The light of the hour: dark at night, with lanterns, stoves, lit windows and
@@ -712,18 +1032,29 @@ fn lights(w: &World, d: &mut DrawList) {
     d.lights_soft(amb, Color::rgb(255, 230, 190), Color::rgb(96, 96, 96));
     let b = &w.boat;
     // A little light round the boat, so it never goes quite black.
-    d.light(b.center(), 46.0, Color::rgb(70, 64, 60)).bands(4).dither().tag("boat_glow", 0);
+    d.light(b.center(), 46.0, Color::rgb(70, 64, 60))
+        .bands(4)
+        .dither()
+        .tag("boat_glow", 0);
     for (n, c) in b.cells.iter().enumerate() {
         let p = b.cell_rect(c.col, c.row).center() - vec2(0.0, crate::boat_draw::lift(c.floor));
         match c.room {
             Room::Lantern => {
-                d.light(p, 54.0, warm).bands(5).dither().tag("lantern_light", n as u32);
+                d.light(p, 54.0, warm)
+                    .bands(5)
+                    .dither()
+                    .tag("lantern_light", n as u32);
             }
             Room::Stove => {
-                d.light(p, 30.0, Color::rgb(255, 150, 80)).bands(4).dither().tag("stove_light", n as u32);
+                d.light(p, 30.0, Color::rgb(255, 150, 80))
+                    .bands(4)
+                    .dither()
+                    .tag("stove_light", n as u32);
             }
             Room::Cabin if (c.col + c.row) % 2 == 0 => {
-                d.light(p + vec2(0.0, 8.0), 20.0, warm).bands(3).tag("window_light", n as u32);
+                d.light(p + vec2(0.0, 8.0), 20.0, warm)
+                    .bands(3)
+                    .tag("window_light", n as u32);
             }
             _ => {}
         }

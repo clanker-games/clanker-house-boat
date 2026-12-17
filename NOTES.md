@@ -19,7 +19,14 @@ v0.3, dated today, and commits nothing. -->
 - In build mode, right click takes a room off a cell, and a bare cell off the boat, unless it holds up a floor or would split the boat. Building on a floor above shades the floors under it.
 - Landmarks along the river: a fisher waiting at the landing (mile 1) joins the crew; a sunken barge (3) spills scrap; the floating market (5) trades what is spare for what is short; the old lock (7) holds the boat while it fills; the low bridge (9) folds the top floors down; the heron colony (11) doubles the fishing; the lighthouse keeper (13) sends a parcel. Then they come round again, further apart. The HUD shows the next one and how far.
 - A lookout up top lets hooks reach further. The boat is drawn bigger, with new art for every room and the crew.
+- Leave it alone for 30 seconds and a panel shows who is aboard and what each is doing.
+- Now and then someone floats by on a plank: hook them and they join the crew if there is a bed, or wade ashore if not.
+- A first trip lesson: hook something, open build mode, build a bed, then leave it be. It does not show in scenarios.
+- Sounds: hooks, hauls, hammering, bumps, fish, the dawn bell, landmarks, trades, the lock; the river and the rain as steady sounds.
+- The game saves at dawn, at each landmark and when the lock opens, in three slots, and can be saved anywhere.
 
 ## Interface
+
+- The HUD's panels stay dark over fog and rain.
 
 ## Fixes

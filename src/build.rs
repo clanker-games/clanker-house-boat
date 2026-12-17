@@ -129,7 +129,14 @@ impl Refusal {
 }
 
 /// Whether `tool` can go at (floor, col, row), stores aside.
-pub fn place_ok(boat: &Boat, river: &River, tool: Tool, floor: u8, col: i32, row: i32) -> Result<(), Refusal> {
+pub fn place_ok(
+    boat: &Boat,
+    river: &River,
+    tool: Tool,
+    floor: u8,
+    col: i32,
+    row: i32,
+) -> Result<(), Refusal> {
     if !(0..GRID_W).contains(&col) || !(0..GRID_H).contains(&row) || floor >= FLOORS {
         return Err(Refusal::OffGrid);
     }
@@ -139,12 +146,18 @@ pub fn place_ok(boat: &Boat, river: &River, tool: Tool, floor: u8, col: i32, row
                 return Err(Refusal::Taken);
             }
             if floor == 0 {
-                let touching = Boat::neighbours(col, row).iter().any(|&(c, r)| boat.has(0, c, r));
+                let touching = Boat::neighbours(col, row)
+                    .iter()
+                    .any(|&(c, r)| boat.has(0, c, r));
                 if !touching {
                     return Err(Refusal::NotTouching);
                 }
                 let r = boat.cell_rect(col, row);
-                let corners = [r.center(), r.center() + vec2(0.0, -5.0), r.center() + vec2(0.0, 5.0)];
+                let corners = [
+                    r.center(),
+                    r.center() + vec2(0.0, -5.0),
+                    r.center() + vec2(0.0, 5.0),
+                ];
                 if !corners.iter().all(|&p| river.in_water(p)) {
                     return Err(Refusal::OnLand);
                 }
@@ -156,12 +169,26 @@ pub fn place_ok(boat: &Boat, river: &River, tool: Tool, floor: u8, col: i32, row
                 let on_floor = boat.cells.iter().any(|c| c.floor == floor);
                 if !on_floor {
                     // A new floor starts over stairs.
-                    let stairs = boat.cell(floor - 1, col, row).is_some_and(|c| c.room == Room::Stairs);
-                    return if stairs { Ok(()) } else { Err(Refusal::NoStairs) };
+                    let stairs = boat
+                        .cell(floor - 1, col, row)
+                        .is_some_and(|c| c.room == Room::Stairs);
+                    return if stairs {
+                        Ok(())
+                    } else {
+                        Err(Refusal::NoStairs)
+                    };
                 }
-                let touching = Boat::neighbours(col, row).iter().any(|&(c, r)| boat.has(floor, c, r));
-                let stairs = boat.cell(floor - 1, col, row).is_some_and(|c| c.room == Room::Stairs);
-                if touching || stairs { Ok(()) } else { Err(Refusal::NotTouching) }
+                let touching = Boat::neighbours(col, row)
+                    .iter()
+                    .any(|&(c, r)| boat.has(floor, c, r));
+                let stairs = boat
+                    .cell(floor - 1, col, row)
+                    .is_some_and(|c| c.room == Room::Stairs);
+                if touching || stairs {
+                    Ok(())
+                } else {
+                    Err(Refusal::NotTouching)
+                }
             }
         }
         Tool::Room(room) => {
@@ -169,7 +196,11 @@ pub fn place_ok(boat: &Boat, river: &River, tool: Tool, floor: u8, col: i32, row
                 return Err(Refusal::NoCell);
             };
             if cell.room != Room::Deck {
-                return Err(if cell.room == room { Refusal::Taken } else { Refusal::NotDeck });
+                return Err(if cell.room == room {
+                    Refusal::Taken
+                } else {
+                    Refusal::NotDeck
+                });
             }
             let ok_floor = match room {
                 Room::Cabin => floor > 0,
@@ -187,9 +218,21 @@ pub fn place_ok(boat: &Boat, river: &River, tool: Tool, floor: u8, col: i32, row
 }
 
 /// Whether `tool` can be built there with these stores.
-pub fn can_build(boat: &Boat, river: &River, stores: &Stores, tool: Tool, floor: u8, col: i32, row: i32) -> Result<(), Refusal> {
+pub fn can_build(
+    boat: &Boat,
+    river: &River,
+    stores: &Stores,
+    tool: Tool,
+    floor: u8,
+    col: i32,
+    row: i32,
+) -> Result<(), Refusal> {
     place_ok(boat, river, tool, floor, col, row)?;
-    if stores.has(&tool.cost()) { Ok(()) } else { Err(Refusal::Short) }
+    if stores.has(&tool.cost()) {
+        Ok(())
+    } else {
+        Err(Refusal::Short)
+    }
 }
 
 /// Builds it: takes the cost and changes the boat. The caller checked `can_build`.
@@ -197,7 +240,14 @@ pub fn build(boat: &mut Boat, stores: &mut Stores, tool: Tool, floor: u8, col: i
     stores.take(&tool.cost());
     match tool {
         Tool::Hull => {
-            boat.cells.push(crate::boat::BoatCell { floor, col, row, room: Room::Deck, leak: 0, fill: 0 });
+            boat.cells.push(crate::boat::BoatCell {
+                floor,
+                col,
+                row,
+                room: Room::Deck,
+                leak: 0,
+                fill: 0,
+            });
             // Keep the cells in a fixed order: floor, row, col.
             boat.cells.sort_by_key(|c| (c.floor, c.row, c.col));
         }
@@ -206,14 +256,25 @@ pub fn build(boat: &mut Boat, stores: &mut Stores, tool: Tool, floor: u8, col: i
 }
 
 /// Clears a room back to deck, giving back half its cost. Returns what came back.
-pub fn clear(boat: &mut Boat, stores: &mut Stores, caps: &Stores, floor: u8, col: i32, row: i32) -> Result<Stores, Refusal> {
+pub fn clear(
+    boat: &mut Boat,
+    stores: &mut Stores,
+    caps: &Stores,
+    floor: u8,
+    col: i32,
+    row: i32,
+) -> Result<Stores, Refusal> {
     let room = boat.cell(floor, col, row).ok_or(Refusal::NoCell)?.room;
     if room == Room::Deck {
         return remove_cell(boat, stores, caps, floor, col, row);
     }
     // Stairs with a floor above them stay: the floor would lose its way up.
     if room == Room::Stairs && boat.has(floor + 1, col, row) {
-        let others = boat.cells.iter().filter(|c| c.floor == floor && c.room == Room::Stairs).count();
+        let others = boat
+            .cells
+            .iter()
+            .filter(|c| c.floor == floor && c.room == Room::Stairs)
+            .count();
         if others <= 1 {
             return Err(Refusal::OnlyStairs);
         }
@@ -233,7 +294,14 @@ fn refund(stores: &mut Stores, caps: &Stores, cost: &Stores) -> Stores {
 
 /// Takes away a bare cell: never one that holds up a floor, splits its floor in
 /// two, or leaves the hull under 4 cells.
-fn remove_cell(boat: &mut Boat, stores: &mut Stores, caps: &Stores, floor: u8, col: i32, row: i32) -> Result<Stores, Refusal> {
+fn remove_cell(
+    boat: &mut Boat,
+    stores: &mut Stores,
+    caps: &Stores,
+    floor: u8,
+    col: i32,
+    row: i32,
+) -> Result<Stores, Refusal> {
     if boat.has(floor + 1, col, row) {
         return Err(Refusal::Holds);
     }
@@ -249,13 +317,16 @@ fn remove_cell(boat: &mut Boat, stores: &mut Stores, caps: &Stores, floor: u8, c
     if !connected(&left) {
         return Err(Refusal::Splits);
     }
-    boat.cells.retain(|c| !(c.floor == floor && c.col == col && c.row == row));
+    boat.cells
+        .retain(|c| !(c.floor == floor && c.col == col && c.row == row));
     Ok(refund(stores, caps, &Tool::Hull.cost()))
 }
 
 /// Whether the cells are one piece, side to side.
 fn connected(cells: &[(i32, i32)]) -> bool {
-    let Some(&first) = cells.first() else { return true };
+    let Some(&first) = cells.first() else {
+        return true;
+    };
     let mut seen = vec![first];
     let mut todo = vec![first];
     while let Some((c, r)) = todo.pop() {
@@ -285,7 +356,13 @@ pub struct BuildMode {
 
 impl BuildMode {
     pub fn new() -> BuildMode {
-        BuildMode { open: false, tool: 0, floor: 0, cursor: (11, 4), refused: None }
+        BuildMode {
+            open: false,
+            tool: 0,
+            floor: 0,
+            cursor: (11, 4),
+            refused: None,
+        }
     }
 
     pub fn tool(&self) -> Tool {
@@ -328,7 +405,9 @@ pub fn next_by_plan(boat: &Boat, river: &River, stores: &Stores) -> Option<(Tool
     if (hull < 15 || decks < 3)
         && let Some(spot) = hull_spot(boat, river)
     {
-        return stores.has(&Tool::Hull.cost()).then_some((Tool::Hull, 0, spot.0, spot.1));
+        return stores
+            .has(&Tool::Hull.cost())
+            .then_some((Tool::Hull, 0, spot.0, spot.1));
     }
     for &(room, n) in want {
         if boat.count(room) >= n {
@@ -345,8 +424,15 @@ pub fn next_by_plan(boat: &Boat, river: &River, stores: &Stores) -> Option<(Tool
             if place_ok(boat, river, tool, c.floor, c.col, c.row).is_err() {
                 continue;
             }
-            let edge = Boat::neighbours(c.col, c.row).iter().filter(|&&(nc, nr)| !boat.has(c.floor, nc, nr)).count() as i32;
-            let score = if room == Room::Fishing || room == Room::Sail { edge * 10 } else { -edge * 10 } - c.col;
+            let edge = Boat::neighbours(c.col, c.row)
+                .iter()
+                .filter(|&&(nc, nr)| !boat.has(c.floor, nc, nr))
+                .count() as i32;
+            let score = if room == Room::Fishing || room == Room::Sail {
+                edge * 10
+            } else {
+                -edge * 10
+            } - c.col;
             if best.is_none_or(|b| score > b.0) {
                 best = Some((score, c.floor, c.col, c.row));
             }
@@ -356,7 +442,9 @@ pub fn next_by_plan(boat: &Boat, river: &River, stores: &Stores) -> Option<(Tool
         }
         // No open deck: more hull.
         let spot = hull_spot(boat, river)?;
-        return stores.has(&Tool::Hull.cost()).then_some((Tool::Hull, 0, spot.0, spot.1));
+        return stores
+            .has(&Tool::Hull.cost())
+            .then_some((Tool::Hull, 0, spot.0, spot.1));
     }
     // Up top: a floor over part of the deck once it is roomy, a cabin roof over
     // half of it, planters in the sun, and a lookout on the highest floor.
@@ -369,25 +457,50 @@ pub fn next_by_plan(boat: &Boat, river: &River, stores: &Stores) -> Option<(Tool
                 continue;
             }
             if let Some(spot) = floor_spot(boat, river, f) {
-                return stores.has(&Tool::Hull.cost()).then_some((Tool::Hull, f, spot.0, spot.1));
+                return stores
+                    .has(&Tool::Hull.cost())
+                    .then_some((Tool::Hull, f, spot.0, spot.1));
             }
         }
-        let up: &[(Room, usize)] = &[(Room::Cabin, 3), (Room::Planter, 4), (Room::Lantern, 4), (Room::Lookout, 1), (Room::Cabin, 8), (Room::Sail, 3)];
+        let up: &[(Room, usize)] = &[
+            (Room::Cabin, 3),
+            (Room::Planter, 4),
+            (Room::Lantern, 4),
+            (Room::Lookout, 1),
+            (Room::Cabin, 8),
+            (Room::Sail, 3),
+        ];
         for &(room, n) in up {
             if boat.count(room) >= n {
                 continue;
             }
             let tool = Tool::Room(room);
-            let spot = boat.cells.iter().filter(|c| c.floor > 0).find(|c| place_ok(boat, river, tool, c.floor, c.col, c.row).is_ok());
+            let spot = boat
+                .cells
+                .iter()
+                .filter(|c| c.floor > 0)
+                .find(|c| place_ok(boat, river, tool, c.floor, c.col, c.row).is_ok());
             if let Some(c) = spot {
-                return stores.has(&tool.cost()).then_some((tool, c.floor, c.col, c.row));
+                return stores
+                    .has(&tool.cost())
+                    .then_some((tool, c.floor, c.col, c.row));
             }
         }
         // Stairs up to the next floor, from the floor below it.
         for f in 1..FLOORS - 1 {
-            if on(f) >= 4 && on(f + 1) == 0 && !boat.cells.iter().any(|c| c.floor == f && c.room == Room::Stairs) {
+            if on(f) >= 4
+                && on(f + 1) == 0
+                && !boat
+                    .cells
+                    .iter()
+                    .any(|c| c.floor == f && c.room == Room::Stairs)
+            {
                 let tool = Tool::Room(Room::Stairs);
-                let spot = boat.cells.iter().filter(|c| c.floor == f).find(|c| place_ok(boat, river, tool, f, c.col, c.row).is_ok());
+                let spot = boat
+                    .cells
+                    .iter()
+                    .filter(|c| c.floor == f)
+                    .find(|c| place_ok(boat, river, tool, f, c.col, c.row).is_ok());
                 if let Some(c) = spot {
                     return stores.has(&tool.cost()).then_some((tool, f, c.col, c.row));
                 }
@@ -407,7 +520,10 @@ fn floor_spot(boat: &Boat, river: &River, f: u8) -> Option<(i32, i32)> {
         if place_ok(boat, river, Tool::Hull, f, c.col, c.row).is_err() {
             continue;
         }
-        let around = Boat::neighbours(c.col, c.row).iter().filter(|&&(nc, nr)| boat.has(f, nc, nr)).count() as f32;
+        let around = Boat::neighbours(c.col, c.row)
+            .iter()
+            .filter(|&&(nc, nr)| boat.has(f, nc, nr))
+            .count() as f32;
         let score = around * 4.0 - (vec2(c.col as f32, c.row as f32) - mid).length();
         if best.is_none_or(|b| score > b.0) {
             best = Some((score, c.col, c.row));
@@ -428,7 +544,10 @@ fn hull_spot(boat: &Boat, river: &River) -> Option<(i32, i32)> {
             if place_ok(boat, river, Tool::Hull, 0, col, row).is_err() {
                 continue;
             }
-            let around = Boat::neighbours(col, row).iter().filter(|&&(c, r)| boat.has(0, c, r)).count() as i32;
+            let around = Boat::neighbours(col, row)
+                .iter()
+                .filter(|&&(c, r)| boat.has(0, c, r))
+                .count() as i32;
             let mid = (GRID_H / 2 - row).abs();
             let grows_long = col < c0 || col > c1;
             let grows_wide = row < r0 || row > r1;

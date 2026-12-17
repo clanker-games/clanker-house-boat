@@ -4,10 +4,10 @@
 
 Read this first. Update it and commit before a session ends.
 
-- In hand: M7.
-- Done: M1 (river, drift, autopilot, drawing), M2 (flotsam, hooks, stores, fishing, clock), M3 (build mode, costs, floors over stairs, the crew's own building plan while watched), M4 (crew needs, jobs, walking with stairs, sleep, leaks and repairs, planters, rain into barrels, weather, night lights, the log), M5 (bare cells come away unless they hold up a floor or split the boat, the floor view, lookouts reach further, 16 px cells with redrawn rooms and crew), M6 (the seven landmarks by mile, laps after mile 13, straight reaches where they need it, `nearN` starts).
-- Next: M7, watching, saving and teaching.
-- Known wrong: nothing yet. Nothing has been played in a window; the cloud machine has no display or sound device.
+- In hand: M8.
+- Done: M1 (river, drift, autopilot, drawing), M2 (flotsam, hooks, stores, fishing, clock), M3 (build mode, costs, floors over stairs, the crew's own building plan while watched), M4 (crew needs, jobs, walking with stairs, sleep, leaks and repairs, planters, rain into barrels, weather, night lights, the log), M5 (bare cells come away unless they hold up a floor or split the boat, the floor view, lookouts reach further, 16 px cells with redrawn rooms and crew), M6 (the seven landmarks by mile, laps after mile 13, straight reaches where they need it, `nearN` starts), M7 (save slots and saves at dawn, landmarks and the lock; event sounds and the river and rain voices; the crew panel after 30 s idle; the first-trip lesson; castaways who join when there is a bed; HUD panels that hold over fog).
+- Next: M8, a long voyage and balance. Wildlife and bank life from M7 are not drawn yet beyond the herons.
+- Known wrong: nothing yet. Nothing has been played in a window or heard; the cloud machine has no display or sound device. Sound levels are set by `cargo sim sound` numbers only.
 
 ## Milestones
 

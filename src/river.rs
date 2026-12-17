@@ -211,7 +211,11 @@ pub struct River {
 
 impl River {
     pub fn new(seed: u32, base_half_width: f32, meander: f32) -> River {
-        River { seed, base_half_width, meander }
+        River {
+            seed,
+            base_half_width,
+            meander,
+        }
     }
 
     /// The region at x. The first region is the highland, then they follow in
@@ -224,7 +228,12 @@ impl River {
     /// The region at x, with its edge broken up so two regions mix over a short
     /// stretch: for colors, not rules.
     pub fn region_mixed(&self, x: f32, y: f32) -> Region {
-        let jitter = (unit(hash3(self.seed ^ 0x51, x as i32 as u32 / 8, y as i32 as u32 / 8)) - 0.5) * 160.0;
+        let jitter = (unit(hash3(
+            self.seed ^ 0x51,
+            x as i32 as u32 / 8,
+            y as i32 as u32 / 8,
+        )) - 0.5)
+            * 160.0;
         self.region(x + jitter)
     }
 
@@ -235,7 +244,10 @@ impl River {
         }
         // The landmarks that need it get a straight, calm reach.
         let x0 = n as f32 * REACH;
-        if crate::landmarks::between(x0 - REACH * 0.5, x0 + REACH * 1.5).iter().any(|l| l.1.wants_straight()) {
+        if crate::landmarks::between(x0 - REACH * 0.5, x0 + REACH * 1.5)
+            .iter()
+            .any(|l| l.1.wants_straight())
+        {
             return ReachKind::Straight;
         }
         let region = self.region(n as f32 * REACH + REACH * 0.5);
@@ -386,7 +398,10 @@ impl River {
                 let side = if (i + n) % 2 == 0 { -1.0 } else { 1.0 };
                 let off = 0.35 + unit(hash(h, 1)) * 0.45;
                 let y = self.center(x) + side * off * self.half_width(x);
-                Rock { pos: vec2(x, y), radius: 5.0 + unit(hash(h, 2)) * 6.0 }
+                Rock {
+                    pos: vec2(x, y),
+                    radius: 5.0 + unit(hash(h, 2)) * 6.0,
+                }
             })
             .collect()
     }

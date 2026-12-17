@@ -8,7 +8,10 @@ use engine::prelude::*;
 use house_boat::{Tuning, World};
 
 fn tuning(start: &str) -> Tuning {
-    Tuning { start: start.into(), ..Tuning::default() }
+    Tuning {
+        start: start.into(),
+        ..Tuning::default()
+    }
 }
 
 fn run(seed: u64, start: &str, script: &str) -> World {
@@ -39,7 +42,10 @@ fn colors_rs_matches_the_palette_file() {
         let name = words[1].to_uppercase();
         let hex = words[2].trim_start_matches('#').to_lowercase();
         let want = format!("pub const {name}: Color = Color::hex(0x{hex});");
-        assert!(colors.contains(&want), "colors.rs lacks `{want}`; regenerate it from palette.txt");
+        assert!(
+            colors.contains(&want),
+            "colors.rs lacks `{want}`; regenerate it from palette.txt"
+        );
     }
 }
 
@@ -76,13 +82,21 @@ fn the_autopilot_keeps_the_boat_in_the_water_for_twenty_minutes() {
             runner.step();
             if i % 30 == 0 {
                 let w = runner.state();
-                let outside = w.boat.hull().filter(|c| !w.river.in_water(w.boat.cell_rect(c.col, c.row).center())).count();
+                let outside = w
+                    .boat
+                    .hull()
+                    .filter(|c| !w.river.in_water(w.boat.cell_rect(c.col, c.row).center()))
+                    .count();
                 worst = worst.max(outside);
             }
         }
         let w = runner.state();
         assert!(worst == 0, "seed {seed}: a hull cell went onto land");
-        assert!(w.miles >= 6, "seed {seed}: only {} miles in twenty minutes", w.miles);
+        assert!(
+            w.miles >= 6,
+            "seed {seed}: only {} miles in twenty minutes",
+            w.miles
+        );
     }
 }
 

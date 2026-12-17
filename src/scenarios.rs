@@ -93,8 +93,13 @@ pub fn build(world: &mut World, name: &str) {
         "hungry" => {
             homestead(world);
             world.stores = Stores::new(30, 10, 10, 0, 0);
-            let fishing: Vec<(i32, i32)> =
-                world.boat.cells.iter().filter(|c| c.room == Room::Fishing).map(|c| (c.col, c.row)).collect();
+            let fishing: Vec<(i32, i32)> = world
+                .boat
+                .cells
+                .iter()
+                .filter(|c| c.room == Room::Fishing)
+                .map(|c| (c.col, c.row))
+                .collect();
             for (col, row) in fishing {
                 world.boat.set_room(0, col, row, Room::Deck);
             }
@@ -103,7 +108,9 @@ pub fn build(world: &mut World, name: &str) {
         }
         // The homestead boat a little before landmark number N: `near0` to `near6`.
         other if other.starts_with("near") => {
-            let n: u32 = other[4..].parse().unwrap_or_else(|_| panic!("no scenario named {other}"));
+            let n: u32 = other[4..]
+                .parse()
+                .unwrap_or_else(|_| panic!("no scenario named {other}"));
             homestead(world);
             world.idle = world.tuning.camera.idle_helm;
             move_to(world, n);

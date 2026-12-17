@@ -15,7 +15,13 @@ pub enum Weather {
 }
 
 impl Weather {
-    pub const ALL: [Weather; 5] = [Weather::Clear, Weather::Cloudy, Weather::Rain, Weather::Storm, Weather::Fog];
+    pub const ALL: [Weather; 5] = [
+        Weather::Clear,
+        Weather::Cloudy,
+        Weather::Rain,
+        Weather::Storm,
+        Weather::Fog,
+    ];
 
     pub fn name(self) -> &'static str {
         match self {

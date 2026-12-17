@@ -10,8 +10,8 @@ use crate::stores::{Good, Stores};
 
 /// Names, picked in turn from the seed.
 pub const NAMES: [&str; 24] = [
-    "Ada", "Bram", "Cass", "Dov", "Edie", "Finn", "Gus", "Hana", "Ivo", "June", "Kit", "Lou", "Mae", "Ned", "Ola",
-    "Pip", "Rue", "Sol", "Tam", "Uma", "Vik", "Wren", "Yuri", "Zed",
+    "Ada", "Bram", "Cass", "Dov", "Edie", "Finn", "Gus", "Hana", "Ivo", "June", "Kit", "Lou",
+    "Mae", "Ned", "Ola", "Pip", "Rue", "Sol", "Tam", "Uma", "Vik", "Wren", "Yuri", "Zed",
 ];
 
 /// A planter is ready to pick at this fill.
@@ -78,7 +78,11 @@ impl Member {
     }
 
     pub fn cell(&self) -> Spot {
-        (self.floor, self.at.x.floor() as i32, self.at.y.floor() as i32)
+        (
+            self.floor,
+            self.at.x.floor() as i32,
+            self.at.y.floor() as i32,
+        )
     }
 
     /// Their world position, on their floor as drawn.
@@ -88,7 +92,8 @@ impl Member {
 
     /// How they feel, 0 to 1.
     pub fn mood(&self) -> f32 {
-        (self.food.min(self.water) * 0.5 + self.rest * 0.25 + (self.food + self.water) * 0.125).clamp(0.0, 1.0)
+        (self.food.min(self.water) * 0.5 + self.rest * 0.25 + (self.food + self.water) * 0.125)
+            .clamp(0.0, 1.0)
     }
 
     fn arrived(&self) -> bool {
@@ -131,11 +136,18 @@ fn on_grid(s: Spot) -> bool {
 /// The cells one step from `s`: the four beside it, and up or down a stair.
 fn steps_from(boat: &Boat, s: Spot) -> Vec<Spot> {
     let (f, c, r) = s;
-    let mut out: Vec<Spot> = Boat::neighbours(c, r).iter().map(|&(nc, nr)| (f, nc, nr)).collect();
+    let mut out: Vec<Spot> = Boat::neighbours(c, r)
+        .iter()
+        .map(|&(nc, nr)| (f, nc, nr))
+        .collect();
     if boat.cell(f, c, r).is_some_and(|x| x.room == Room::Stairs) && boat.has(f + 1, c, r) {
         out.push((f + 1, c, r));
     }
-    if f > 0 && boat.cell(f - 1, c, r).is_some_and(|x| x.room == Room::Stairs) {
+    if f > 0
+        && boat
+            .cell(f - 1, c, r)
+            .is_some_and(|x| x.room == Room::Stairs)
+    {
         out.push((f - 1, c, r));
     }
     out
@@ -219,11 +231,18 @@ pub enum Deed {
 pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) -> Option<Deed> {
     let day = ship.day_len.max(1) as f32;
     // Asleep, hunger and thirst come on at a third of the rate.
-    let slow = if m.job == Job::Sleep && m.arrived() { 3.0 } else { 1.0 };
+    let slow = if m.job == Job::Sleep && m.arrived() {
+        3.0
+    } else {
+        1.0
+    };
     m.food = (m.food - 1.0 / (slow * t.food_days * day)).max(0.0);
     m.water = (m.water - 1.0 / (slow * t.water_days * day)).max(0.0);
     if m.job == Job::Sleep && m.arrived() {
-        let in_bed = ship.boat.cell(m.floor, m.at.x.floor() as i32, m.at.y.floor() as i32).is_some_and(|c| c.room == Room::Bed);
+        let in_bed = ship
+            .boat
+            .cell(m.floor, m.at.x.floor() as i32, m.at.y.floor() as i32)
+            .is_some_and(|c| c.room == Room::Bed);
         let gain = if in_bed { 1.0 } else { 0.5 };
         m.rest = (m.rest + gain / (t.sleep_days * day)).min(1.0);
     } else {
@@ -246,7 +265,11 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
     }
     // Walk.
     if let Some(&next) = m.path.first() {
-        let tired = if m.food <= 0.0 || m.water <= 0.0 { 0.5 } else { 1.0 };
+        let tired = if m.food <= 0.0 || m.water <= 0.0 {
+            0.5
+        } else {
+            1.0
+        };
         let speed = t.walk * tired / 60.0;
         if next.0 != m.floor {
             // Up or down a stair: a short climb on the spot.
@@ -302,13 +325,18 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
             if m.rest >= 1.0 && !ship.night {
                 m.job = Job::Free;
                 deed = Some(Deed::WokeUp);
-            } else if m.food < 0.1 && ship.stores.food > 0 || m.water < 0.1 && ship.stores.water > 0 {
+            } else if m.food < 0.1 && ship.stores.food > 0 || m.water < 0.1 && ship.stores.water > 0
+            {
                 m.job = Job::Free;
             }
         }
         Job::Repair => {
             let bench = ship.boat.count(Room::Workbench) > 0;
-            let need = if bench { t.repair_steps / 2 } else { t.repair_steps };
+            let need = if bench {
+                t.repair_steps / 2
+            } else {
+                t.repair_steps
+            };
             if m.work >= need {
                 m.work = 0;
                 if ship.stores.wood > 0
@@ -337,7 +365,9 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
             }
         }
         Job::Fish => {
-            if m.work.is_multiple_of(t.fish_every.max(1)) && ship.stores.add(Good::Food, 1, &ship.caps) > 0 {
+            if m.work.is_multiple_of(t.fish_every.max(1))
+                && ship.stores.add(Good::Food, 1, &ship.caps) > 0
+            {
                 deed = Some(Deed::Fished);
             }
             // A break now and then, to see to needs.
@@ -351,7 +381,9 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
 
 fn job_still_there(boat: &Boat, m: &Member) -> bool {
     let (f, c, r) = m.target;
-    let Some(cell) = boat.cell(f, c, r) else { return false };
+    let Some(cell) = boat.cell(f, c, r) else {
+        return false;
+    };
     match m.job {
         Job::Sleep => true,
         Job::Repair => cell.leak > 0,
@@ -372,7 +404,11 @@ fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) ->
     let boat = &*ship.boat;
     let mut tries: Vec<(Job, Spot)> = Vec::new();
     let near = |room: Room| -> Vec<Spot> {
-        boat.cells.iter().filter(|c| c.room == room).map(|c| (c.floor, c.col, c.row)).collect()
+        boat.cells
+            .iter()
+            .filter(|c| c.room == room)
+            .map(|c| (c.floor, c.col, c.row))
+            .collect()
     };
     // Before turning in for the night, they top up.
     let bedtime = ship.night && m.rest < 0.99;
@@ -443,8 +479,12 @@ fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) ->
         }
     }
     // Nothing to do: walk somewhere and look at the river.
-    let open: Vec<Spot> =
-        boat.cells.iter().filter(|c| c.room.walkable()).map(|c| (c.floor, c.col, c.row)).collect();
+    let open: Vec<Spot> = boat
+        .cells
+        .iter()
+        .filter(|c| c.room.walkable())
+        .map(|c| (c.floor, c.col, c.row))
+        .collect();
     if !open.is_empty() {
         let pick = open[ship.rng.index(open.len())];
         if let Some(path) = walk_to(boat, from, |s| s == pick) {
@@ -488,7 +528,11 @@ pub fn settle(m: &mut Member, boat: &Boat) {
     if boat.has(m.floor, m.at.x.floor() as i32, m.at.y.floor() as i32) {
         return;
     }
-    if let Some(c) = boat.cells.iter().find(|c| c.floor == 0 && c.room.walkable()) {
+    if let Some(c) = boat
+        .cells
+        .iter()
+        .find(|c| c.floor == 0 && c.room.walkable())
+    {
         m.floor = 0;
         m.at = vec2(c.col as f32 + 0.5, c.row as f32 + 0.5);
         m.path.clear();

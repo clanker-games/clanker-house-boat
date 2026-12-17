@@ -19,6 +19,8 @@ pub enum Kind {
     Bundle,
     Basket,
     Scrap,
+    /// Someone clinging to a plank: they join the crew if there is a bed.
+    Castaway,
 }
 
 impl Kind {
@@ -32,6 +34,7 @@ impl Kind {
             Kind::Bundle => Stores::new(0, 0, 2 + r, 0, 0),
             Kind::Basket => Stores::new(0, 0, 0, 3 + r, 0),
             Kind::Scrap => Stores::new(0, 2 + r, 0, 0, 0),
+            Kind::Castaway => Stores::new(0, 0, 0, 0, 0),
         }
     }
 
@@ -43,21 +46,43 @@ impl Kind {
             Kind::Bundle => "bundle",
             Kind::Basket => "basket",
             Kind::Scrap => "scrap",
+            Kind::Castaway => "castaway",
         }
     }
 
     /// The half size, for picking with the pointer and touching the hull.
     pub fn radius(self) -> f32 {
         match self {
-            Kind::Driftwood => 6.0,
+            Kind::Driftwood | Kind::Castaway => 6.0,
             Kind::Crate | Kind::Barrel => 5.0,
             _ => 4.0,
         }
     }
 }
 
+/// One floating thing in this many is a castaway, past mile 2.
+pub const CASTAWAY_ONE_IN: u32 = 90;
+
+/// Whether the crew want this thing: a castaway always, else something the stores have room for.
+fn wanted(i: &Item, stores: &Stores, caps: &Stores) -> bool {
+    if i.kind == Kind::Castaway {
+        return true;
+    }
+    let got = i.kind.yield_of(i.roll);
+    Good::ALL
+        .iter()
+        .any(|&g| got.get(g) > 0 && stores.get(g) < caps.get(g))
+}
+
 /// Which kinds float in a region, by weight, in the order of `KINDS`.
-const KINDS: [Kind; 6] = [Kind::Driftwood, Kind::Crate, Kind::Barrel, Kind::Bundle, Kind::Basket, Kind::Scrap];
+const KINDS: [Kind; 6] = [
+    Kind::Driftwood,
+    Kind::Crate,
+    Kind::Barrel,
+    Kind::Bundle,
+    Kind::Basket,
+    Kind::Scrap,
+];
 
 fn weights(region: Region) -> [u32; 6] {
     match region {
@@ -139,7 +164,14 @@ pub struct Landed {
 
 impl Flotsam {
     pub fn new(start_x: f32) -> Flotsam {
-        Flotsam { items: Vec::new(), hooks: Vec::new(), popups: Vec::new(), spawned_to: start_x, next_id: 1, auto_wait: 0 }
+        Flotsam {
+            items: Vec::new(),
+            hooks: Vec::new(),
+            popups: Vec::new(),
+            spawned_to: start_x,
+            next_id: 1,
+            auto_wait: 0,
+        }
     }
 
     pub fn item(&self, id: u32) -> Option<&Item> {
@@ -147,7 +179,14 @@ impl Flotsam {
     }
 
     /// Spawns ahead of the view and drops what is far behind.
-    pub fn spawn(&mut self, rng: &mut Rng, river: &River, view_left: f32, view_w: f32, t: &FlotsamTuning) {
+    pub fn spawn(
+        &mut self,
+        rng: &mut Rng,
+        river: &River,
+        view_left: f32,
+        view_w: f32,
+        t: &FlotsamTuning,
+    ) {
         let ahead = view_left + view_w + 120.0;
         while self.spawned_to < ahead {
             self.spawned_to += t.gap * rng.range_f32(0.4, 1.6);
@@ -165,9 +204,19 @@ impl Flotsam {
                 }
                 pick -= n;
             }
+            // Now and then, past the first miles, someone in the water.
+            if x > crate::river::MILE * 2.0 && rng.u32().is_multiple_of(CASTAWAY_ONE_IN) {
+                kind = Kind::Castaway;
+            }
             let pos = vec2(x, y);
             if river.in_water(pos) {
-                self.items.push(Item { id: self.next_id, kind, pos, roll: rng.u32(), hooked: false });
+                self.items.push(Item {
+                    id: self.next_id,
+                    kind,
+                    pos,
+                    roll: rng.u32(),
+                    hooked: false,
+                });
                 self.next_id += 1;
             }
         }
@@ -177,7 +226,13 @@ impl Flotsam {
 
     /// Puts one item in the water, for a landmark.
     pub fn put(&mut self, kind: Kind, pos: Vec2, roll: u32) {
-        self.items.push(Item { id: self.next_id, kind, pos, roll, hooked: false });
+        self.items.push(Item {
+            id: self.next_id,
+            kind,
+            pos,
+            roll,
+            hooked: false,
+        });
         self.next_id += 1;
     }
 
@@ -196,7 +251,13 @@ impl Flotsam {
 
     /// Throws a hook at the item nearest `at`, if one is close to it and in reach.
     /// Returns the item's id.
-    pub fn throw_at(&mut self, boat: &Boat, at: Vec2, max_hooks: usize, t: &FlotsamTuning) -> Option<u32> {
+    pub fn throw_at(
+        &mut self,
+        boat: &Boat,
+        at: Vec2,
+        max_hooks: usize,
+        t: &FlotsamTuning,
+    ) -> Option<u32> {
         if self.hooks.len() >= max_hooks {
             return None;
         }
@@ -220,15 +281,29 @@ impl Flotsam {
         if let Some(i) = self.items.iter_mut().find(|i| i.id == id) {
             i.hooked = true;
             let hull = boat.hull_rect();
-            let side = if i.pos.y < hull.center().y { hull.y + 2.0 } else { hull.bottom() - 2.0 };
+            let side = if i.pos.y < hull.center().y {
+                hull.y + 2.0
+            } else {
+                hull.bottom() - 2.0
+            };
             let x = i.pos.x.clamp(hull.x + 4.0, hull.right() - 4.0);
-            self.hooks.push(Hook { item: id, age: 0, from: vec2(x, side) - boat.pos });
+            self.hooks.push(Hook {
+                item: id,
+                age: 0,
+                from: vec2(x, side) - boat.pos,
+            });
         }
     }
 
     /// The item worth hooking for the autopilot: the nearest in reach that the
     /// stores have room for.
-    pub fn best_in_reach(&self, boat: &Boat, stores: &Stores, caps: &Stores, t: &FlotsamTuning) -> Option<u32> {
+    pub fn best_in_reach(
+        &self,
+        boat: &Boat,
+        stores: &Stores,
+        caps: &Stores,
+        t: &FlotsamTuning,
+    ) -> Option<u32> {
         let from = boat.center();
         let mut best: Option<(f32, u32)> = None;
         for i in &self.items {
@@ -239,9 +314,7 @@ impl Flotsam {
             if d > t.reach * 0.9 {
                 continue;
             }
-            let got = i.kind.yield_of(i.roll);
-            let wanted = Good::ALL.iter().any(|&g| got.get(g) > 0 && stores.get(g) < caps.get(g));
-            if wanted && best.is_none_or(|(bd, _)| d < bd) {
+            if wanted(i, stores, caps) && best.is_none_or(|(bd, _)| d < bd) {
                 best = Some((d, i.id));
             }
         }
@@ -257,8 +330,7 @@ impl Flotsam {
             if i.hooked || !(30.0..260.0).contains(&dx) {
                 continue;
             }
-            let got = i.kind.yield_of(i.roll);
-            if !Good::ALL.iter().any(|&g| got.get(g) > 0 && stores.get(g) < caps.get(g)) {
+            if !wanted(i, stores, caps) {
                 continue;
             }
             if best.is_none_or(|(bd, _)| dx < bd) {
@@ -269,7 +341,14 @@ impl Flotsam {
     }
 
     /// Throws for the autopilot every so often.
-    pub fn auto_throw(&mut self, boat: &Boat, stores: &Stores, caps: &Stores, max_hooks: usize, t: &FlotsamTuning) {
+    pub fn auto_throw(
+        &mut self,
+        boat: &Boat,
+        stores: &Stores,
+        caps: &Stores,
+        max_hooks: usize,
+        t: &FlotsamTuning,
+    ) {
         if self.auto_wait > 0 {
             self.auto_wait -= 1;
             return;
@@ -285,7 +364,13 @@ impl Flotsam {
 
     /// Flies the hooks, reels in, and takes aboard what the hull touches or a
     /// hook brings in. Returns what landed.
-    pub fn haul(&mut self, boat: &Boat, stores: &mut Stores, caps: &Stores, t: &FlotsamTuning) -> Vec<Landed> {
+    pub fn haul(
+        &mut self,
+        boat: &Boat,
+        stores: &mut Stores,
+        caps: &Stores,
+        t: &FlotsamTuning,
+    ) -> Vec<Landed> {
         let mut landed = Vec::new();
         let mut done: Vec<u32> = Vec::new();
         for h in &mut self.hooks {
@@ -313,7 +398,8 @@ impl Flotsam {
             let near = Rect::new(hull.x - 2.0, hull.y - 2.0, hull.w + 6.0, hull.h + 4.0);
             if near.contains(i.pos) {
                 let (col, row) = boat.grid_at(i.pos);
-                let touching = (-1..=1).any(|dc| (-1..=1).any(|dr| boat.has(0, col + dc, row + dr)));
+                let touching =
+                    (-1..=1).any(|dc| (-1..=1).any(|dr| boat.has(0, col + dc, row + dr)));
                 if touching {
                     done.push(i.id);
                 }
@@ -332,11 +418,20 @@ impl Flotsam {
                 let n = stores.add(g, offer.get(g), caps);
                 *got.get_mut(g) = n;
                 if n > 0 {
-                    self.popups.push(Popup { pos: item.pos - vec2(0.0, up), good: g, amount: n, age: 0 });
+                    self.popups.push(Popup {
+                        pos: item.pos - vec2(0.0, up),
+                        good: g,
+                        amount: n,
+                        age: 0,
+                    });
                     up += 9.0;
                 }
             }
-            landed.push(Landed { kind: item.kind, got, at: item.pos });
+            landed.push(Landed {
+                kind: item.kind,
+                got,
+                at: item.pos,
+            });
         }
         for p in &mut self.popups {
             p.age += 1;
