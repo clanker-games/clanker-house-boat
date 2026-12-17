@@ -130,6 +130,8 @@ pub enum Event {
     LockOpened { n: u32 },
     /// The lighthouse keeper's gift came aboard.
     Gift,
+    /// The anchor went down, or came up.
+    Anchor { down: bool },
     /// The rope ferry crossed and the boat went on.
     FerryCrossed { n: u32 },
     /// The lantern festival cheered the crew.
@@ -221,6 +223,18 @@ pub struct World {
     /// Steps until the crew's next build of their own.
     pub plan_wait: u32,
     pub landmarks: landmarks::Landmarks,
+    pub anchor: Anchor,
+}
+
+/// The anchor: down, it holds the boat still for a while; then it drags free and
+/// needs a rest before it can go down again. The river always wins.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Anchor {
+    /// Steps it has held the boat, while down.
+    pub held: u32,
+    pub down: bool,
+    /// Steps until it can drop again.
+    pub rest: u32,
 }
 
 impl World {
@@ -388,6 +402,53 @@ impl World {
         }
     }
 
+    /// Drops or weighs the anchor on {b} or its button, and holds the boat while
+    /// it is down.
+    fn step_anchor(&mut self, input: &Input, pressed: &Input, events: &mut Vec<Event>) {
+        let a = &mut self.anchor;
+        a.rest = a.rest.saturating_sub(1);
+        let on_button = World::screen_pointer(input).is_some_and(|p| anchor_rect().contains(p));
+        let asked = !self.build.open && (pressed.b || (pressed.mouse_left && on_button));
+        if asked {
+            if a.down {
+                a.down = false;
+                a.held = 0;
+                a.rest = self.tuning.boat.anchor_rest;
+                events.push(Event::Anchor { down: false });
+                self.say("Anchor up. On we go.");
+            } else if a.rest == 0 {
+                a.down = true;
+                a.held = 0;
+                events.push(Event::Anchor { down: true });
+                self.say("Anchor down. The boat holds, for a while.");
+            } else {
+                self.say("The anchor rope is still being coiled.");
+            }
+            return;
+        }
+        if !self.anchor.down {
+            return;
+        }
+        // Hold: undo this step's drift downstream.
+        self.boat.pos.x -= self.boat.vx * DT;
+        self.boat.vx = 0.0;
+        self.anchor.held += 1;
+        if self.anchor.held >= self.tuning.boat.anchor_hold {
+            self.anchor = Anchor {
+                held: 0,
+                down: false,
+                rest: self.tuning.boat.anchor_rest,
+            };
+            events.push(Event::Anchor { down: false });
+            self.say("The anchor drags free. The river carries us on.");
+        }
+    }
+
+    /// The pointer on the screen, if it is over the game.
+    fn screen_pointer(input: &Input) -> Option<Vec2> {
+        input.pointer.map(|(x, y)| vec2(x as f32, y as f32))
+    }
+
     /// Whether nobody has touched anything for a while, so the screen is for watching.
     pub fn watching(&self) -> bool {
         !self.build.open && self.idle >= self.tuning.camera.watch_after
@@ -440,8 +501,10 @@ impl World {
             .drift(&self.river, self.tuning.river.current, t);
         let caps = stores::caps(&self.boat);
         let max_hooks = self.max_hooks();
+        let on_anchor = World::screen_pointer(input).is_some_and(|p| anchor_rect().contains(p));
         if pressed.mouse_left
             && !self.build.open
+            && !on_anchor
             && let Some(at) = World::pointer(input, self.camera)
             && let Some(item) = self.flotsam.throw_at(&self.boat, at, max_hooks, t)
         {
@@ -942,6 +1005,7 @@ impl Game for World {
             idle: 0,
             hauled: 0,
             thrown: 0,
+            anchor: Anchor::default(),
             lessons: Lessons::default(),
             miles: 0,
             prev_input: Input::NONE,
@@ -1005,6 +1069,7 @@ impl Game for World {
             });
         }
         self.hold_at_lock(events);
+        self.step_anchor(input, &pressed, events);
         self.step_build(input, &pressed, events);
         self.step_flotsam(input, &pressed, events);
         self.step_landmarks(events);
@@ -1043,6 +1108,8 @@ impl Game for World {
             Event::Landmark { .. } => "landmark",
             Event::LockOpened { .. } | Event::FerryCrossed { .. } => "lock",
             Event::Festival => "gift",
+            Event::Anchor { down: true } => "anchor_down",
+            Event::Anchor { down: false } => "anchor_up",
             Event::Mile { .. } | Event::Repaired { .. } | Event::Harvested { .. } => return None,
         })
     }
@@ -1150,4 +1217,10 @@ impl Game for World {
         goals.reach("mile_3", self.miles >= 3);
         self.lessons.goals(lessons::LESSONS, goals);
     }
+}
+
+/// The button that drops and weighs the anchor, over the build button.
+pub fn anchor_rect() -> Rect {
+    let b = build::button_rect();
+    Rect::new(b.x, b.y - b.h - 3.0, b.w, b.h)
 }

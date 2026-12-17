@@ -332,6 +332,20 @@ pub struct BoatTuning {
     pub leak_drag: f32,
     /// Steps between knocks that can hurt the hull.
     pub knock_wait: u32,
+    /// Steps the anchor holds the boat before it drags free.
+    #[serde(default = "anchor_hold")]
+    pub anchor_hold: u32,
+    /// Steps after the anchor comes up before it can be dropped again.
+    #[serde(default = "anchor_rest")]
+    pub anchor_rest: u32,
+}
+
+fn anchor_hold() -> u32 {
+    3600
+}
+
+fn anchor_rest() -> u32 {
+    1200
 }
 
 /// What the water did to the boat in a step.

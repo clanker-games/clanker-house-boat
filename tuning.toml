@@ -16,6 +16,8 @@ drag = 1.6                # how fast the speed across dies with no steering, a s
 sail_push = 2.5           # pixels a second each sail adds
 leak_drag = 0.04          # share of speed each point of leak takes
 knock_wait = 90           # steps between knocks that can hurt the hull
+anchor_hold = 3600        # steps the anchor holds the boat still, a minute
+anchor_rest = 1200        # steps after it comes up before it can drop again
 
 [camera]
 boat_at = 200.0           # how far in from the left the boat's middle sits, pixels

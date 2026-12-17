@@ -96,7 +96,7 @@ Slots (3). The game saves at each dawn and after each landmark. A save keeps the
 | Can crew die or leave? | No. They mope and work slowly when needs are low. |
 | Does the river end? | No. Regions and landmarks come round again, a little changed. |
 | Horizontal or vertical flow? | Horizontal, left to right, for a wide screen. |
-| Is there a way to stop? | An anchor (later): holds the boat still for up to a minute, to finish building or wait out a storm. |
+| Is there a way to stop? | An anchor ({b} or its button): holds the boat still for up to a minute, to finish building or wait out a storm. |
 | What happens at the low bridge if the boat is too tall? | The top floors fold down to pass and unfold after. No loss. |
 | Does time pass while the game is closed? | No. The engine has no clock, so watching happens only while the window is open. |
 | Pixel art or flat vector art? | Pixel-crisp primitives at 640×360 with small sprites, drawn by code. |

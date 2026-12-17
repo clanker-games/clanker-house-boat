@@ -55,6 +55,7 @@ pub fn world(w: &World, d: &mut DrawList) {
     rocks(w, d);
     crate::landmarks_draw::low(w, d);
     crate::wildlife::low(w, d);
+    anchor_rope(w, d);
     flotsam(w, d);
     crate::boat_draw::boat(w, d);
     trees(w, d);
@@ -818,12 +819,20 @@ pub fn hud(w: &World, d: &mut DrawList) {
     );
     d.text(vec2(crate::VIEW_W * 0.5 + 40.0, 2.0), clock, WHITE)
         .tag("hud", 1);
-    let helm = if w.helm_is_auto() {
+    let helm = if w.anchor.down {
+        "ANCHORED"
+    } else if w.helm_is_auto() {
         "HELM AUTO"
     } else {
         "HELM YOU"
     };
-    let helm_color = if w.helm_is_auto() { FIELD3 } else { WHITE };
+    let helm_color = if w.anchor.down {
+        FIRE2
+    } else if w.helm_is_auto() {
+        FIELD3
+    } else {
+        WHITE
+    };
     d.text(
         vec2(crate::VIEW_W - 8.0 * helm.len() as f32 - 4.0, 2.0),
         helm,
@@ -951,6 +960,27 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
         d.rect_outline(r, WOOD3).tag("hud", 7);
         d.text(vec2(r.x + 4.0, r.y + 3.0), "BUILD {start}", WHITE)
             .tag("hud", 7);
+        let r = crate::anchor_rect();
+        let (words, color) = if w.anchor.down {
+            ("WEIGH  {b}", FIRE2)
+        } else if w.anchor.rest > 0 {
+            ("ANCHOR {b}", STONE2)
+        } else {
+            ("ANCHOR {b}", WHITE)
+        };
+        d.rect(r, PANEL).tag("hud", 8);
+        d.rect_outline(r, WOOD3).tag("hud", 8);
+        d.text(vec2(r.x + 4.0, r.y + 3.0), words, color)
+            .tag("hud", 8);
+        // While down, a bar of how long it still holds.
+        if w.anchor.down {
+            let left = 1.0 - w.anchor.held as f32 / w.tuning.boat.anchor_hold.max(1) as f32;
+            d.rect(
+                Rect::new(r.x + 1.0, r.bottom() - 2.0, (r.w - 2.0) * left, 1.0),
+                FIRE1,
+            )
+            .tag("hud", 8);
+        }
         return;
     }
     let f = w.build.floor;
@@ -1088,4 +1118,25 @@ fn lights(w: &World, d: &mut DrawList) {
         }
     }
     crate::landmarks_draw::lights(w, d);
+}
+
+/// The anchor's rope, from the stern to where it bit, while it is down.
+fn anchor_rope(w: &World, d: &mut DrawList) {
+    if !w.anchor.down {
+        return;
+    }
+    let hull = w.boat.hull_rect();
+    let from = fl(vec2(hull.x + 2.0, hull.center().y));
+    let sway = trig::sin(w.tick as f32 * 0.02) * 4.0;
+    let to = fl(vec2(hull.x - 46.0, hull.center().y + sway));
+    d.line(from + vec2(1.0, 1.0), to + vec2(1.0, 1.0), INK)
+        .blend(Blend::Darker)
+        .tag("anchor_rope", 0);
+    d.line(from, to, WOOD4).tag("anchor_rope", 0);
+    // Rings where the rope goes into the water.
+    let r = 3.0 + ((w.tick / 10) % 4) as f32;
+    d.line(to - vec2(r, 0.0), to - vec2(r * 0.4, r * 0.6), FOAM)
+        .tag("anchor_ring", 0);
+    d.line(to - vec2(r, 0.0), to - vec2(r * 0.4, -r * 0.6), FOAM)
+        .tag("anchor_ring", 1);
 }
