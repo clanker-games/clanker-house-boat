@@ -98,7 +98,17 @@ fn a_long_voyage_passes_every_landmark_in_order_and_each_does_its_thing() {
 
 #[test]
 fn the_market_trades_spare_for_short() {
-    let (_, events) = run("near2", 2400, 1);
+    // With the crew's own building off, so the wood they would put into
+    // crates on the way stays spare for the market.
+    let mut tuning = Tuning {
+        start: "near2".into(),
+        ..Tuning::default()
+    };
+    tuning.build.auto = false;
+    let run = Run::<World>::new(1, tuning, Script::parse_inline("wait:2400").unwrap());
+    let mut runner = run.runner();
+    runner.run_to(run.end());
+    let events: Vec<Event> = runner.events().iter().map(|e| e.event.clone()).collect();
     let trades: Vec<_> = events
         .iter()
         .filter(|e| matches!(e, Event::Traded { .. }))

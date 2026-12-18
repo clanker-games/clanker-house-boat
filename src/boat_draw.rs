@@ -51,7 +51,14 @@ pub fn boat(w: &World, d: &mut DrawList) {
         if f == 0 {
             snowman(w, d, off);
         }
+        plans_on_floor(w, d, f, off);
         crew_on_floor(w, d, f, off);
+    }
+    // Pieces marked out on a floor the boat does not have yet.
+    for f in b.top_floor() + 1..crate::boat::FLOORS {
+        if f <= top || !(w.build.open || w.folded()) {
+            plans_on_floor(w, d, f, off);
+        }
     }
     looks(w, d, off);
     // A floor still to build: all there is lies under it, and is shaded as such.
@@ -63,6 +70,90 @@ pub fn boat(w: &World, d: &mut DrawList) {
         let r = b.cell_rect(c.col, c.row);
         let r = Rect::new(r.x, r.y - lift(c.floor) + off.y, r.w, r.h);
         d.rect_outline(r, CLOTH0).tag("ghost_floor", c.floor as u32);
+    }
+}
+
+/// The pieces marked out on floor `f`: a dashed outline where each will go,
+/// the goods carried to it piled in a corner, the planks of a hull laid one by
+/// one as the work goes on, and a bar of how far along it is.
+fn plans_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
+    let b = &w.boat;
+    for p in w.plans.iter().filter(|p| p.floor == f) {
+        let cell = b.cell_rect(p.col, p.row);
+        let r = Rect::new(cell.x, cell.y - lift(f) + off.y, cell.w, cell.h);
+        let id = p.id;
+        let work = (p.work as f32 / p.need.max(1) as f32).min(1.0);
+        if p.tool == crate::build::Tool::Hull {
+            // Water seen through where the boards will be, and the boards laid
+            // as the work goes on.
+            d.rect(r, Color::rgba(146, 89, 42, 70)).tag("plan", id);
+            let planks = (work * 4.0).floor() as i32;
+            for k in 0..planks {
+                let y = r.y + k as f32 * 4.0;
+                d.rect(Rect::new(r.x, y, r.w, 3.0), WOOD2).tag("plan", id);
+                d.rect(Rect::new(r.x, y + 3.0, r.w, 1.0), WOOD1)
+                    .tag("plan", id);
+            }
+        }
+        let inset = if p.tool == crate::build::Tool::Hull {
+            0.0
+        } else {
+            2.0
+        };
+        dashed(
+            d,
+            Rect::new(
+                r.x + inset,
+                r.y + inset,
+                r.w - 2.0 * inset,
+                r.h - 2.0 * inset,
+            ),
+            FOAM,
+            ("plan_outline", id),
+        );
+        // The goods carried so far, a little stack in the top-left corner.
+        let mut n = 0;
+        for g in crate::stores::Good::ALL {
+            for _ in 0..p.brought.get(g).min(6) {
+                if n >= 8 {
+                    break;
+                }
+                let at = vec2(
+                    r.x + 3.0 + (n % 4) as f32 * 3.0,
+                    r.y + 3.0 + (n / 4) as f32 * 3.0,
+                );
+                d.rect(Rect::new(at.x, at.y, 2.0, 2.0), crate::draw::good_color(g))
+                    .tag("plan_goods", id);
+                n += 1;
+            }
+        }
+        let done = p.progress();
+        if done > 0.0 {
+            let bar = Rect::new(r.x + 2.0, r.bottom() - 4.0, r.w - 4.0, 2.0);
+            d.rect(bar, INK).tag("plan_bar", id);
+            d.rect(Rect::new(bar.x, bar.y, bar.w * done, bar.h), FIELD3)
+                .tag("plan_bar", id);
+        }
+    }
+}
+
+/// An outline in short dashes, round `r`.
+fn dashed(d: &mut DrawList, r: Rect, color: Color, tag: (&'static str, u32)) {
+    let mut x = r.x;
+    while x < r.right() {
+        let w = (r.right() - x).min(3.0);
+        d.rect(Rect::new(x, r.y, w, 1.0), color).tag(tag.0, tag.1);
+        d.rect(Rect::new(x, r.bottom() - 1.0, w, 1.0), color)
+            .tag(tag.0, tag.1);
+        x += 5.0;
+    }
+    let mut y = r.y;
+    while y < r.bottom() {
+        let h = (r.bottom() - y).min(3.0);
+        d.rect(Rect::new(r.x, y, 1.0, h), color).tag(tag.0, tag.1);
+        d.rect(Rect::new(r.right() - 1.0, y, 1.0, h), color)
+            .tag(tag.0, tag.1);
+        y += 5.0;
     }
 }
 
@@ -955,8 +1046,19 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
             d.rect(Rect::new(tip.x + 1.0, tip.y + 4.0, 1.0, 1.0), ROOF3)
                 .tag("bobber", id);
         }
-        if m.job == crate::crew::Job::Repair && m.path.is_empty() && (w.tick / 10).is_multiple_of(2)
+        // An armful of goods for a piece marked out, held up over the head.
+        if let Some(g) = crate::stores::Good::ALL
+            .into_iter()
+            .find(|&g| m.carry.get(g) > 0)
         {
+            let load = Rect::new(p.x - 3.0, p.y - 9.0 + step, 7.0, 4.0);
+            d.rect(load, crate::draw::good_color(g)).tag("load", id);
+            d.rect(Rect::new(load.x, load.bottom() - 1.0, load.w, 1.0), INK)
+                .blend(Blend::Darker)
+                .tag("load", id);
+        }
+        let working = matches!(m.job, crate::crew::Job::Repair | crate::crew::Job::Build);
+        if working && m.path.is_empty() && (w.tick / 10).is_multiple_of(2) {
             d.rect(Rect::new(p.x + 3.0, p.y - 3.0, 2.0, 2.0), STONE3)
                 .tag("hammer", id);
         }

@@ -84,16 +84,27 @@ fn hook_and_build_with_the_mouse() {
     events.clear();
     click(&mut w, at, &mut events);
     assert!(
-        events.iter().any(|e| matches!(e, Event::Built { .. })),
-        "a click on the deck built nothing: {events:?}"
+        events.iter().any(|e| matches!(e, Event::Planned { .. })),
+        "a click on the deck marked nothing out: {events:?}"
     );
+    // Marked out, not yet up.
+    assert_eq!(
+        w.boat.cell(0, deck.0, deck.1).map(|c| c.room),
+        Some(Room::Deck)
+    );
+    // And the DONE button closes it, and the crew put the lantern up.
+    click(&mut w, build::done_rect().center(), &mut events);
+    assert!(!w.build.open, "the DONE button did not close build mode");
+    for _ in 0..3000 {
+        w.step(&Input::default(), &mut events);
+        if w.plans.is_empty() {
+            break;
+        }
+    }
     assert_eq!(
         w.boat.cell(0, deck.0, deck.1).map(|c| c.room),
         Some(Room::Lantern)
     );
-    // And the DONE button closes it.
-    click(&mut w, build::done_rect().center(), &mut events);
-    assert!(!w.build.open, "the DONE button did not close build mode");
 }
 
 #[test]

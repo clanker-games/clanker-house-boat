@@ -11,6 +11,9 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- Building takes time now. A piece placed in build mode shows as a dashed outline, and its goods are set aside in the stores. Once build mode shuts, the crew carry the goods from the crates to it, two at a time, then hammer it up; a bar under the outline fills as they go, and new hull fills in plank by plank. REMOVE on an outline lets it go and puts back what was carried. Left alone, the crew mark out and build their own pieces the same way, a few at a time, keeping a way along the deck and climbing over the crates when a piece is boxed in.
+- New sounds for marking a piece out, setting goods down at it and hammering.
+
 - Phones: every control has a button on the engine's touch controller (the d-pad, A for the rod, B the anchor, Start build mode, and a Shift button for the book), and a tap is a click. The on-screen buttons are taller, a tap a fingertip wide of something afloat still hooks it, and a tap on one of the crew keeps their card up.
 - The river forks round a wooded island five times a lap. Each way favors one good: a timber run, a wreck channel, an orchard reach, a reed cut, a spring channel or a fishing hole, and most of what floats down it is that good.
 - A river map, the first page of the book on Shift: the next eight miles with the regions, the landmarks and each fork's two ways. Up and down, or a tap on a way, pick the way round the next island. Left alone, the helm takes the way to whatever the stores are shortest of, and says so in the log.

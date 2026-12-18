@@ -122,9 +122,14 @@ fn drifting_past_a_quay_the_crew_sell_what_it_wants_for_coins() {
     for g in Good::ALL {
         *w.stores.get_mut(g) = if t.wants(g) { c.get(g) } else { c.get(g) / 2 };
     }
-    let before = w.stores;
     let coins = w.purse.coins;
-    let events = run(&mut w, 8000, |w| w.boat.center().x > t.quay().1 + 10.0);
+    // The crew fish and pick the planters as they go, so the stores fill
+    // again: what tells of a sale of what the town wants is the log.
+    let mut dear = false;
+    let events = run(&mut w, 8000, |w| {
+        dear |= w.log.iter().any(|l| l.text.ends_with("a good price."));
+        w.boat.center().x > t.quay().1 + 10.0
+    });
     assert!(
         w.boat.center().x > t.quay().1,
         "the boat drifted past the quay"
@@ -143,12 +148,7 @@ fn drifting_past_a_quay_the_crew_sell_what_it_wants_for_coins() {
         coins + sold,
         "the coins are in the purse, less what the crew bought"
     );
-    let less = t
-        .wants
-        .iter()
-        .filter(|&&g| w.stores.get(g) < before.get(g))
-        .count();
-    assert!(less >= 1, "what the town wants went ashore");
+    assert!(dear, "what the town wants went ashore");
     assert!(
         w.log
             .iter()
@@ -191,7 +191,13 @@ fn running_low_on_water_the_crew_buy_some_at_the_quay() {
     *w.stores.get_mut(Good::Water) = 0;
     *w.stores.get_mut(Good::Food) = caps(&w.boat).get(Good::Food) / 2;
     w.purse.coins = 30;
-    let events = run(&mut w, 8000, |w| w.boat.center().x > t.quay().1 + 10.0);
+    // The crew fish and pick the planters as they go, so the stores fill
+    // again: what tells of a sale of what the town wants is the log.
+    let mut dear = false;
+    let events = run(&mut w, 8000, |w| {
+        dear |= w.log.iter().any(|l| l.text.ends_with("a good price."));
+        w.boat.center().x > t.quay().1 + 10.0
+    });
     assert!(w.stores.get(Good::Water) > 0, "water came aboard");
     assert!(
         events

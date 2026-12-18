@@ -59,12 +59,13 @@ After mile 13 the landmarks come round again, spaced wider, with small changes.
 
 - The boat is a grid of cells per floor. Floor 0 is the deck on the hull. Hull cells grow the boat outward and must touch the boat. Floors 1 and 2 need a cell under them on the floor below, and a stair somewhere to reach them.
 - Rooms: Deck (empty, walkable), Crate (storage), Rain barrel (water when it rains), Planter (grows food, more on upper floors in the sun), Fishing spot (a crew member fishes there), Bed (sleep), Stove (cook and warm at night, burns wood), Workbench (turns scrap and wood into fittings faster), Sail (more speed, upper floor), Lantern (light at night, happier crew), Stairs (link floors), Lookout (top floor: the autopilot sees further).
+- Nothing goes up at once. A piece placed in build mode is marked out as a dashed outline, and its cost is set aside: the stores still hold the goods, but no other piece can spend them. Once build mode shuts, the crew carry the goods from the crates to the outline, two at a time, and hammer it up, a little longer for a dearer piece; a bar under the outline fills as the goods arrive and the work goes on. REMOVE on an outline lets it go and puts back what was carried. Pieces marked out on top of each other go up in order, and a new floor's room waits for the floor under it. The crew's own plan works the same way, a few pieces in hand at once; it keeps the open boards of each floor in one piece so they can walk round, and they climb over crates to reach a piece that is boxed in.
 - A bigger boat is heavier and drifts the same speed but steers slower. Wider boats need wider water; bumping a bank or rock damages a hull cell, which then leaks until repaired.
 
 ## Crew
 
 - Each crew member has a name, food, water and rest from 0 to 1, and a mood made from them plus comfort (lanterns, beds, a stove on cold nights).
-- Jobs are picked by a simple priority each time someone is free: drink or eat if low; sleep if tired or at night with a bed; repair a leak; throw the hook at flotsam nearby; cook if raw fish and a stove; tend a planter; fish at a fishing spot; idle and look at the view.
+- Jobs are picked by a simple priority each time someone is free: drink or eat if low; sleep if tired or at night with a bed; repair a leak; carry goods to a piece marked out or build one whose goods are all there (a piece nobody is on calls them off the rail, and off the rods once a fish is in); throw the hook at flotsam nearby; cook if raw fish and a stove; tend a planter; fish at a fishing spot; idle and look at the view.
 - New crew join at landmarks and, rarely, from rescued castaways on the river. The crew size is limited by beds plus one.
 
 ## Day, night and weather
@@ -81,7 +82,7 @@ After mile 13 the landmarks come round again, spaced wider, with small changes.
 ## Controls
 
 - Arrows or WASD: steer when the boat is in view; move the build cursor in build mode.
-- Mouse: click flotsam to hook it, click the build bar, click a cell to build, right click to clear a room, click a floor's tab to show that floor, click DONE to leave build mode.
+- Mouse: click flotsam to hook it, click the build bar, click a cell to mark a piece out, right click to clear a room or let an outline go to clear a room, click a floor's tab to show that floor, click DONE to leave build mode.
 - Outside build mode: `{a}` the rod, `{b}` the anchor, `{shift}` the book (the river map, the voyage log and the fish book), `{start}` build mode, left and right the pace.
 - `{a}` (Z / Space) in build mode: build what the bar has selected at the cursor, or clear the cell with REMOVE picked. `{b}` (X): the next floor up, round to the deck. `{b}` held: left and right pick a piece of the bar, up and down a floor, so a controller needs no digits. `{start}` (Enter): open or close build mode. Digits and the wheel pick a piece. An arrow held walks the cursor.
 - The bar dims a piece that has no place on the floor shown, and its line says why before the player tries.

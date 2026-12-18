@@ -1616,7 +1616,10 @@ pub fn hud(w: &World, d: &mut DrawList) {
 /// In build mode: where hull could go, and the piece at the cursor, green if it
 /// can be built there and red if not.
 fn build_overlay(w: &World, d: &mut DrawList) {
-    let b = &w.boat;
+    // Pieces go on the boat as it will be once those marked out are up.
+    let planned = w.planned_boat();
+    let b = &planned;
+    let free = w.free_stores();
     let f = w.build.floor;
     let up = crate::boat_draw::lift(f);
     let tool = w.build.tool();
@@ -1639,7 +1642,13 @@ fn build_overlay(w: &World, d: &mut DrawList) {
     let (col, row) = w.build.cursor;
     let r = b.cell_rect(col, row);
     let r = Rect::new(r.x, r.y - up, r.w, r.h);
-    let ok = build::can_build(b, &w.river, &w.stores, tool, f, col, row);
+    let ok = if tool == Tool::Remove && w.plans.iter().any(|p| p.spot() == (f, col, row)) {
+        Ok(())
+    } else if tool == Tool::Remove {
+        build::can_build(&w.boat, &w.river, &free, tool, f, col, row)
+    } else {
+        build::can_build(b, &w.river, &free, tool, f, col, row)
+    };
     if ok.is_ok() {
         match tool {
             Tool::Room(room) => {
@@ -1758,13 +1767,16 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
     let f = w.build.floor;
     let first = build::slot_rect(0);
     let panel = build::panel_rect();
+    // What the stores can still pay for, and the boat as planned.
+    let free = w.free_stores();
+    let planned = w.planned_boat();
     d.rect(panel, PANEL).tag("hud", 8);
     for (i, &tool) in build::BAR.iter().enumerate() {
         let r = build::slot_rect(i);
         let picked = i == w.build.tool;
-        let can = w.stores.has(&tool.cost());
+        let can = free.has(&tool.cost());
         // A piece with no place on the floor shown is dimmed.
-        let here = build::floor_reason(&w.boat, &w.river, tool, f).is_none();
+        let here = build::floor_reason(&planned, &w.river, tool, f).is_none();
         d.rect(r, if picked { WOOD1 } else { INK })
             .tag("slot", i as u32);
         d.rect_outline(
@@ -1838,10 +1850,10 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
         d,
         vec2(first.x + 8.0 * name.len() as f32 + 8.0, y),
         &tool.cost(),
-        &w.stores,
+        &free,
     );
     let (col, row) = w.build.cursor;
-    let nowhere = build::floor_reason(&w.boat, &w.river, tool, f);
+    let nowhere = build::floor_reason(&planned, &w.river, tool, f);
     let gives = (tool == Tool::Remove && build::can_clear(&w.boat, f, col, row).is_ok())
         .then(|| build::clear_gives(&w.boat, f, col, row))
         .flatten();
@@ -1878,10 +1890,10 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
         .tag("build_done", 0);
     // The floors, the deck at the bottom: the one shown, those built, and the
     // next one up, which is still to build.
-    for fl in 0..build::floors_shown(&w.boat) {
+    for fl in 0..build::floors_shown(&planned) {
         let r = build::floor_rect(fl);
         let shown = fl == f;
-        let built = w.boat.cells.iter().any(|c| c.floor == fl);
+        let built = planned.cells.iter().any(|c| c.floor == fl);
         d.rect(r, if shown { WOOD1 } else { PANEL })
             .tag("floor_tab", u32::from(fl));
         d.rect_outline(

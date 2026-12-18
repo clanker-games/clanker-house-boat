@@ -39,6 +39,11 @@ fn bed_slot(w: &World) -> Option<Marker> {
     Some(Marker::Around(on_screen(w, build::slot_rect(i))))
 }
 
+/// A bed aboard, or one marked out for the crew to build.
+fn has_bed(w: &World) -> bool {
+    w.boat.count(Room::Bed) > 0 || w.plans.iter().any(|p| p.tool == Tool::Room(Room::Bed))
+}
+
 const FIRST_TRIP: Lesson<World> = Lesson::new(
     "first_trip",
     |w| w.tuning.start == "voyage" && w.miles == 0,
@@ -56,14 +61,14 @@ const FIRST_TRIP: Lesson<World> = Lesson::new(
         .marker(|w| Some(Marker::Around(on_screen(w, build::button_rect())))),
         Step::new(
             "first_bed",
-            "Pick the bed, then tap or click deck to build it",
-            |w| w.boat.count(Room::Bed) > 0,
+            "Pick the bed, then tap or click deck to mark it out",
+            has_bed,
         )
         .marker(bed_slot),
         Step::new(
             "first_leave_it",
             "Now leave it be: the crew steer, fish and build",
-            |w| w.boat.count(Room::Bed) > 0 && !w.build.open && w.idle >= w.tuning.camera.idle_helm,
+            |w| has_bed(w) && !w.build.open && w.idle >= w.tuning.camera.idle_helm,
         ),
     ],
 );

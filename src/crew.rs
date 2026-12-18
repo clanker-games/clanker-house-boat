@@ -6,6 +6,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::boat::{Boat, CELL, FLOORS, GRID_H, GRID_W, Room};
+use crate::plans::{Plan, total};
 use crate::stores::{Good, Stores};
 
 /// Names, picked in turn from the seed.
@@ -35,6 +36,11 @@ pub enum Job {
     /// Evenings: gathered by a lantern or the stove, one of them playing the
     /// fiddle.
     Gather,
+    /// Carrying goods from the crates to a piece marked out: to the crates
+    /// with empty hands, then to the piece.
+    Haul,
+    /// Putting up a piece whose goods are all there.
+    Build,
 }
 
 impl Job {
@@ -49,6 +55,8 @@ impl Job {
             Job::Harvest => "picking the planter",
             Job::Fish => "fishing",
             Job::Gather => "singing along",
+            Job::Haul => "carrying supplies",
+            Job::Build => "building",
         }
     }
 }
@@ -77,6 +85,12 @@ pub struct Member {
     /// The day they came aboard, from 1; 0 in a save from before it was kept.
     #[serde(default)]
     pub joined: u32,
+    /// The goods in their arms, on the way to a piece marked out.
+    #[serde(default)]
+    pub carry: Stores,
+    /// The plan they carry to or work on, by its id; 0 for none.
+    #[serde(default)]
+    pub site: u32,
 }
 
 impl Member {
@@ -163,6 +177,22 @@ fn steps_from(boat: &Boat, s: Spot) -> Vec<Spot> {
 /// The shortest walk from `from` to any cell for which `goal` is true, by
 /// standable cells. The path leaves out `from` itself.
 pub fn walk_to(boat: &Boat, from: Spot, goal: impl Fn(Spot) -> bool) -> Option<Vec<Spot>> {
+    search(boat, from, goal, standable)
+}
+
+/// A walk to work on a piece: on open boards if there is one, else climbing
+/// over crates and barrels, which is slow going but gets there.
+pub fn walk_over(boat: &Boat, from: Spot, goal: impl Fn(Spot) -> bool) -> Option<Vec<Spot>> {
+    walk_to(boat, from, &goal)
+        .or_else(|| search(boat, from, &goal, |b, s| b.cell(s.0, s.1, s.2).is_some()))
+}
+
+fn search(
+    boat: &Boat,
+    from: Spot,
+    goal: impl Fn(Spot) -> bool,
+    stand: impl Fn(&Boat, Spot) -> bool,
+) -> Option<Vec<Spot>> {
     let size = FLOORS as usize * GRID_W as usize * GRID_H as usize;
     let mut came: Vec<Option<Spot>> = vec![None; size];
     let mut seen = vec![false; size];
@@ -192,7 +222,7 @@ pub fn walk_to(boat: &Boat, from: Spot, goal: impl Fn(Spot) -> bool) -> Option<V
             return Some(path);
         }
         for n in steps_from(boat, s) {
-            if on_grid(n) && !seen[index(n)] && standable(boat, n) {
+            if on_grid(n) && !seen[index(n)] && stand(boat, n) {
                 seen[index(n)] = true;
                 came[index(n)] = Some(s);
                 queue.push(n);
@@ -224,6 +254,11 @@ pub struct Ship<'a> {
     pub rng: &'a mut Rng,
     pub day_len: u32,
     pub tick: u64,
+    /// The pieces marked out, and the ids of those the crew can work on now.
+    pub plans: &'a mut Vec<Plan>,
+    pub ready: &'a [u32],
+    /// Goods carried a trip.
+    pub carry: u32,
 }
 
 /// What a member did this step that the log would tell.
@@ -240,6 +275,10 @@ pub enum Deed {
     },
     /// The first of the evening to sit down by the lantern.
     StruckUp,
+    /// Set goods down at a piece marked out.
+    Delivered,
+    /// A blow of the hammer on a piece going up.
+    Hammered,
 }
 
 /// Steps one member.
@@ -275,9 +314,18 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
     }
 
     // A job whose cell has gone (cleared, built over) is dropped.
-    if m.job != Job::Free && m.job != Job::Wander && !job_still_there(ship.boat, m) {
+    if matches!(m.job, Job::Haul | Job::Build) {
+        if !ship.plans.iter().any(|p| p.id == m.site) {
+            m.job = Job::Free;
+            m.path.clear();
+        }
+    } else if m.job != Job::Free && m.job != Job::Wander && !job_still_there(ship.boat, m) {
         m.job = Job::Free;
         m.path.clear();
+    }
+    // Free hands: whatever they still carry goes back in the stores.
+    if m.job == Job::Free {
+        put_back(m, ship);
     }
     // At nightfall, idle work stops so they can turn in.
     if ship.night && matches!(m.job, Job::Wander | Job::Fish | Job::Gather) && m.rest < 0.99 {
@@ -292,6 +340,23 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
     {
         m.job = Job::Free;
         m.path.clear();
+    }
+    // A piece marked out that nobody is on calls them off the rail after a
+    // little while, and off the rods once a fish is in, while there is food.
+    let called = match m.job {
+        Job::Wander => m.work >= 120,
+        Job::Fish => m.work >= t.fish_every && ship.stores.food * 3 >= ship.caps.food,
+        _ => false,
+    };
+    if called
+        && m.path.is_empty()
+        && m.rest >= 0.2
+        && ship.ready.iter().any(|&id| {
+            others.iter().all(|o| o.site != id)
+                && ship.plans.iter().any(|p| p.id == id && !p.done())
+        })
+    {
+        m.job = Job::Free;
     }
     let mut deed = None;
     if m.job == Job::Free {
@@ -403,6 +468,23 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
                 m.job = Job::Free;
             }
         }
+        Job::Haul => deed = haul(m, others, ship),
+        Job::Build => {
+            if let Some(p) = ship.plans.iter_mut().find(|p| p.id == m.site) {
+                p.work += 1;
+                if (m.work + m.id * 7).is_multiple_of(40) {
+                    deed = Some(Deed::Hammered);
+                }
+                // Done, or a break now and then to see to needs.
+                if p.work >= p.need || m.work > 900 {
+                    m.job = Job::Free;
+                    m.site = 0;
+                }
+            } else {
+                m.job = Job::Free;
+                m.site = 0;
+            }
+        }
         Job::Fish => {
             if m.work.is_multiple_of(t.fish_every.max(1))
                 && ship.stores.add(Good::Food, 1, &ship.caps) > 0
@@ -476,6 +558,8 @@ fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) ->
     let from = m.cell();
     let boat = &*ship.boat;
     let mut tries: Vec<(Job, Spot)> = Vec::new();
+    // Hauling and building go by a route worked out here: (job, plan, path).
+    let mut works: Vec<(Job, u32, Spot, Vec<Spot>)> = Vec::new();
     let near = |room: Room| -> Vec<Spot> {
         boat.cells
             .iter()
@@ -518,6 +602,35 @@ fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) ->
             }
         }
     }
+    // Pieces marked out: put up one whose goods are all there, or carry what
+    // another still lacks, the one marked out first first.
+    if m.rest >= 0.2 && !(ship.night && m.rest < 0.99) {
+        for p in ship.plans.iter().filter(|p| ship.ready.contains(&p.id)) {
+            if p.all_there() {
+                let builders = others
+                    .iter()
+                    .filter(|o| o.job == Job::Build && o.site == p.id)
+                    .count();
+                if builders < 2
+                    && let Some(path) = walk_over(boat, from, crate::plans::access(p.spot()))
+                {
+                    let at = path.last().copied().unwrap_or(from);
+                    works.push((Job::Build, p.id, at, path));
+                }
+                continue;
+            }
+            if total(&wanted(p, others, ship.carry)) == 0
+                || total(&take_for(p, others, ship.stores, ship.carry)) == 0
+            {
+                continue;
+            }
+            if let Some((stand, path)) = to_crates(boat, from)
+                && walk_over(boat, stand, crate::plans::access(p.spot())).is_some()
+            {
+                works.push((Job::Haul, p.id, stand, path));
+            }
+        }
+    }
     // A ripe planter keeps till the stores have room for what it gives.
     let room_for_food = ship.stores.food < ship.caps.food;
     for c in &boat.cells {
@@ -539,28 +652,25 @@ fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) ->
             }
         }
     }
-    for (job, target) in tries {
-        let path = if target == from && matches!(job, Job::Drink | Job::Eat) {
-            Some(Vec::new())
-        } else {
-            walk_to(boat, from, use_from(boat, target))
-        };
-        if let Some(path) = path {
-            m.job = job;
-            m.target = target;
-            m.path = path;
-            m.work = 0;
-            if job == Job::Sleep {
-                return Some(Deed::WentToBed);
-            }
-            if (job == Job::Eat || job == Job::Drink) && m.food.min(m.water) < 0.15 {
-                return Some(Deed::Hungry {
-                    food: m.food < 0.15,
-                    water: m.water < 0.15,
-                });
-            }
-            return None;
-        }
+    // Needs and leaks come first, then the building, then the planters and rods.
+    let urgent = tries
+        .iter()
+        .take_while(|(j, _)| matches!(j, Job::Drink | Job::Eat | Job::Sleep | Job::Repair))
+        .count();
+    let rest = tries.split_off(urgent);
+    if let Some(deed) = take_first(m, boat, from, tries) {
+        return deed;
+    }
+    if let Some((job, site, target, path)) = works.into_iter().next() {
+        m.job = job;
+        m.site = site;
+        m.target = target;
+        m.path = path;
+        m.work = 0;
+        return None;
+    }
+    if let Some(deed) = take_first(m, boat, from, rest) {
+        return deed;
     }
     // Of an evening, with others aboard, they sit by a lantern or the stove.
     if ship.evening && !others.is_empty() {
@@ -601,6 +711,168 @@ fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) ->
     None
 }
 
+/// Takes the first of the jobs that can be walked to. `Some` with the deed
+/// to tell once one is taken.
+fn take_first(
+    m: &mut Member,
+    boat: &Boat,
+    from: Spot,
+    tries: Vec<(Job, Spot)>,
+) -> Option<Option<Deed>> {
+    for (job, target) in tries {
+        let path = if target == from && matches!(job, Job::Drink | Job::Eat) {
+            Some(Vec::new())
+        } else {
+            walk_to(boat, from, use_from(boat, target))
+        };
+        if let Some(path) = path {
+            m.job = job;
+            m.target = target;
+            m.path = path;
+            m.work = 0;
+            m.site = 0;
+            if job == Job::Sleep {
+                return Some(Some(Deed::WentToBed));
+            }
+            if (job == Job::Eat || job == Job::Drink) && m.food.min(m.water) < 0.15 {
+                return Some(Some(Deed::Hungry {
+                    food: m.food < 0.15,
+                    water: m.water < 0.15,
+                }));
+            }
+            return Some(None);
+        }
+    }
+    None
+}
+
+/// The walk to the crates, the stockpile, and the cell it ends on; with no
+/// crate aboard the goods come from where they stand.
+fn to_crates(boat: &Boat, from: Spot) -> Option<(Spot, Vec<Spot>)> {
+    let crates: Vec<Spot> = boat
+        .cells
+        .iter()
+        .filter(|c| c.room == Room::Crate)
+        .map(|c| (c.floor, c.col, c.row))
+        .collect();
+    if crates.is_empty() {
+        return Some((from, Vec::new()));
+    }
+    let path = walk_over(boat, from, |s| {
+        crates
+            .iter()
+            .any(|&t| t.0 == s.0 && Boat::neighbours(t.1, t.2).contains(&(s.1, s.2)))
+    })?;
+    Some((path.last().copied().unwrap_or(from), path))
+}
+
+/// What a plan still lacks that nobody is carrying or on the way to fetch.
+fn wanted(p: &Plan, others: &[Member], carry: u32) -> Stores {
+    let mut left = p.owed();
+    for o in others
+        .iter()
+        .filter(|o| o.job == Job::Haul && o.site == p.id)
+    {
+        // On the way to the crates: count a full load as spoken for.
+        let mut load = if total(&o.carry) > 0 {
+            o.carry
+        } else {
+            take_from(&left, &left, carry)
+        };
+        for g in Good::ALL {
+            let n = load.get(g).min(left.get(g));
+            *left.get_mut(g) -= n;
+            *load.get_mut(g) -= n;
+        }
+    }
+    left
+}
+
+/// Up to `carry` goods of what is `wanted`, of what `stores` hold, kind by kind.
+fn take_from(wanted: &Stores, stores: &Stores, carry: u32) -> Stores {
+    let mut out = Stores::default();
+    let mut room = carry.max(1);
+    for g in Good::ALL {
+        let n = wanted.get(g).min(stores.get(g)).min(room);
+        *out.get_mut(g) = n;
+        room -= n;
+    }
+    out
+}
+
+/// The load one more trip would bring to `p` from these stores.
+fn take_for(p: &Plan, others: &[Member], stores: &Stores, carry: u32) -> Stores {
+    take_from(&wanted(p, others, carry), stores, carry)
+}
+
+/// Gives back what a member carries to the stores, within the caps.
+fn put_back(m: &mut Member, ship: &mut Ship) {
+    if total(&m.carry) > 0 {
+        for g in Good::ALL {
+            ship.stores.add(g, m.carry.get(g), &ship.caps);
+        }
+        m.carry = Stores::default();
+    }
+    if !matches!(m.job, Job::Haul | Job::Build) {
+        m.site = 0;
+    }
+}
+
+/// A hauler at the end of a walk: at the crates they pick up a load and set
+/// off for the piece; at the piece they set it down, and start work on it if
+/// that was the last of its goods.
+fn haul(m: &mut Member, others: &[Member], ship: &mut Ship) -> Option<Deed> {
+    let Some(i) = ship.plans.iter().position(|p| p.id == m.site) else {
+        m.job = Job::Free;
+        return None;
+    };
+    let site = ship.plans[i].spot();
+    if total(&m.carry) == 0 {
+        if m.work < 30 {
+            return None;
+        }
+        let load = take_for(&ship.plans[i], others, ship.stores, ship.carry);
+        let path = walk_over(ship.boat, m.cell(), crate::plans::access(site));
+        let Some(path) = path.filter(|_| total(&load) > 0) else {
+            m.job = Job::Free;
+            m.site = 0;
+            return None;
+        };
+        ship.stores.take(&load);
+        m.carry = load;
+        m.target = path.last().copied().unwrap_or(m.cell());
+        m.path = path;
+        m.work = 0;
+        return None;
+    }
+    if m.work < 20 {
+        return None;
+    }
+    let p = &mut ship.plans[i];
+    let owed = p.owed();
+    for g in Good::ALL {
+        let n = m.carry.get(g).min(owed.get(g));
+        *p.brought.get_mut(g) += n;
+        *m.carry.get_mut(g) -= n;
+    }
+    let all_there = p.all_there();
+    let id = p.id;
+    // Whatever was more than it needed goes back in the stores.
+    put_back(m, ship);
+    m.work = 0;
+    let builders = others
+        .iter()
+        .filter(|o| o.job == Job::Build && o.site == id)
+        .count();
+    if all_there && builders < 2 {
+        m.job = Job::Build;
+    } else {
+        m.job = Job::Free;
+        m.site = 0;
+    }
+    Some(Deed::Delivered)
+}
+
 /// A new member standing on the boat's first open cell.
 pub fn new_member(id: u32, name: u8, look: u32, boat: &Boat) -> Member {
     let spot = boat
@@ -624,14 +896,49 @@ pub fn new_member(id: u32, name: u8, look: u32, boat: &Boat) -> Member {
         water: 0.9,
         rest: 0.9,
         joined: 0,
+        carry: Stores::default(),
+        site: 0,
     }
 }
 
 /// Keeps everyone on a cell that is still there after a build or a clear.
 pub fn settle(m: &mut Member, boat: &Boat) {
-    if boat.has(m.floor, m.at.x.floor() as i32, m.at.y.floor() as i32) {
+    let (f, col, row) = m.cell();
+    if boat.cell(f, col, row).is_none() {
+        off_the_boat(m, boat);
+    }
+}
+
+/// Moves someone off a cell a piece just went up on, a step aside onto open
+/// boards of the same floor.
+pub fn step_aside(m: &mut Member, boat: &Boat) {
+    let (f, col, row) = m.cell();
+    let Some(cell) = boat.cell(f, col, row) else {
+        return off_the_boat(m, boat);
+    };
+    if cell.room.walkable() {
         return;
     }
+    // A piece went up where they stood: a step aside onto open boards, on
+    // the same floor, if there are any.
+    let near = boat
+        .cells
+        .iter()
+        .filter(|c| c.floor == f && c.room.walkable())
+        .min_by_key(|c| (c.col - col).abs() + (c.row - row).abs());
+    if let Some(c) = near {
+        m.at = vec2(c.col as f32 + 0.5, c.row as f32 + 0.5);
+        m.path.clear();
+        if m.job != Job::Sleep {
+            m.job = Job::Free;
+        }
+        return;
+    }
+    off_the_boat(m, boat);
+}
+
+/// Puts someone whose cell has gone on the deck's first open cell.
+fn off_the_boat(m: &mut Member, boat: &Boat) {
     if let Some(c) = boat
         .cells
         .iter()

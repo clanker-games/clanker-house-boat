@@ -747,10 +747,12 @@ fn step_show(w: &mut World, events: &mut Vec<Event>) {
 /// brings the most coins, of what they can spare.
 pub fn to_sell(w: &World, t: &Town) -> Option<(Good, u32)> {
     let caps = stores::caps(&w.boat);
+    // What is spoken for by pieces marked out stays aboard.
+    let free = w.free_stores();
     Good::ALL
         .into_iter()
         .filter_map(|g| {
-            let have = w.stores.get(g);
+            let have = free.get(g);
             let cap = caps.get(g).max(1);
             let vital = matches!(g, Good::Food | Good::Water);
             let keep = if t.wants(g) {

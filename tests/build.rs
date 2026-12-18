@@ -104,19 +104,30 @@ fn a_floor_above_starts_over_stairs() {
 
 #[test]
 fn build_mode_builds_at_the_cursor_with_the_keys() {
-    let script =
-        Script::parse_inline("wait:10 start:2 wait:5 down:2 wait:5 down:2 wait:5 a:2 wait:10")
-            .unwrap();
-    let run = Run::<World>::new(1, Tuning::default(), script);
+    // The piece is marked out at the cursor; once build mode shuts, the crew
+    // carry the goods to it and put it up.
+    let script = Script::parse_inline(
+        "wait:10 start:2 wait:5 down:2 wait:5 down:2 wait:5 a:2 wait:10 start:2 wait:1500",
+    )
+    .unwrap();
+    // The crew's own building off, so the stores tell only of this piece.
+    let mut tuning = Tuning::default();
+    tuning.build.auto = false;
+    let run = Run::<World>::new(1, tuning, script);
     let mut runner = run.runner();
     runner.run_to(run.end());
-    let built = runner
-        .events()
-        .iter()
-        .filter(|e| matches!(e.event, Event::Built { by_crew: false, .. }))
-        .count();
-    assert_eq!(built, 1);
+    let count = |f: &dyn Fn(&Event) -> bool| runner.events().iter().filter(|e| f(&e.event)).count();
+    assert_eq!(
+        count(&|e| matches!(e, Event::Planned { by_crew: false, .. })),
+        1
+    );
+    assert_eq!(
+        count(&|e| matches!(e, Event::Built { by_crew: false, .. })),
+        1
+    );
+    assert!(count(&|e| matches!(e, Event::Delivered { .. })) >= 1);
     let w = runner.state();
+    assert!(w.plans.is_empty());
     assert_eq!(w.boat.hull_count(), 16);
     let landed: u32 = runner
         .events()

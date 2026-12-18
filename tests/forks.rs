@@ -83,12 +83,23 @@ fn the_helm_takes_the_way_picked_on_the_map_and_passes_without_running_aground()
         let f = forks::of(w.river.seed, 1).unwrap();
         assert!(map::pick(&mut w, side), "no fork to pick");
         let mid = (f.x0 + f.x1) * 0.5;
-        run_to(&mut w, mid, 20_000);
+        // The log keeps a few lines, so it is read as the boat goes.
+        let name = f.way(side).name();
+        let mut named = false;
+        let mut events = Vec::new();
+        for _ in 0..20_000 {
+            w.step(&Input::default(), &mut events);
+            named |= w
+                .log
+                .iter()
+                .any(|l| l.text.to_lowercase().starts_with(name));
+            if w.boat.center().x > mid {
+                break;
+            }
+        }
         assert!(w.boat.center().x > mid, "the boat never reached the island");
         assert_eq!(side_of(&w), side, "the helm went the other way");
         // On past the island: the hull never sat on land.
-        let name = f.way(side).name();
-        let mut named = false;
         let mut grounded = 0;
         let mut events2 = Vec::new();
         for _ in 0..20_000 {

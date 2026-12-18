@@ -73,6 +73,11 @@ pub struct Kept {
     pub matches_won: u32,
     #[serde(default)]
     pub purse: crate::towns::Purse,
+    /// The pieces marked out and not yet up.
+    #[serde(default)]
+    pub plans: Vec<crate::plans::Plan>,
+    #[serde(default)]
+    pub plan_ids: u32,
 }
 
 fn plain_pace() -> u8 {
@@ -123,6 +128,8 @@ impl Kept {
                 sell_wait: 0,
                 ..w.purse.clone()
             },
+            plans: w.plans.clone(),
+            plan_ids: w.plan_ids,
         }
     }
 
@@ -155,6 +162,8 @@ impl Kept {
         w.angling = self.angling;
         w.matches_won = self.matches_won;
         w.purse = self.purse;
+        w.plans = self.plans;
+        w.plan_ids = self.plan_ids;
         w.speed = self.speed.clamp(1, crate::MAX_SPEED);
         let x = w.boat.center().x;
         w.flotsam = crate::flotsam::Flotsam::new(x - 300.0);

@@ -286,6 +286,12 @@ pub fn can_build(
 /// Builds it: takes the cost and changes the boat. The caller checked `can_build`.
 pub fn build(boat: &mut Boat, stores: &mut Stores, tool: Tool, floor: u8, col: i32, row: i32) {
     stores.take(&tool.cost());
+    put(boat, tool, floor, col, row);
+}
+
+/// Changes the boat by the piece, the stores aside: the crew put up a piece
+/// whose cost they have already carried to it.
+pub fn put(boat: &mut Boat, tool: Tool, floor: u8, col: i32, row: i32) {
     match tool {
         Tool::Hull => {
             boat.cells.push(crate::boat::BoatCell {
@@ -387,6 +393,44 @@ fn can_remove_cell(boat: &Boat, floor: u8, col: i32, row: i32) -> Result<(), Ref
         return Err(Refusal::Splits);
     }
     Ok(())
+}
+
+/// Whether the open boards of a floor stay in as many pieces as they are
+/// with one more cell of it filled, so the crew can still walk round.
+fn keeps_walkway(boat: &Boat, floor: u8, col: i32, row: i32) -> bool {
+    let open = |skip: bool| -> Vec<(i32, i32)> {
+        boat.cells
+            .iter()
+            .filter(|c| c.floor == floor && c.room.walkable())
+            .filter(|c| !(skip && c.col == col && c.row == row))
+            .map(|c| (c.col, c.row))
+            .collect()
+    };
+    let after = open(true);
+    !after.is_empty() && pieces(&after) <= pieces(&open(false))
+}
+
+/// How many pieces, side to side, the cells fall into.
+fn pieces(cells: &[(i32, i32)]) -> usize {
+    let mut seen: Vec<(i32, i32)> = Vec::new();
+    let mut n = 0;
+    for &start in cells {
+        if seen.contains(&start) {
+            continue;
+        }
+        n += 1;
+        seen.push(start);
+        let mut todo = vec![start];
+        while let Some((c, r)) = todo.pop() {
+            for nb in Boat::neighbours(c, r) {
+                if cells.contains(&nb) && !seen.contains(&nb) {
+                    seen.push(nb);
+                    todo.push(nb);
+                }
+            }
+        }
+    }
+    n
 }
 
 /// Whether the cells are one piece, side to side.
@@ -540,7 +584,9 @@ pub fn next_by_plan(
         // middle first so the edges stay walkable.
         let mut best: Option<(i32, u8, i32, i32)> = None;
         for c in &boat.cells {
-            if place_ok(boat, river, tool, c.floor, c.col, c.row).is_err() {
+            if place_ok(boat, river, tool, c.floor, c.col, c.row).is_err()
+                || (!room.walkable() && !keeps_walkway(boat, c.floor, c.col, c.row))
+            {
                 continue;
             }
             let edge = Boat::neighbours(c.col, c.row)
@@ -677,7 +723,9 @@ fn floor_spot(boat: &Boat, river: &River, f: u8) -> Option<(i32, i32)> {
     let mid = vec2((c0 + c1) as f32 * 0.5, (r0 + r1) as f32 * 0.5);
     let mut best: Option<(f32, i32, i32)> = None;
     for c in boat.cells.iter().filter(|c| c.floor + 1 == f) {
-        if place_ok(boat, river, Tool::Hull, f, c.col, c.row).is_err() {
+        if place_ok(boat, river, Tool::Hull, f, c.col, c.row).is_err()
+            || !crate::plans::reachable(boat, (f, c.col, c.row))
+        {
             continue;
         }
         let around = Boat::neighbours(c.col, c.row)
@@ -701,17 +749,23 @@ fn hull_spot(boat: &Boat, river: &River) -> Option<(i32, i32)> {
     let mut best: Option<(i32, i32, i32)> = None;
     for col in 0..GRID_W {
         for row in 0..GRID_H {
-            if place_ok(boat, river, Tool::Hull, 0, col, row).is_err() {
+            if place_ok(boat, river, Tool::Hull, 0, col, row).is_err()
+                || !crate::plans::reachable(boat, (0, col, row))
+            {
                 continue;
             }
             let around = Boat::neighbours(col, row)
                 .iter()
                 .filter(|&&(c, r)| boat.has(0, c, r))
                 .count() as i32;
+            // Off open boards, so the crew can walk out onto it.
+            let walked = Boat::neighbours(col, row)
+                .iter()
+                .any(|&(c, r)| boat.cell(0, c, r).is_some_and(|x| x.room.walkable()));
             let mid = (GRID_H / 2 - row).abs();
             let grows_long = col < c0 || col > c1;
             let grows_wide = row < r0 || row > r1;
-            let mut score = around * 20 - mid * 3;
+            let mut score = around * 20 - mid * 3 + if walked { 200 } else { 0 };
             if grows_wide && wide * 2 >= long {
                 score -= 40;
             }
@@ -803,4 +857,25 @@ pub struct BuildTuning {
     pub auto: bool,
     /// Steps between the crew's builds.
     pub auto_every: u32,
+    /// Goods a crew member carries from the crates to a piece marked out, a trip.
+    #[serde(default = "carry")]
+    pub carry: u32,
+    /// Steps of work to put up a piece once its goods are all there, and the
+    /// steps more for each good it costs.
+    #[serde(default = "work_steps")]
+    pub work_steps: u32,
+    #[serde(default = "work_per_good")]
+    pub work_per_good: u32,
+}
+
+fn carry() -> u32 {
+    2
+}
+
+fn work_steps() -> u32 {
+    90
+}
+
+fn work_per_good() -> u32 {
+    20
 }
