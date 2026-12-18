@@ -29,6 +29,9 @@ bite = { preset = "pluck", pitch = 1.6, stretch = 0.6, energy = -33, vary = 0.5 
 reel_run = { preset = "drag", pitch = 1.9, stretch = 0.9, energy = -37, vary = 0.8 }  # the reel paying out as a fish runs
 snapped = { preset = "knock", pitch = 1.8, stretch = 0.4, energy = -33, vary = 0.6 }  # the line parting
 caught_new = { preset = "bar", pitch = 1.5, energy = -30 }               # a kind of fish never caught before
+coins = { preset = "glass_ring", pitch = 1.7, stretch = 0.45, energy = -38, vary = 0.6 }  # coins counted into a hand at the quay
+bought = { preset = "hand_bell", pitch = 1.4, stretch = 0.7, energy = -34 }  # the chandler's shop bell as something is bought
+ship_bell = { preset = "hand_bell", pitch = 0.8, stretch = 1.2, energy = -30 }  # the boat's own brass bell rung coming into a town
 [river]           # water along the hull: low, soft, steady
 loop = 4.0
 blend = 1.0

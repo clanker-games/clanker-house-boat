@@ -74,6 +74,7 @@ pub fn world(w: &World, d: &mut DrawList) {
     shore(w, d);
     finds(w, d);
     crate::landmarks_draw::low(w, d);
+    crate::towns_draw::town(w, d);
     crate::wildlife::low(w, d);
     anchor_rope(w, d);
     flotsam(w, d);
@@ -98,6 +99,7 @@ pub fn world(w: &World, d: &mut DrawList) {
     weather(w, d);
     d.camera(cam);
     hooks(w, d);
+    crate::towns_draw::pops(w, d);
     if w.build.open {
         build_overlay(w, d);
     }
@@ -244,6 +246,7 @@ pub(crate) fn journal(w: &World, d: &mut DrawList) {
     match w.page {
         crate::BookPage::Fish => return fish_page(w, d),
         crate::BookPage::Map => return crate::map::draw(w, d, |d, p| book_head(w, d, p)),
+        crate::BookPage::Town => return crate::towns_draw::page(w, d, |d, p| book_head(w, d, p)),
         crate::BookPage::Log => {}
     }
     let wide = 420.0;
@@ -376,6 +379,7 @@ fn book_head(w: &World, d: &mut DrawList, panel: Rect) {
             crate::BookPage::Map => "MAP",
             crate::BookPage::Log => "LOG",
             crate::BookPage::Fish => "FISH",
+            crate::BookPage::Town => "TOWN",
         };
         let on = *page == w.page;
         // An unseen box round the tab, so a tap or click on it turns there.
@@ -1030,6 +1034,7 @@ fn tree_kind(region: Region) -> (f32, f32) {
 pub fn trees_in(river: &River, area: Rect) -> Vec<Tree> {
     let size = 20.0;
     let mut out = Vec::new();
+    let towns = crate::towns::grounds(river.seed, area.x, area.right());
     for cx in index_of(area.x, size)..=index_of(area.right(), size) {
         for cy in index_of(area.y, size)..=index_of(area.bottom(), size) {
             let h = hash3(river.seed ^ 0x7EE, cx as u32, cy as u32);
@@ -1049,7 +1054,7 @@ pub fn trees_in(river: &River, area: Rect) -> Vec<Tree> {
             } else {
                 6.0 + unit(hash(h, 4)) * 5.0
             };
-            if away < radius + 6.0 {
+            if away < radius + 6.0 || crate::towns::clears(&towns, river, x, y) {
                 continue;
             }
             out.push(Tree {
@@ -1117,10 +1122,15 @@ fn fields_and_houses(w: &World, d: &mut DrawList) {
     let cam = w.camera;
     let river = &w.river;
     let size = 56.0;
+    let towns = crate::towns::grounds(river.seed, cam.x - size, cam.x + VIEW_W + size);
     for cx in index_of(cam.x - size, size)..=index_of(cam.x + VIEW_W, size) {
         for cy in index_of(cam.y - size, size)..=index_of(cam.y + VIEW_H, size) {
             let x = cx as f32 * size;
             let y = cy as f32 * size;
+            // A town's own ground is kept clear for its quay and houses.
+            if crate::towns::clears(&towns, river, x + size * 0.5, y + size * 0.5) {
+                continue;
+            }
             let region = river.region(x + size * 0.5);
             let h = hash3(river.seed ^ 0xFA, cx as u32, cy as u32);
             let near = |px: f32, py: f32| (py - river.center(px)).abs() - river.half_width(px);
@@ -1573,7 +1583,7 @@ pub fn hud(w: &World, d: &mut DrawList) {
     hover_name(w, d);
     let caps = crate::stores::caps(&w.boat);
     let mut x = 4.0;
-    d.rect(Rect::new(0.0, 12.0, 5.0 * 76.0 + 4.0, 11.0), PANEL)
+    d.rect(Rect::new(0.0, 12.0, 5.0 * 76.0 + 52.0, 11.0), PANEL)
         .tag("hud", 3);
     for g in Good::ALL {
         good_icon(d, vec2(x, 14.0), g);
@@ -1590,6 +1600,7 @@ pub fn hud(w: &World, d: &mut DrawList) {
             .tag("hud", 4);
         x += 76.0;
     }
+    crate::towns_draw::hud(w, d, x);
     // The next landmark and how far off it is.
     let (next, miles) = w.landmarks.next_ahead(w.boat.center().x);
     let line = format!("NEXT: {} {:.1} MI", next.name().to_uppercase(), miles);
@@ -1950,6 +1961,8 @@ fn lights(w: &World, d: &mut DrawList) {
         }
     }
     crate::landmarks_draw::lights(w, d);
+    crate::towns_draw::lights(w, d);
+    crate::boat_draw::lantern_lights(w, d);
     crate::wildlife::lights(w, d);
     crate::traffic::lights(w, d);
 }

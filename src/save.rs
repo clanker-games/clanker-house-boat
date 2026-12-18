@@ -71,6 +71,8 @@ pub struct Kept {
     pub angling: Option<crate::angling::Match>,
     #[serde(default)]
     pub matches_won: u32,
+    #[serde(default)]
+    pub purse: crate::towns::Purse,
 }
 
 fn plain_pace() -> u8 {
@@ -116,6 +118,11 @@ impl Kept {
             fork_found: w.fork_found,
             angling: w.angling.clone(),
             matches_won: w.matches_won,
+            purse: crate::towns::Purse {
+                pops: Vec::new(),
+                sell_wait: 0,
+                ..w.purse.clone()
+            },
         }
     }
 
@@ -147,6 +154,7 @@ impl Kept {
         w.fork_found = self.fork_found;
         w.angling = self.angling;
         w.matches_won = self.matches_won;
+        w.purse = self.purse;
         w.speed = self.speed.clamp(1, crate::MAX_SPEED);
         let x = w.boat.center().x;
         w.flotsam = crate::flotsam::Flotsam::new(x - 300.0);

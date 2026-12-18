@@ -200,6 +200,43 @@ pub fn draw(w: &World, d: &mut DrawList, head: impl Fn(&mut DrawList, Rect)) {
         d.text(vec2(tx, s.y + 56.0), name, color)
             .tag("map_landmark", i as u32);
     }
+    // The towns: a roof on the bank they stand on, the name and what they
+    // pay three times over for under the landmarks.
+    for (i, t) in crate::towns::between(w.river.seed, start(w), x_end)
+        .into_iter()
+        .enumerate()
+    {
+        let x = px(w, t.x).floor();
+        if x > s.right() - 4.0 {
+            continue;
+        }
+        let y = if t.top { s.y - 6.0 } else { s.bottom() + 1.0 };
+        d.rect(Rect::new(x - 3.0, y, 7.0, 5.0), ROOF2)
+            .tag("map_town", i as u32);
+        d.rect(Rect::new(x - 2.0, y + 2.0, 5.0, 3.0), CLOTH1)
+            .tag("map_town", i as u32);
+        let passed = w.purse.seen > t.n;
+        let name = t.name.to_uppercase();
+        let wants = format!(
+            "{} {}",
+            t.wants[0].name().to_uppercase(),
+            t.wants[1].name().to_uppercase()
+        );
+        let most = name.len().max(wants.len()) as f32 * 8.0;
+        let tx = (x - most * 0.5).clamp(p.x + 4.0, p.right() - 4.0 - most);
+        d.text(
+            vec2(tx, s.y + 68.0),
+            name,
+            if passed { STONE1 } else { ROOF3 },
+        )
+        .tag("map_town", i as u32);
+        d.text(
+            vec2(tx, s.y + 78.0),
+            wants,
+            if passed { STONE1 } else { FIELD3 },
+        )
+        .tag("map_town", i as u32);
+    }
     // Each fork's ways, above and below.
     let next = pickable(w);
     for (i, f) in shown.iter().enumerate() {

@@ -100,6 +100,11 @@ After mile 13 the landmarks come round again, spaced wider, with small changes.
 
 - Fishing ties into the river at the floating market: a match runs for six hours of the clock, every fish caught aboard is weighed, and the boat's best is up against one of the market's anglers. Winning pays in cloth and scrap, the goods that run short early. The idle crew enter too, so a watched boat can win; the rod makes it likelier.
 
+## Towns
+
+- Five towns a lap stand on the banks between the forks. Each pays three times the going rate for two goods, one of them the good of the fork above it, so the map's pick on a fork feeds the town below. The crew sell as the boat drifts past the quay and keep enough back to live on, so a watched voyage earns too.
+- Coins buy looks at the town's chandler's: a bell, a weathervane, lanterns, a swan and four hull paints. They change nothing but how the boat looks and sounds, so nothing is lost by not buying, and something new turns up at the next town.
+
 ## Fishing
 
 - `{a}` is the rod. Hold it to swing the cast meter, let go to cast: the float lands further the fuller the meter, on the side of the boat with more open water.
@@ -139,3 +144,7 @@ Slots (3). The game saves at each dawn and after each landmark. A save keeps the
 | What does the book open on? | The river map, since what is ahead is what a player most wants to check. The log and the fish book are a page away. |
 | Is the game marked as made for touch? | Not yet. `TOUCH` stays `Untried` until it has been played on a phone, as the engine asks; the controller is drawn either way. |
 | Where and how hard is the angling match? | At the floating market only, six hours of the clock, against the best of three long casts there. The crew alone won about half in a sweep of early laps but 1 of 5 over a three-hour run, so the rod matters; the prize is cloth and scrap, which run short early. |
+| Do the crew sell at towns without being asked? (2026-12-18) | Yes, as the boat drifts past the quay: wanted goods down to a quarter of their room (half for food and water), others only when the stores are nearly full. There is no sell screen. |
+| What do towns pay, and how much more? | Wood, food and water 1 coin, scrap 2, cloth 3; three times that for the town's two wanted goods. Food and water bought when low cost twice the rate. |
+| Do the crew spend the coins? | Only while watched: one look per town, the cheapest one the boat lacks, keeping 10 coins back. A second paint is left for the player. |
+| Do the boat's looks do anything? | No, looks only: the bell rings at quays, the lanterns light the deck at night. |

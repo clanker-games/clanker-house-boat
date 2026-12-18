@@ -7,6 +7,7 @@ use crate::World;
 use crate::boat::{Boat, BoatCell, CELL, FLOOR_LIFT, Room};
 use crate::colors::*;
 use crate::draw::fl;
+use crate::towns::Look;
 
 /// How far up floor `f` is drawn.
 pub fn lift(f: u8) -> f32 {
@@ -52,6 +53,7 @@ pub fn boat(w: &World, d: &mut DrawList) {
         }
         crew_on_floor(w, d, f, off);
     }
+    looks(w, d, off);
     // A floor still to build: all there is lies under it, and is shaded as such.
     if w.build.open && top > b.top_floor() {
         under_shade(b, d, top, off);
@@ -190,11 +192,28 @@ fn floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
             deck(d, r, c, f);
         }
     }
-    // Rims: a dark edge where the floor ends.
+    // Rims: a dark edge where the floor ends, in the trim's paint on the hull.
+    let paint = w.purse.paint().map(paint_colors);
     for c in &cells {
         let r = b.cell_rect(c.col, c.row);
         let r = Rect::new(r.x + up.x, r.y + up.y, r.w, r.h);
-        let rim = if f == 0 { WOOD0 } else { WOOD1 };
+        let rim = match (f, paint) {
+            (0, Some((dark, _))) => dark,
+            (0, None) => WOOD0,
+            _ => WOOD1,
+        };
+        if f == 0
+            && let Some((_, light)) = paint
+        {
+            if !is(b, f, c.col, c.row - 1) {
+                d.rect(Rect::new(r.x, r.y + 2.0, r.w, 1.0), light)
+                    .tag("trim", 0);
+            }
+            if !is(b, f, c.col, c.row + 1) {
+                d.rect(Rect::new(r.x, r.bottom() - 3.0, r.w, 1.0), light)
+                    .tag("trim", 0);
+            }
+        }
         if !is(b, f, c.col, c.row - 1) {
             d.rect(Rect::new(r.x, r.y, r.w, 2.0), rim)
                 .tag("rim", f as u32);
@@ -210,9 +229,10 @@ fn floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
         if !is(b, f, c.col + 1, c.row) {
             if f == 0 {
                 // The prow: a thicker rounded edge facing downstream.
-                d.rect(Rect::new(r.right() - 1.0, r.y, 3.0, r.h), WOOD1)
+                let (edge, face) = paint.unwrap_or((WOOD0, WOOD1));
+                d.rect(Rect::new(r.right() - 1.0, r.y, 3.0, r.h), face)
                     .tag("prow", 0);
-                d.rect(Rect::new(r.right() + 2.0, r.y + 1.0, 1.0, r.h - 2.0), WOOD0)
+                d.rect(Rect::new(r.right() + 2.0, r.y + 1.0, 1.0, r.h - 2.0), edge)
                     .tag("prow", 0);
             } else {
                 d.rect(Rect::new(r.right() - 2.0, r.y, 2.0, r.h), rim)
@@ -1029,4 +1049,152 @@ fn dog(w: &World, d: &mut DrawList, pet: &crate::pet::Pet, off: Vec2) {
         SAND1,
     )
     .tag("dog_tail", 0);
+}
+
+/// The trim's paint, dark and light.
+pub fn paint_colors(l: Look) -> (Color, Color) {
+    match l {
+        Look::BluePaint => (WATER0, WATER2),
+        Look::RedPaint => (ROOF1, ROOF2),
+        Look::GreenPaint => (LEAF1, LEAF3),
+        _ => (FIELD1, FIRE2),
+    }
+}
+
+/// The looks bought at the towns, on the boat: a swan at the prow, a bell on
+/// the bow, lanterns along the near rail and a weathervane over the top floor.
+fn looks(w: &World, d: &mut DrawList, off: Vec2) {
+    let b = &w.boat;
+    let hull = b.hull_rect();
+    let hull = Rect::new(hull.x, hull.y + off.y, hull.w, hull.h);
+    let t = w.tick as f32;
+    if w.purse.has(Look::Swan) {
+        let p = fl(vec2(hull.right() + 6.0, hull.center().y));
+        let bob = (trig::sin(t * 0.05) * 0.6).round();
+        let p = p + vec2(0.0, bob);
+        d.ellipse(p + vec2(2.0, 3.0), 6.0, 3.0, INK)
+            .blend(Blend::Darker)
+            .tag("swan", 0);
+        d.ellipse(p, 6.0, 3.0, SNOW1).tag("swan", 0);
+        d.ellipse(p + vec2(-1.0, -1.0), 5.0, 2.0, WHITE)
+            .tag("swan", 0);
+        // The neck, curved up and over, and the head looking downstream.
+        for (a, z) in [
+            (vec2(3.0, -1.0), vec2(4.0, -6.0)),
+            (vec2(4.0, -6.0), vec2(6.0, -9.0)),
+        ] {
+            d.line(p + a, p + z, WHITE).tag("swan", 0);
+            d.line(p + a + vec2(1.0, 0.0), p + z + vec2(1.0, 0.0), SNOW1)
+                .tag("swan", 0);
+        }
+        d.rect(Rect::new(p.x + 6.0, p.y - 11.0, 3.0, 3.0), WHITE)
+            .tag("swan", 0);
+        d.rect(Rect::new(p.x + 9.0, p.y - 10.0, 2.0, 1.0), FIRE1)
+            .tag("swan", 0);
+        d.rect(Rect::new(p.x + 7.0, p.y - 11.0, 1.0, 1.0), INK)
+            .tag("swan", 0);
+    }
+    if w.purse.has(Look::Bell) {
+        let foot = fl(vec2(hull.right(), hull.y + 3.0));
+        let top = foot - vec2(0.0, 9.0);
+        d.line(foot, top, WOOD0).tag("bell", 0);
+        d.line(top, top + vec2(-4.0, 0.0), WOOD0).tag("bell", 0);
+        // It swings a while after it is rung, coming into a town.
+        let rung = w.purse.seen > 0 && w.tick.saturating_sub(w.purse.arrived) < 90;
+        let swing = if rung && (w.tick / 6).is_multiple_of(2) {
+            1.0
+        } else {
+            0.0
+        };
+        let at = top + vec2(-5.0 + swing, 1.0);
+        d.rect(Rect::new(at.x, at.y, 3.0, 4.0), FIELD2)
+            .tag("bell", 0);
+        d.rect(Rect::new(at.x - 1.0, at.y + 3.0, 5.0, 1.0), FIELD1)
+            .tag("bell", 0);
+        d.rect(Rect::new(at.x, at.y, 1.0, 2.0), FIRE2)
+            .tag("bell", 0);
+    }
+    if w.purse.has(Look::Lanterns) {
+        let dark = w.night();
+        for (k, p) in lantern_spots(w).into_iter().enumerate() {
+            let p = p + off;
+            d.line(p - vec2(0.0, 2.0), p, WOOD0)
+                .tag("paper_lantern", k as u32);
+            let (body, band) = match (dark, k % 3) {
+                (false, 0) => (ROOF2, ROOF1),
+                (false, 1) => (FIELD2, FIELD1),
+                (false, _) => (CLOTH2, CLOTH1),
+                (true, 0) => (ROOF3, FIRE1),
+                (true, 1) => (FIRE2, FIRE1),
+                (true, _) => (Color::rgb(255, 240, 200), FIRE2),
+            };
+            d.rect(Rect::new(p.x - 1.0, p.y, 4.0, 4.0), body)
+                .tag("paper_lantern", k as u32);
+            d.rect(Rect::new(p.x - 1.0, p.y + 2.0, 4.0, 1.0), band)
+                .tag("paper_lantern", k as u32);
+        }
+    }
+    if w.purse.has(Look::Vane) {
+        let f = b.top_floor().min(w.shown_floor());
+        let Some(c) = b
+            .cells
+            .iter()
+            .filter(|c| c.floor == f)
+            .max_by_key(|c| (c.col, -c.row))
+        else {
+            return;
+        };
+        let r = b.cell_rect(c.col, c.row);
+        let foot = fl(vec2(r.center().x, r.y + 4.0 - lift(f)) + off);
+        let top = foot - vec2(0.0, 14.0);
+        d.line(foot, top, STONE0).tag("vane", 0);
+        d.rect(Rect::new(top.x - 2.0, top.y + 4.0, 5.0, 1.0), STONE1)
+            .tag("vane", 0);
+        // A fish on a pin, turning slowly, and quicker in a storm.
+        let quick = if matches!(w.weather(), crate::weather::Weather::Storm) {
+            0.06
+        } else {
+            0.012
+        };
+        let a = t * quick + trig::sin(t * 0.031) * 0.9;
+        let (sn, cs) = trig::sin_cos(a);
+        let dir = vec2(cs, sn * 0.5);
+        let head = top + dir * 5.0;
+        let tail = top - dir * 5.0;
+        d.line(fl(tail), fl(head), STONE0).tag("vane", 0);
+        d.rect(
+            Rect::new(head.x.floor() - 1.0, head.y.floor() - 1.0, 3.0, 2.0),
+            FIELD2,
+        )
+        .tag("vane", 0);
+        let side = vec2(-dir.y, dir.x) * 2.0;
+        d.line(fl(tail + side), fl(tail - side), FIELD2)
+            .tag("vane", 0);
+    }
+}
+
+/// Where the paper lanterns hang: from the near rail of the hull, on every
+/// other cell, clear of the flower boxes.
+pub fn lantern_spots(w: &World) -> Vec<Vec2> {
+    if !w.purse.has(Look::Lanterns) {
+        return Vec::new();
+    }
+    let b = &w.boat;
+    b.cells
+        .iter()
+        .filter(|c| c.floor == 0 && !is(b, 0, c.col, c.row + 1) && c.col.rem_euclid(2) == 1)
+        .map(|c| {
+            let r = b.cell_rect(c.col, c.row);
+            fl(vec2(r.x + 7.0, r.bottom() + 2.0))
+        })
+        .collect()
+}
+
+/// The glow of the paper lanterns after dark.
+pub fn lantern_lights(w: &World, d: &mut DrawList) {
+    for (k, p) in lantern_spots(w).into_iter().enumerate() {
+        d.light(p + vec2(1.0, 2.0), 22.0, Color::rgb(255, 200, 130))
+            .bands(3)
+            .tag("paper_lantern_light", k as u32);
+    }
 }

@@ -30,6 +30,8 @@ pub mod save;
 pub mod scenarios;
 pub mod shore;
 pub mod stores;
+pub mod towns;
+pub mod towns_draw;
 pub mod traffic;
 pub mod weather;
 pub mod wedding;
@@ -164,6 +166,14 @@ pub enum Event {
     Found { way: forks::Way },
     /// The market's angling match ended, won or not.
     MatchOver { won: bool },
+    /// The boat came alongside a town's quay; the bell rings if it has one.
+    Town { n: u32, bell: bool },
+    /// The crew sold goods at a town's quay for coins, or bought what ran low.
+    Sold { coins: u32 },
+    /// A look for the boat was bought, or a paint put back on.
+    Bought,
+    /// The crew bought `n` of a good at a quay because it ran low.
+    Restocked { good: Good, n: u32 },
     /// Thunder after a flash of lightning.
     Thunder { near: bool },
     /// Someone struck up a tune of an evening.
@@ -375,6 +385,10 @@ pub struct World {
     /// Angling matches won.
     #[serde(default)]
     pub matches_won: u32,
+    /// The boat's coins, the looks bought with them and how far along the
+    /// towns it has got.
+    #[serde(default)]
+    pub purse: towns::Purse,
 }
 
 /// The pages of the book opened with {shift}.
@@ -385,10 +399,11 @@ pub enum BookPage {
     Map,
     Log,
     Fish,
+    Town,
 }
 
 impl BookPage {
-    pub const ALL: [BookPage; 3] = [BookPage::Map, BookPage::Log, BookPage::Fish];
+    pub const ALL: [BookPage; 4] = [BookPage::Map, BookPage::Log, BookPage::Fish, BookPage::Town];
 
     pub fn turn(self, by: i32) -> BookPage {
         let n = BookPage::ALL.len() as i32;
@@ -447,6 +462,7 @@ impl World {
                 .and_then(|s| s.keep_clear(&self.boat, &self.river));
             let want = clear
                 .or_else(|| self.ice.dodge(&self.boat, &self.river))
+                .or_else(|| towns::alongside(self))
                 .or_else(|| self.flotsam.wanted_ahead(&self.boat, &self.stores, &caps))
                 .or_else(|| {
                     self.shore.wanted_ahead(
@@ -728,7 +744,7 @@ impl World {
     /// Opens and closes the book on {shift} or its button. While open, {a},
     /// {b}, {shift} or a click close it, and up and down page through the notes.
     /// Returns whether it used the press.
-    fn step_journal(&mut self, input: &Input, pressed: &Input) -> bool {
+    fn step_journal(&mut self, input: &Input, pressed: &Input, events: &mut Vec<Event>) -> bool {
         if self.build.open || self.watching() {
             self.journal = false;
             return false;
@@ -765,6 +781,9 @@ impl World {
             && let Some(page) = self.book_tab_at(p)
         {
             self.page = page;
+            return true;
+        }
+        if self.page == BookPage::Town && towns_draw::shop_input(self, input, pressed, events) {
             return true;
         }
         if pressed.a || pressed.b || pressed.shift || pressed.mouse_left {
@@ -1412,7 +1431,7 @@ impl World {
         }
         self.hold_at_lock(events);
         self.step_shore(events);
-        if self.step_journal(input, &pressed) {
+        if self.step_journal(input, &pressed, events) {
             pressed.a = false;
             pressed.b = false;
             pressed.mouse_left = false;
@@ -1427,6 +1446,7 @@ impl World {
         self.step_landmarks(events);
         self.step_forks(events);
         angling::step(self, events);
+        towns::step(self, events);
         self.step_traffic(events);
         self.step_living(events);
         for m in &mut self.crew {
@@ -2043,6 +2063,7 @@ impl Game for World {
             fork_found: 0,
             angling: None,
             matches_won: 0,
+            purse: towns::Purse::default(),
             journal: false,
             journal_skip: 0,
             steamer: None,
@@ -2120,6 +2141,10 @@ impl Game for World {
             Event::Found { .. } => "traded",
             Event::MatchOver { won: true } => "gift",
             Event::MatchOver { won: false } => "landmark",
+            Event::Town { bell: true, .. } => "ship_bell",
+            Event::Town { bell: false, .. } => "landmark",
+            Event::Sold { .. } | Event::Restocked { .. } => "coins",
+            Event::Bought => "bought",
             Event::Landmark { .. } => "landmark",
             Event::LockOpened { .. } | Event::FerryCrossed { .. } => "lock",
             Event::Festival | Event::Milestone { .. } | Event::Wedding | Event::Birthday => "gift",
