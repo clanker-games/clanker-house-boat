@@ -30,6 +30,7 @@ pub mod save;
 pub mod scenarios;
 pub mod shore;
 pub mod stores;
+pub mod tolls;
 pub mod towns;
 pub mod towns_draw;
 pub mod traffic;
@@ -48,6 +49,7 @@ use crew::{CrewTuning, Deed, Member};
 use flotsam::{Flotsam, FlotsamTuning, Kind};
 use river::River;
 use stores::{Good, Stores};
+use tolls::Toll;
 use weather::Weather;
 
 /// The canvas: 640 by 360, shown ×2 in a 1280 by 720 window.
@@ -175,6 +177,8 @@ pub enum Event {
     Bought,
     /// A box of fireworks went up from the deck.
     Fireworks,
+    /// A keeper took a toll, or waved the boat through without one.
+    Toll { paid: bool },
     /// The crew bought `n` of a good at a quay because it ran low.
     Restocked { good: Good, n: u32 },
     /// Thunder after a flash of lightning.
@@ -877,8 +881,16 @@ impl World {
             // mind as the stores fill on the way in.
             let side = self.way_side(&f);
             self.fork_way = side;
+            let toll = if tolls::toll_side(self.river.seed, &f) == Some(side) {
+                format!(
+                    " A keeper takes {} coins that way.",
+                    tolls::price(self, Toll::Way)
+                )
+            } else {
+                String::new()
+            };
             self.say(format!(
-                "The river forks round an island ahead: {} above, {} below. The helm takes {}. {{shift}} for the map.",
+                "The river forks round an island ahead: {} above, {} below. The helm takes {}.{toll} {{shift}} for the map.",
                 f.up.name(),
                 f.down.name(),
                 f.way(side).name()
@@ -894,6 +906,17 @@ impl World {
                 first.make_ascii_uppercase();
             }
             self.say(format!("{name}. {}", way.line()));
+            if self.purse.way_toll < f.n + 1 {
+                self.purse.way_toll = f.n + 1;
+                let side = if self.boat.center().y < self.river.center(self.boat.center().x) {
+                    -1
+                } else {
+                    1
+                };
+                if tolls::toll_side(self.river.seed, &f) == Some(side) {
+                    tolls::pay(self, Toll::Way, events);
+                }
+            }
         }
         if self.fork_found < f.n + 1
             && self.boat.center().x >= forks::find_x(&f)
@@ -1773,9 +1796,11 @@ impl World {
             self.landmarks.lock_passed = Some(n);
             if kind == Landmark::Lock {
                 events.push(Event::LockOpened { n });
+                tolls::pay(self, Toll::Lock, events);
                 self.say("The gates swing open. On we go.");
             } else {
                 events.push(Event::FerryCrossed { n });
+                tolls::pay(self, Toll::Ferry, events);
                 self.say("The ferry lands and drops its rope. On we go.");
             }
         }
@@ -1873,6 +1898,7 @@ impl World {
                     "Under the low bridge. Everyone ducks."
                 };
                 self.say(line);
+                tolls::pay(self, Toll::Bridge, events);
             }
             Landmark::Herons => {
                 self.say(format!("The heron colony{lap}: calm water, full of fish."))
@@ -2172,6 +2198,8 @@ impl Game for World {
             Event::Sold { .. } | Event::Restocked { .. } => "coins",
             Event::Bought => "bought",
             Event::Fireworks => "gift",
+            Event::Toll { paid: true } => "coins",
+            Event::Toll { paid: false } => return None,
             Event::Landmark { .. } => "landmark",
             Event::LockOpened { .. } | Event::FerryCrossed { .. } => "lock",
             Event::Festival | Event::Milestone { .. } | Event::Wedding | Event::Birthday => "gift",

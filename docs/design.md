@@ -106,6 +106,7 @@ After mile 13 the landmarks come round again, spaced wider, with small changes.
 - Coins buy looks at the town's chandler's: a bell, a weathervane, lanterns, a swan and four hull paints. They change nothing but how the boat looks and sounds, so nothing is lost by not buying, and something new turns up at the next town.
 - The shipwright's fits two of four things, each in three grades that cost more each time: rods (fish bite sooner), hook ropes (hooks reach further), copper (knocks, floes and storm waves often spring no leak) and rain canvas (rain fills the barrels faster). They make the voyage easier but are never needed, and the dearest grades soak up the coins of a long voyage.
 - The cookshop's supper and a box of fireworks come round at every town, so there is always something to spend on: a supper feeds and rests the crew, and the fireworks go up from the deck the next fine night.
+- Tolls keep a use for coins on a long voyage once everything is bought: dues at the lock, the low bridge and the ferry, and a toll on one way round most forks, all priced by the hull so a bigger boat pays more. They never hold the boat: a short purse is waved through.
 
 ## Fishing
 

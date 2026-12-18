@@ -274,17 +274,18 @@ pub fn show(w: &World, d: &mut DrawList) {
     }
 }
 
-/// The coins rising from the boat after a sale.
+/// The coins rising from the boat after a sale, or a toll paid.
 pub fn pops(w: &World, d: &mut DrawList) {
     for (n, p) in w.purse.pops.iter().enumerate() {
         if p.age % 8 > 5 && p.age > 60 {
             continue;
         }
         let at = fl(p.pos);
-        let text = format!("+{}", p.amount);
+        let (sign, color) = if p.paid { ('-', SNOW2) } else { ('+', FIRE2) };
+        let text = format!("{sign}{}", p.amount);
         d.text(at + vec2(1.0, 1.0), text.clone(), INK)
             .tag("coin_pop", n as u32);
-        d.text(at, text.clone(), FIRE2).tag("coin_pop", n as u32);
+        d.text(at, text.clone(), color).tag("coin_pop", n as u32);
         coin(
             d,
             at + vec2(8.0 * text.len() as f32 + 1.0, 0.0),

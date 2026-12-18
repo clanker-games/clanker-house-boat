@@ -80,7 +80,7 @@ pub fn pickable(w: &World) -> Option<Fork> {
 pub fn way_rect(w: &World, f: &Fork, side: i8) -> Rect {
     let s = strip();
     let mid = px(w, (f.x0 + f.x1) * 0.5);
-    let wide = 112.0;
+    let wide = 124.0;
     let x = (mid - wide * 0.5).clamp(s.x - 16.0, s.right() + 16.0 - wide);
     let y = if side < 0 { s.y - 46.0 } else { s.y + 26.0 };
     Rect::new(x, y, wide, 22.0)
@@ -262,6 +262,12 @@ pub fn draw(w: &World, d: &mut DrawList, head: impl Fn(&mut DrawList, Rect)) {
                 if on { FIELD3 } else { STONE1 },
             )
             .tag("map_way", i as u32 * 2 + (side > 0) as u32);
+            if crate::tolls::toll_side(w.river.seed, f) == Some(side) {
+                let toll = format!("TOLL {}", crate::tolls::price(w, crate::tolls::Toll::Way));
+                let at = vec2(r.right() - 4.0 - 8.0 * toll.len() as f32, r.y + 12.0);
+                d.text(at, toll, if on { FIRE2 } else { STONE1 })
+                    .tag("map_toll", i as u32 * 2 + (side > 0) as u32);
+            }
         }
     }
     // The boat.

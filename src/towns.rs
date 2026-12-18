@@ -401,12 +401,15 @@ pub fn clears(towns: &[Town], river: &crate::river::River, x: f32, y: f32) -> bo
     })
 }
 
-/// A "+12" in coins that rises from the boat.
+/// A "+12" in coins that rises from the boat, or a "-12" for a toll paid.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CoinPop {
     pub pos: Vec2,
     pub amount: u32,
     pub age: u32,
+    /// Paid out, not taken in.
+    #[serde(default)]
+    pub paid: bool,
 }
 
 /// What the boat keeps of the towns: its coins, the looks bought and how far
@@ -461,6 +464,15 @@ pub struct Purse {
     /// Shows set off from the deck, all trip.
     #[serde(default)]
     pub shows: u32,
+    /// Coins paid in tolls, all trip; counted in `spent` too.
+    #[serde(default)]
+    pub tolls: u32,
+    /// Tolls the keepers waved through for want of coins, all trip.
+    #[serde(default)]
+    pub waived: u32,
+    /// One past the landmark number of the last fork whose toll was asked.
+    #[serde(default)]
+    pub way_toll: u32,
 }
 
 impl Purse {
@@ -840,6 +852,7 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
             pos: at,
             amount: got,
             age: 0,
+            paid: false,
         });
         let dear = if t.wants(g) { ", a good price" } else { "" };
         w.say(format!(
