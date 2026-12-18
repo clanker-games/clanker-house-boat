@@ -13,6 +13,7 @@ pub mod build;
 pub mod colors;
 pub mod crew;
 pub mod draw;
+pub mod fish;
 pub mod flotsam;
 pub mod gull;
 pub mod ice;
@@ -206,6 +207,23 @@ pub enum Event {
     },
     /// A crew member caught a fish.
     Fish { who: u32 },
+    /// The rod was cast.
+    Cast,
+    /// The float landed on the water.
+    Plop { x: f32, y: f32 },
+    /// A fish took the float under: strike now.
+    Bite { x: f32, y: f32 },
+    /// The hooked fish made a run.
+    Run { x: f32, y: f32 },
+    /// The line snapped.
+    Snapped,
+    /// Something was reeled in, or a crew member's catch made the book.
+    Caught {
+        kind: fish::Kind,
+        lb: f32,
+        new: bool,
+        by_rod: bool,
+    },
     /// A crew member fixed a point of leak.
     Repaired { who: u32 },
     /// A crew member picked a planter.
@@ -318,6 +336,34 @@ pub struct World {
     /// The wedding on deck, once it has been.
     #[serde(default)]
     pub wedding: Option<wedding::Wedding>,
+    /// The player's fishing rod.
+    #[serde(default)]
+    pub rod: fish::Rod,
+    /// The fish book: every kind caught, by rod or crew.
+    #[serde(default)]
+    pub book: fish::Book,
+    /// The open page of the voyage book.
+    #[serde(default)]
+    pub page: BookPage,
+}
+
+/// The pages of the book opened with {shift}.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BookPage {
+    #[default]
+    Log,
+    Fish,
+}
+
+impl BookPage {
+    pub const ALL: [BookPage; 2] = [BookPage::Log, BookPage::Fish];
+
+    pub fn turn(self, by: i32) -> BookPage {
+        let n = BookPage::ALL.len() as i32;
+        let i = BookPage::ALL.iter().position(|&p| p == self).unwrap_or(0) as i32;
+        BookPage::ALL[(i + by).rem_euclid(n) as usize]
+    }
 }
 
 fn one() -> u8 {
@@ -596,18 +642,28 @@ impl World {
     /// else shuts it too. It shuts by itself in build mode and once the
     /// player has left the game be long enough to be watching. Returns
     /// whether it took the press.
+    /// Opens and closes the book on {shift} or its button. While open, {a},
+    /// {b}, {shift} or a click close it, and up and down page through the notes.
+    /// Returns whether it used the press.
     fn step_journal(&mut self, input: &Input, pressed: &Input) -> bool {
         if self.build.open || self.watching() {
             self.journal = false;
             return false;
         }
         let on_button = World::screen_pointer(input).is_some_and(|p| journal_rect().contains(p));
-        if pressed.a || (pressed.mouse_left && on_button) {
-            self.journal = !self.journal;
-            self.journal_skip = 0;
+        if !self.journal {
+            if pressed.shift || (pressed.mouse_left && on_button) {
+                self.journal = true;
+                self.journal_skip = 0;
+                return true;
+            }
+            return false;
+        }
+        if pressed.a || pressed.b || pressed.shift || pressed.mouse_left {
+            self.journal = false;
             return true;
         }
-        if self.journal {
+        if self.page == BookPage::Log {
             // Up and down page through the notes found in bottles.
             let found = (self.notes as usize).min(flotsam::NOTES.len()) as u32;
             if pressed.down {
@@ -617,11 +673,35 @@ impl World {
                 self.journal_skip = self.journal_skip.saturating_sub(1);
             }
         }
-        if self.journal && pressed.mouse_left {
-            self.journal = false;
-            return true;
-        }
         false
+    }
+
+    /// The rod on {a} or its button: hold to wind, let go to cast, and so on.
+    /// Returns whether it used a click.
+    fn step_rod(&mut self, input: &Input, pressed: &Input, events: &mut Vec<Event>) -> bool {
+        let shown = !self.build.open && !self.watching();
+        let on_button =
+            shown && World::screen_pointer(input).is_some_and(|p| rod_rect().contains(p));
+        let by_mouse = on_button && input.mouse_left;
+        let held = input.a || by_mouse;
+        let press = pressed.a || (pressed.mouse_left && on_button);
+        if self.journal {
+            return false;
+        }
+        fish::step(self, held, press, events);
+        by_mouse
+    }
+
+    /// Whether the rod is in use, so the pace stays plain and watching waits.
+    pub fn fishing(&self) -> bool {
+        !matches!(self.rod.phase, fish::Phase::Idle)
+    }
+
+    /// Whether the float lies in a fishing hole, where bites come quicker and
+    /// bigger: by the heron colony, for now.
+    pub fn fishing_hole(&self) -> bool {
+        let x = self.boat.center().x;
+        landmarks::in_span(Landmark::Herons, x).is_some()
     }
 
     /// Drops or weighs the anchor on {b} or its button, and holds the boat while
@@ -1095,6 +1175,7 @@ impl World {
             || pressed.a
             || pressed.b
             || pressed.start
+            || pressed.shift
             || pressed.mouse_left
             || pressed.mouse_right;
         self.idle = if touched {
@@ -1102,6 +1183,13 @@ impl World {
         } else {
             self.idle.saturating_add(1)
         };
+        if self.fishing() {
+            // A line out is not left to the watching camera, though the helm
+            // still takes over.
+            self.idle = self
+                .idle
+                .min(self.tuning.camera.watch_after.saturating_sub(1));
+        }
 
         let steer = self.steer(input);
         let current = self.current();
@@ -1131,6 +1219,10 @@ impl World {
         self.step_shore(events);
         if self.step_journal(input, &pressed) {
             pressed.a = false;
+            pressed.b = false;
+            pressed.mouse_left = false;
+        }
+        if self.step_rod(input, &pressed, events) {
             pressed.mouse_left = false;
         }
         self.step_anchor(input, &pressed, events);
@@ -1298,6 +1390,7 @@ impl World {
         let night = self.night();
         let evening = (18.0..20.5).contains(&self.clock().1);
         let mut said: Vec<String> = Vec::new();
+        let mut fished: Vec<(u32, String)> = Vec::new();
         // Among the herons the fish bite twice as often.
         let mut crew_t = self.tuning.crew.clone();
         if landmarks::in_span(Landmark::Herons, self.boat.center().x).is_some() {
@@ -1337,6 +1430,7 @@ impl World {
                         amount: 1,
                         age: 0,
                     });
+                    fished.push((who, name.to_string()));
                 }
                 Some(Deed::Repaired) => {
                     events.push(Event::Repaired { who });
@@ -1359,6 +1453,19 @@ impl World {
                     said.push(format!("{name} gets out the fiddle by the lantern."));
                 }
                 _ => {}
+            }
+        }
+        // What the crew catch goes in the fish book; a new kind or the biggest
+        // yet is worth a line.
+        for (who, name) in fished {
+            if let Some((kind, lb, line)) = fish::crew_catch(self, who, &name) {
+                events.push(Event::Caught {
+                    kind,
+                    lb,
+                    new: self.book.page(kind).caught == 1,
+                    by_rod: false,
+                });
+                said.push(line);
             }
         }
         for line in said {
@@ -1656,6 +1763,7 @@ impl Game for World {
     const CANVAS_SIZE: (u32, u32) = (640, 360);
     const POINTER: bool = true;
     const KEYS: bool = true;
+    const TOUCH_SHIFT: bool = true;
     const SLOTS: u32 = 3;
     const SAVE_ANYWHERE: bool = true;
 
@@ -1710,6 +1818,9 @@ impl Game for World {
             milestones: None,
             landed_sound: 0,
             wedding: None,
+            rod: fish::Rod::default(),
+            book: fish::Book::default(),
+            page: BookPage::default(),
             journal: false,
             journal_skip: 0,
             steamer: None,
@@ -1739,7 +1850,14 @@ impl Game for World {
 
     fn step(&mut self, input: &Input, events: &mut Vec<Event>) {
         let pressed = input.newly_pressed(&self.prev_input);
-        if !self.build.open {
+        if self.journal && !self.build.open {
+            // Left and right turn the pages of the open book.
+            if pressed.right {
+                self.page = self.page.turn(1);
+            } else if pressed.left {
+                self.page = self.page.turn(-1);
+            }
+        } else if !self.build.open {
             if pressed.right {
                 self.speed = (self.speed * 2).min(MAX_SPEED);
             } else if pressed.left {
@@ -1747,7 +1865,7 @@ impl Game for World {
             }
         }
         // Building goes at the plain pace, so the cursor and the stores keep up.
-        let steps = if self.build.open {
+        let steps = if self.build.open || self.fishing() {
             1
         } else {
             self.speed.max(1)
@@ -1788,6 +1906,13 @@ impl Game for World {
             Event::Gull { .. } => "gull",
             Event::Anchor { down: true } => "anchor_down",
             Event::Anchor { down: false } => "anchor_up",
+            Event::Cast => "cast",
+            Event::Plop { .. } => "plop",
+            Event::Bite { .. } => "bite",
+            Event::Run { .. } => "reel_run",
+            Event::Snapped => "snapped",
+            Event::Caught { new: true, .. } => "caught_new",
+            Event::Caught { .. } => "fish",
             Event::Mile { .. }
             | Event::Repaired { .. }
             | Event::Harvested { .. }
@@ -1802,6 +1927,9 @@ impl Game for World {
             | Event::Landed { x, y, .. }
             | Event::Picked { x, y, .. }
             | Event::Steamer { x, y }
+            | Event::Plop { x, y }
+            | Event::Bite { x, y }
+            | Event::Run { x, y }
             | Event::Gull { x, y } => Some((x, y)),
             _ => None,
         }
@@ -1919,6 +2047,12 @@ impl Game for World {
 /// The button that opens the voyage log, over the anchor button.
 pub fn journal_rect() -> Rect {
     let a = anchor_rect();
+    Rect::new(a.x, a.y - a.h - 3.0, a.w, a.h)
+}
+
+/// The button that casts and reels the rod, over the book's.
+pub fn rod_rect() -> Rect {
+    let a = journal_rect();
     Rect::new(a.x, a.y - a.h - 3.0, a.w, a.h)
 }
 

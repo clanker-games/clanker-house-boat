@@ -1,4 +1,4 @@
-//! The voyage log opens on {a} or its button, shows the voyage and the notes
+//! The voyage log opens on {shift} or its button, shows the voyage and the notes
 //! found in bottles, and shuts on another press or a click anywhere.
 use engine::prelude::*;
 use house_boat::{Tuning, World, journal_rect};
@@ -37,7 +37,7 @@ fn the_log_opens_and_shuts_on_its_key() {
     press(
         &mut w,
         Input {
-            a: true,
+            shift: true,
             ..Input::default()
         },
     );
@@ -49,7 +49,7 @@ fn the_log_opens_and_shuts_on_its_key() {
     press(
         &mut w,
         Input {
-            a: true,
+            shift: true,
             ..Input::default()
         },
     );
@@ -94,7 +94,7 @@ fn the_notes_found_show_latest_first() {
     press(
         &mut w,
         Input {
-            a: true,
+            shift: true,
             ..Input::default()
         },
     );
@@ -117,7 +117,7 @@ fn it_shuts_in_build_mode_and_when_left_to_watch() {
     press(
         &mut w,
         Input {
-            a: true,
+            shift: true,
             ..Input::default()
         },
     );
@@ -139,7 +139,7 @@ fn it_shuts_in_build_mode_and_when_left_to_watch() {
     press(
         &mut w,
         Input {
-            a: true,
+            shift: true,
             ..Input::default()
         },
     );
@@ -159,7 +159,7 @@ fn up_and_down_page_through_the_notes_when_they_do_not_all_fit() {
     press(
         &mut w,
         Input {
-            a: true,
+            shift: true,
             ..Input::default()
         },
     );
@@ -207,10 +207,61 @@ fn up_and_down_page_through_the_notes_when_they_do_not_all_fit() {
         press(
             &mut w,
             Input {
-                a: true,
+                shift: true,
                 ..Input::default()
             },
         );
     }
     assert_eq!(w.journal_skip, 0);
+}
+
+#[test]
+fn left_and_right_turn_to_the_fish_book_and_leave_the_pace_be() {
+    let mut w = world();
+    press(
+        &mut w,
+        Input {
+            shift: true,
+            ..Input::default()
+        },
+    );
+    let speed = w.speed;
+    press(
+        &mut w,
+        Input {
+            right: true,
+            ..Input::default()
+        },
+    );
+    assert_eq!(w.page, house_boat::BookPage::Fish);
+    assert_eq!(w.speed, speed, "turning a page changed the pace");
+    let lines = texts(&w);
+    assert!(lines.iter().any(|t| t.contains("FISH BOOK")));
+    let mut d = DrawList::default();
+    w.draw(&mut d);
+    assert_eq!(
+        d.tagged("fish_page")
+            .filter(|c| matches!(c.op, Op::Text { .. }))
+            .count(),
+        house_boat::fish::Kind::FISH.len() * 2 + 1,
+        "every kind has a line, even those not caught"
+    );
+    press(
+        &mut w,
+        Input {
+            left: true,
+            ..Input::default()
+        },
+    );
+    assert_eq!(w.page, house_boat::BookPage::Log);
+    // {a} shuts the book without casting.
+    press(
+        &mut w,
+        Input {
+            a: true,
+            ..Input::default()
+        },
+    );
+    assert!(!w.journal);
+    assert_eq!(w.rod.phase, house_boat::fish::Phase::Idle);
 }

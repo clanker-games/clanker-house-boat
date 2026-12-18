@@ -374,6 +374,12 @@ impl River {
     }
 
     /// Whether a point is in the water.
+    /// The edges of the open water across `x` around the point at `y`: the
+    /// banks, or a bank and an island where the river forks.
+    pub fn channel_edges(&self, x: f32, _y: f32) -> (f32, f32) {
+        (self.top(x), self.bottom(x))
+    }
+
     pub fn in_water(&self, p: Vec2) -> bool {
         (p.y - self.center(p.x)).abs() < self.half_width(p.x)
     }

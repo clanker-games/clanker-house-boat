@@ -83,6 +83,7 @@ pub fn world(w: &World, d: &mut DrawList) {
     );
     crate::traffic::draw(w, d);
     crate::boat_draw::boat(w, d);
+    crate::fish::draw(w, d);
     crate::gull::draw(w, d);
     crate::wedding::draw(w, d);
     trees(w, d);
@@ -239,6 +240,10 @@ fn journal(w: &World, d: &mut DrawList) {
         return;
     }
     d.camera(Vec2::ZERO);
+    if w.page == crate::BookPage::Fish {
+        fish_page(w, d);
+        return;
+    }
     let wide = 420.0;
     let most = ((wide - 20.0) / 8.0) as usize;
     let mut lines: Vec<(String, Color)> = Vec::new();
@@ -338,15 +343,7 @@ fn journal(w: &World, d: &mut DrawList) {
         .tag("journal", 0);
     d.rect_outline(Rect::new(left, top, wide, tall), WOOD3)
         .tag("journal", 0);
-    d.text(vec2(left + 6.0, top + 4.0), "VOYAGE LOG", FIRE1)
-        .tag("journal", 0);
-    let close = "{a} TO CLOSE";
-    d.text(
-        vec2(left + wide - 6.0 - 8.0 * 10.0, top + 4.0),
-        close,
-        STONE3,
-    )
-    .tag("journal", 0);
+    book_head(w, d, Rect::new(left, top, wide, tall));
     for (k, (text, color)) in lines.into_iter().enumerate() {
         d.text(vec2(left + 8.0, top + 18.0 + 11.0 * k as f32), text, color)
             .tag("journal", 1 + k as u32);
@@ -367,6 +364,87 @@ fn journal(w: &World, d: &mut DrawList) {
         )
         .tag("journal_more", 0);
     }
+}
+
+/// The tabs of the book's pages along the top of its panel, and how to close it.
+fn book_head(w: &World, d: &mut DrawList, panel: Rect) {
+    let mut x = panel.x + 6.0;
+    for (i, page) in crate::BookPage::ALL.iter().enumerate() {
+        let name = match page {
+            crate::BookPage::Log => "VOYAGE LOG",
+            crate::BookPage::Fish => "FISH BOOK",
+        };
+        let on = *page == w.page;
+        d.text(
+            vec2(x, panel.y + 4.0),
+            name,
+            if on { FIRE1 } else { STONE1 },
+        )
+        .tag("journal", 0);
+        if on {
+            d.rect(
+                Rect::new(x, panel.y + 13.0, 8.0 * name.len() as f32, 1.0),
+                FIRE1,
+            )
+            .tag("book_tab", i as u32);
+        }
+        x += 8.0 * (name.len() as f32 + 2.0);
+    }
+    let close = "< > PAGES  {shift} CLOSES";
+    d.text(
+        vec2(panel.right() - 6.0 - 8.0 * 22.0, panel.y + 4.0),
+        close,
+        STONE3,
+    )
+    .tag("journal", 0);
+}
+
+/// The fish book: every kind, its count and the biggest caught; the kinds
+/// never caught are only a shadow.
+fn fish_page(w: &World, d: &mut DrawList) {
+    use crate::fish::Kind;
+    let wide = 420.0;
+    let rows = Kind::FISH.len().div_ceil(2);
+    let tall = 22.0 + 24.0 * rows as f32 + 18.0;
+    let left = ((crate::VIEW_W - wide) * 0.5).floor();
+    let top = ((crate::VIEW_H - tall) * 0.5).floor();
+    let panel = Rect::new(left, top, wide, tall);
+    d.rect(panel, PANEL).tag("journal", 0);
+    d.rect_outline(panel, WOOD3).tag("journal", 0);
+    book_head(w, d, panel);
+    for (i, &kind) in Kind::FISH.iter().enumerate() {
+        let col = (i / rows) as f32;
+        let row = (i % rows) as f32;
+        let x = left + 8.0 + col * (wide * 0.5);
+        let y = top + 22.0 + row * 24.0;
+        let page = w.book.page(kind);
+        d.rect(Rect::new(x, y, 28.0, 20.0), INK)
+            .tag("fish_page", i as u32);
+        if page.caught > 0 {
+            crate::fish::fish_icon(d, vec2(x + 12.0, y + 10.0), kind, 0);
+            d.text(vec2(x + 34.0, y + 2.0), kind.name().to_uppercase(), WHITE)
+                .tag("fish_page", i as u32);
+            d.text(
+                vec2(x + 34.0, y + 11.0),
+                format!("{} CAUGHT  BEST {:.1} LB", page.caught, page.best),
+                SAND1,
+            )
+            .tag("fish_page", i as u32);
+        } else {
+            d.text(vec2(x + 10.0, y + 6.0), "?", STONE1)
+                .tag("fish_page", i as u32);
+            d.text(vec2(x + 34.0, y + 6.0), "NOT CAUGHT YET", STONE1)
+                .tag("fish_page", i as u32);
+        }
+    }
+    let foot = format!(
+        "{} OF {} KINDS, {} FISH IN ALL. HOLD {{a}} TO CAST.",
+        w.book.kinds(),
+        Kind::FISH.len(),
+        w.book.total()
+    );
+    d.text(vec2(left + 8.0, top + tall - 13.0), foot, STONE3)
+        .tag("fish_page", 99);
 }
 
 /// Splits a line into pieces of at most `most` characters, at spaces.
@@ -1288,6 +1366,9 @@ pub fn hud(w: &World, d: &mut DrawList) {
         build_bar(w, d);
     }
     log(w, d);
+    if !w.watching() {
+        crate::fish::hud(w, d);
+    }
     journal(w, d);
     crew_card(w, d);
     hover_name(w, d);
@@ -1431,8 +1512,14 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
         let color = if w.journal { FIRE2 } else { WHITE };
         d.rect(r, PANEL).tag("hud", 9);
         d.rect_outline(r, WOOD3).tag("hud", 9);
-        d.text(vec2(r.x + 4.0, r.y + 3.0), "LOG    {a}", color)
+        d.text(vec2(r.x + 4.0, r.y + 3.0), "BOOK {shift}", color)
             .tag("hud", 9);
+        let r = crate::rod_rect();
+        let color = if w.fishing() { FIRE2 } else { WHITE };
+        d.rect(r, PANEL).tag("hud", 10);
+        d.rect_outline(r, WOOD3).tag("hud", 10);
+        d.text(vec2(r.x + 4.0, r.y + 3.0), "ROD    {a}", color)
+            .tag("hud", 10);
         let r = crate::anchor_rect();
         let (words, color) = if w.anchor.down {
             ("WEIGH  {b}", FIRE2)

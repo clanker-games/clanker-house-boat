@@ -51,6 +51,9 @@ pub struct Kept {
     /// The wedding on deck, once it has been.
     #[serde(default)]
     pub wedding: Option<crate::wedding::Wedding>,
+    /// The fish book.
+    #[serde(default)]
+    pub book: crate::fish::Book,
 }
 
 fn plain_pace() -> u8 {
@@ -88,6 +91,7 @@ impl Kept {
             speed: w.speed,
             milestones: w.milestones,
             wedding: w.wedding.clone(),
+            book: w.book.clone(),
         }
     }
 
@@ -111,6 +115,7 @@ impl Kept {
         w.notes = self.notes;
         w.milestones = self.milestones;
         w.wedding = self.wedding;
+        w.book = self.book;
         w.speed = self.speed.clamp(1, crate::MAX_SPEED);
         let x = w.boat.center().x;
         w.flotsam = crate::flotsam::Flotsam::new(x - 300.0);

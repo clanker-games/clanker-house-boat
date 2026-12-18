@@ -82,8 +82,25 @@ After mile 13 the landmarks come round again, spaced wider, with small changes.
 
 - Arrows or WASD: steer when the boat is in view; move the build cursor in build mode.
 - Mouse: click flotsam to hook it, click the build bar, click a cell to build, right click to clear a room, click a floor's tab to show that floor, click DONE to leave build mode.
-- `{a}` (Z / Space): build what the bar has selected at the cursor, or clear the cell with REMOVE picked. `{b}` (X): the next floor up, round to the deck. `{b}` held: left and right pick a piece of the bar, up and down a floor, so a controller needs no digits. `{start}` (Enter): open or close build mode. Digits and the wheel pick a piece. An arrow held walks the cursor.
+- Outside build mode: `{a}` the rod, `{b}` the anchor, `{shift}` the river map, `{start}` build mode, left and right the pace. The voyage log is a page of the map and has its own button.
+- `{a}` (Z / Space) in build mode: build what the bar has selected at the cursor, or clear the cell with REMOVE picked. `{b}` (X): the next floor up, round to the deck. `{b}` held: left and right pick a piece of the bar, up and down a floor, so a controller needs no digits. `{start}` (Enter): open or close build mode. Digits and the wheel pick a piece. An arrow held walks the cursor.
 - The bar dims a piece that has no place on the floor shown, and its line says why before the player tries.
+
+## Forks and the river map
+
+- Five times a lap, a little after the barge, the lock, the heron colony, the mill and the festival, the river widens and splits round a long wooded island for about three quarters of a mile. The two ways meet again below it, so the boat still only goes downstream.
+- Each way has a character that favors one good: a timber run (driftwood), a wreck channel (crates and scrap), an orchard reach (baskets of windfalls), a reed cut (bundles of cloth), a spring channel (barrels of water) and a fishing hole (fish bite fast and run big). A fork's two ways are always different, made from the seed.
+- The river map ({shift}, or the MAP button) shows the next miles ahead as a chart: the landmarks, the regions, and each fork with its two ways. Up and down pick the way for the next fork. Left and right turn the page to the voyage log and the fish book.
+- The helm takes the way picked. Left alone, it picks the way whose good the stores are shortest of. A player who steers into the other channel by hand simply goes that way.
+
+## Fishing
+
+- `{a}` is the rod. Hold it to swing the cast meter, let go to cast: the float lands further the fuller the meter, on the side of the boat with more open water.
+- Wait. The float nibbles once or twice (a small dip), then a bite pulls it under with a splash. Press `{a}` while it is under to strike. Too soon, on a nibble, scares the fish; too late and it takes the bait.
+- Then the fight: hold `{a}` to reel in and let go to ease off. The line's tension shows on a bar. Reeling while the fish runs pulls the tension up fast and a full bar snaps the line; a slack line for too long and the fish shakes the hook. Land it at the boat.
+- What bites depends on the region, the season, the time of day and the water: trout and grayling up high, pike in the pines and marsh, carp and bream in farmland and town, catfish and eels at night, salmon in autumn, sturgeon in the delta, and now and then a golden carp. Sometimes an old boot.
+- A fish is food by its weight. The fish book (a page of the log) keeps every kind caught, how many and the biggest.
+- The crew still fish at fishing spots on their own while the boat is watched, and their catches go in the fish book too.
 
 ## Saving
 
@@ -101,3 +118,7 @@ Slots (3). The game saves at each dawn and after each landmark. A save keeps the
 | What happens at the low bridge if the boat is too tall? | The top floors fold down to pass and unfold after. No loss. |
 | Does time pass while the game is closed? | No. The engine has no clock, so watching happens only while the window is open. |
 | Pixel art or flat vector art? | Pixel-crisp primitives at 640×360 with small sprites, drawn by code. |
+| Which key is the rod, and where does the log go? (2026-12-18) | `{a}` is the rod, as the one button on every controller. The log moved to `{shift}` (X on a pad, a Shift button on touch) as a book with pages. |
+| Can a cast land on the bank? | No. However hard it is thrown it lands short of the bank, and the float drifts in as the river narrows; a full meter is a long cast that brings up bigger fish. |
+| Does fishing stop the boat? | No. The helm takes over after ten seconds as ever, the pace drops to plain while a line is out, and the camera does not go to watching. |
+| Do the crew's catches count in the fish book? | Yes, so a watched voyage fills it too. Only a new kind or a record gets a log line. |

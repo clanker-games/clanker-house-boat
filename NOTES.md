@@ -11,6 +11,10 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- A fishing rod on Z (A on a pad, or the ROD button): hold to swing the cast meter, let go to cast, and press again when the float goes under. Then hold to reel and let go while the fish runs, or the line snaps; a slack line lets it shake the hook. A full cast brings up bigger fish.
+- Twelve kinds of fish, by region, season and time of day: trout and grayling in the highlands, pike in the pines and marsh, catfish and eels at night, salmon in autumn, a rare sturgeon in the delta and a rarer golden carp anywhere. And the odd old boot.
+- A fish book in the voyage book keeps each kind caught, how many and the biggest. The crew's catches go in it too.
+- The voyage log moved from Z to Shift (X on a pad), and it is now a book: left and right turn its pages.
 - Build mode has a tab for each floor, the deck at the bottom: click one to show that floor. The floor still to build has a `+`, and all under the floor shown is shaded.
 - Clicking the cabin or the lookout on the build bar picks it. It used to shut build mode.
 - A DONE button shuts build mode with the mouse.
