@@ -27,13 +27,17 @@ Numbers for the pace, the crew and the boat are in `tuning.toml`.
 - **Click** something floating: throw a hook at it.
 - **Point** at one of the crew: a card shows what they are doing and how fed, watered and rested they are. Point at something afloat to see what it is.
 - **Enter**, or the BUILD button: build mode. Pick a piece from the bar (digit keys, the wheel or a click), click the boat to build (or move with the arrows and press **Z**), right click to take a piece off, **X** to change floor.
-- **Z** outside build mode, or the LOG button: the voyage log, with the milestones reached and the notes found in bottles; up and down page through the notes. Z again or a click shuts it.
+- **Z** outside build mode, or the ROD button: fishing. Hold to wind up the cast and let go; wait through the nibbles for the bite, press to strike, then hold to reel and let go when the line runs tight. The fish book keeps every kind and the biggest of each.
+- **Shift**, or the BOOK button: the voyage book. It opens on the river map, the next eight miles with each fork's two ways; up and down (or a tap on a way) pick the way round the next island. Left and right turn to the log, with the milestones and the notes from bottles, and the fish book; the tabs take a click or a tap. Shift again or a click outside shuts it.
 - **X** outside build mode, or the ANCHOR button: drop the anchor and hold still for up to a minute.
+- **On a phone**, the engine draws a controller: the d-pad, A for the rod, B for the anchor, Start for build mode and a Shift button for the book. A tap points and clicks, so it hooks a floating thing or shows a crew card.
 - Leave it for 30 seconds and a panel shows who is aboard and what each is doing; the crew steer, fish, hook and build by their own plan.
 
 ## Along the river
 
 - **Landmarks:** ten in a lap of 20 miles, then round again further apart: the landing, a sunken barge, the floating market, the old lock, a low bridge, the heron colony, the lighthouse, the old mill, the rope ferry and the lantern festival, with fireworks after dark.
+- **Forks:** five times a lap the river splits round a long wooded island and meets again below it. Each way favors one good (a timber run, a wreck channel, an orchard reach, a reed cut, a spring channel or a fishing hole), and halfway down it something waits that comes aboard once.
+- **The angling match:** at the floating market every fish caught aboard for six hours, by the rod or the crew, is weighed against the market's best, for sailcloth and tools.
 - **Afloat:** castaways and bottles with notes in them float by now and then, a dog is in the water around mile 6, and a paddle steamer overtakes every few miles.
 - **Life along the way:** folk on the banks wave as you pass or fly kites, children swim on summer afternoons, ducks, deer, sheep, otters, kingfishers, summer dragonflies, lily pads and frogs by the water, bats at dusk, gulls drop onto the top floor's rail, and on fine days a hot air balloon may drift over or a regatta of little sailboats race past. Rainbows follow rain, shooting stars cross clear nights, and anglers sit out by lantern in little boats.
 - **Seasons:** every four days. Summer storms bring lightning, autumn brings geese going south, leaves on the water, morning mist and bonfires on the banks at dusk, winter brings ice floes, slower fishing, scarves and woolly hats, a snowman on deck, skaters on frozen ponds, and on some clear nights the northern lights, and spring rain floods the river high, fast and brown.
