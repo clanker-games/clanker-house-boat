@@ -95,6 +95,11 @@ After mile 13 the landmarks come round again, spaced wider, with small changes.
 - Down each way, most of what floats is that way's good. Steamers wait until the river is past an island to overtake, regattas don't race round one, and ice floes keep to the channels.
 - Halfway along the island each way has a find by its edge: logs, a wreck, an orchard farmer, reed cutters, a spring, a fishing hole. It comes aboard once, so picking a way is worth a little even when the stores are full of everything else.
 
+
+## The angling match
+
+- Fishing ties into the river at the floating market: a match runs for six hours of the clock, every fish caught aboard is weighed, and the boat's best is up against one of the market's anglers. Winning pays in cloth and scrap, the goods that run short early. The idle crew enter too, so a watched boat can win; the rod makes it likelier.
+
 ## Fishing
 
 - `{a}` is the rod. Hold it to swing the cast meter, let go to cast: the float lands further the fuller the meter, on the side of the boat with more open water.
@@ -133,3 +138,4 @@ Slots (3). The game saves at each dawn and after each landmark. A save keeps the
 | Which way does the helm take when nobody picks? | The way to the good the stores are shortest of for their room, settled when the log tells of the fork so it does not change its mind on the way in. |
 | What does the book open on? | The river map, since what is ahead is what a player most wants to check. The log and the fish book are a page away. |
 | Is the game marked as made for touch? | Not yet. `TOUCH` stays `Untried` until it has been played on a phone, as the engine asks; the controller is drawn either way. |
+| Where and how hard is the angling match? | At the floating market only, six hours of the clock, against the best of three long casts there. The crew alone win about half; the prize is cloth and scrap, which run short early. |

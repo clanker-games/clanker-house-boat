@@ -1598,6 +1598,7 @@ pub fn hud(w: &World, d: &mut DrawList) {
         .tag("hud", 5);
     d.text(vec2(crate::VIEW_W - wide + 3.0, 14.0), line, FIELD3)
         .tag("hud", 5);
+    crate::angling::hud(w, d);
 }
 
 /// In build mode: where hull could go, and the piece at the cursor, green if it

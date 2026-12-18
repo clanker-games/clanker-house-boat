@@ -88,3 +88,12 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 - Taller HUD buttons (17 px) and a 12 px slop round floating things for a fingertip; the book's tabs take a tap; the first trip's hints say tap or click.
 - `TOUCH` stays `Untried` until someone plays it on a phone; then `const TOUCH: Touch = Touch::Controller;` in `impl Game for World`.
 - Check: tests for the button sizes, a tap wide of a floating thing, a tap on the crew, the Shift button. Not played on a phone: the wasm32 target is not installed here, and `cargo ship web` needs wasm-bindgen-cli.
+
+### M23. The angling match
+
+- At the floating market a match opens for six hours of the clock: the rival's fish is the best of three long casts the river there would give (never a minnow, at least 30% up its kind's range). Every fish landed aboard is weighed, the rod's and the crew's.
+- The market bell: beat the rival for 6 cloth and 4 scrap (2 more each a lap, up to 6), else a jar of honey (4 food); log lines for taking the lead and the result; a line under the top bar while it runs.
+- Tuned so the crew alone win about half (27 of 48 seeds and laps in a sim sweep); the rod makes it likelier.
+- Saves keep the match, the map's picks and the find taken.
+- Check: tests for opening and closing on the crew's catches, a win, second place, junk not weighed, the save.
+

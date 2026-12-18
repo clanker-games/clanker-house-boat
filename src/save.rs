@@ -54,6 +54,23 @@ pub struct Kept {
     /// The fish book.
     #[serde(default)]
     pub book: crate::fish::Book,
+    /// The ways picked on the map, and where the helm stands at the fork in
+    /// hand, so a find is not taken twice.
+    #[serde(default)]
+    pub picks: Vec<(u32, i8)>,
+    #[serde(default)]
+    pub fork_told: u32,
+    #[serde(default)]
+    pub fork_in: u32,
+    #[serde(default)]
+    pub fork_way: i8,
+    #[serde(default)]
+    pub fork_found: u32,
+    /// The angling match under way, and the matches won.
+    #[serde(default)]
+    pub angling: Option<crate::angling::Match>,
+    #[serde(default)]
+    pub matches_won: u32,
 }
 
 fn plain_pace() -> u8 {
@@ -92,6 +109,13 @@ impl Kept {
             milestones: w.milestones,
             wedding: w.wedding.clone(),
             book: w.book.clone(),
+            picks: w.picks.clone(),
+            fork_told: w.fork_told,
+            fork_in: w.fork_in,
+            fork_way: w.fork_way,
+            fork_found: w.fork_found,
+            angling: w.angling.clone(),
+            matches_won: w.matches_won,
         }
     }
 
@@ -116,6 +140,13 @@ impl Kept {
         w.milestones = self.milestones;
         w.wedding = self.wedding;
         w.book = self.book;
+        w.picks = self.picks;
+        w.fork_told = self.fork_told;
+        w.fork_in = self.fork_in;
+        w.fork_way = self.fork_way;
+        w.fork_found = self.fork_found;
+        w.angling = self.angling;
+        w.matches_won = self.matches_won;
         w.speed = self.speed.clamp(1, crate::MAX_SPEED);
         let x = w.boat.center().x;
         w.flotsam = crate::flotsam::Flotsam::new(x - 300.0);

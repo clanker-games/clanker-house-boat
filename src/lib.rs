@@ -3,6 +3,7 @@
 //! `World` holds the whole state; each system is a module with its own step and
 //! draw, called in a fixed order from `step` and `draw` here.
 
+pub mod angling;
 pub mod birthday;
 
 /// Steps after a haul's sound before another haul makes one.
@@ -161,6 +162,8 @@ pub enum Event {
     Gift,
     /// Something found halfway down a way round an island came aboard.
     Found { way: forks::Way },
+    /// The market's angling match ended, won or not.
+    MatchOver { won: bool },
     /// Thunder after a flash of lightning.
     Thunder { near: bool },
     /// Someone struck up a tune of an evening.
@@ -366,6 +369,12 @@ pub struct World {
     /// The last fork whose way's find came aboard, by its landmark plus one.
     #[serde(default)]
     pub fork_found: u32,
+    /// The angling match at the market, while it is on.
+    #[serde(default)]
+    pub angling: Option<angling::Match>,
+    /// Angling matches won.
+    #[serde(default)]
+    pub matches_won: u32,
 }
 
 /// The pages of the book opened with {shift}.
@@ -1417,6 +1426,7 @@ impl World {
         self.step_ice(events);
         self.step_landmarks(events);
         self.step_forks(events);
+        angling::step(self, events);
         self.step_traffic(events);
         self.step_living(events);
         for m in &mut self.crew {
@@ -1644,8 +1654,10 @@ impl World {
         }
         // What the crew catch goes in the fish book; a new kind or the biggest
         // yet is worth a line.
+        let mut weighed = Vec::new();
         for (who, name) in fished {
-            if let Some((kind, lb, line)) = fish::crew_catch(self, who, &name) {
+            let (kind, lb, line) = fish::crew_catch(self, who, &name);
+            if let Some(line) = line {
                 events.push(Event::Caught {
                     kind,
                     lb,
@@ -1654,9 +1666,13 @@ impl World {
                 });
                 said.push(line);
             }
+            weighed.push((kind, lb, name));
         }
         for line in said {
             self.say(line);
+        }
+        for (kind, lb, name) in weighed {
+            angling::weigh(self, kind, lb, &name);
         }
     }
 
@@ -1788,9 +1804,21 @@ impl World {
                     "We pass the sunken barge{lap}. Scrap in the water!"
                 ));
             }
-            Landmark::Market => self.say(format!(
-                "The floating market{lap}. We trade what we have spare."
-            )),
+            Landmark::Market => {
+                self.say(format!(
+                    "The floating market{lap}. We trade what we have spare."
+                ));
+                if self.angling.is_none() {
+                    let m = angling::open(self, landmarks::lap(n));
+                    self.say(format!(
+                        "An angling match is on till the market bell. Heaviest fish wins; {} leads with a {:.1} lb {}.",
+                        m.rival.who,
+                        m.rival.lb,
+                        m.rival.kind.name()
+                    ));
+                    self.angling = Some(m);
+                }
+            }
             Landmark::Lock => self.say(format!("The old lock{lap} ahead.")),
             Landmark::Bridge => {
                 let line = if self.boat.top_floor() > 0 {
@@ -2013,6 +2041,8 @@ impl Game for World {
             fork_in: 0,
             fork_way: 0,
             fork_found: 0,
+            angling: None,
+            matches_won: 0,
             journal: false,
             journal_skip: 0,
             steamer: None,
@@ -2088,6 +2118,8 @@ impl Game for World {
             Event::Traded { .. } => "traded",
             Event::Gift => "gift",
             Event::Found { .. } => "traded",
+            Event::MatchOver { won: true } => "gift",
+            Event::MatchOver { won: false } => "landmark",
             Event::Landmark { .. } => "landmark",
             Event::LockOpened { .. } | Event::FerryCrossed { .. } => "lock",
             Event::Festival | Event::Milestone { .. } | Event::Wedding | Event::Birthday => "gift",

@@ -774,6 +774,7 @@ fn land(w: &mut World, kind: Kind, lb: f32, events: &mut Vec<Event>) {
         (true, Entry::Plain) => format!("Landed a {:.1} lb {}.", lb, kind.name()),
     };
     w.say(line);
+    crate::angling::weigh(w, kind, lb, "");
     events.push(Event::Caught {
         kind,
         lb,
@@ -783,36 +784,29 @@ fn land(w: &mut World, kind: Kind, lb: f32, events: &mut Vec<Event>) {
 }
 
 /// A catch by a crew member at a fishing spot: the kind from the tick and who,
-/// so the river's chance is not drawn on. Returns a line for the log when it
-/// is worth one.
-pub fn crew_catch(w: &mut World, who: u32, name: &str) -> Option<(Kind, f32, String)> {
+/// so the river's chance is not drawn on. Returns the catch, with a line for
+/// the log when it is worth one.
+pub fn crew_catch(w: &mut World, who: u32, name: &str) -> (Kind, f32, Option<String>) {
     let water = Water::here(w);
     let h = hash3(w.river.seed ^ 0xF15, w.tick as u32, who);
     let (mut kind, lb) = roll(h, &water, false);
     if !kind.is_fish() {
         kind = Kind::Perch;
     }
-    match w.book.add(kind, lb) {
-        Entry::New => Some((
-            kind,
+    let line = match w.book.add(kind, lb) {
+        Entry::New => Some(format!(
+            "{name} caught a {:.1} lb {}, a new one for the book.",
             lb,
-            format!(
-                "{name} caught a {:.1} lb {}, a new one for the book.",
-                lb,
-                kind.name()
-            ),
+            kind.name()
         )),
-        Entry::Record => Some((
-            kind,
+        Entry::Record => Some(format!(
+            "{name} caught a {:.1} lb {}, the biggest yet!",
             lb,
-            format!(
-                "{name} caught a {:.1} lb {}, the biggest yet!",
-                lb,
-                kind.name()
-            ),
+            kind.name()
         )),
         Entry::Plain => None,
-    }
+    };
+    (kind, lb, line)
 }
 
 /// The float, the line and a splash, in the world.
