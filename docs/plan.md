@@ -93,7 +93,7 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 
 - At the floating market a match opens for six hours of the clock: the rival's fish is the best of three long casts the river there would give (never a minnow, at least 30% up its kind's range). Every fish landed aboard is weighed, the rod's and the crew's.
 - The market bell: beat the rival for 6 cloth and 4 scrap (2 more each a lap, up to 6), else a jar of honey (4 food); log lines for taking the lead and the result; a line under the top bar while it runs.
-- Tuned so the crew alone win about half (27 of 48 seeds and laps in a sim sweep); the rod makes it likelier.
+- The crew alone won 27 of 48 first- and second-lap matches in a sim sweep, and 1 of 5 over a three-hour idle run (seed 3); the rod makes a win likelier.
 - Saves keep the match, the map's picks and the find taken.
 - Check: tests for opening and closing on the crew's catches, a win, second place, junk not weighed, the save.
 

@@ -138,4 +138,4 @@ Slots (3). The game saves at each dawn and after each landmark. A save keeps the
 | Which way does the helm take when nobody picks? | The way to the good the stores are shortest of for their room, settled when the log tells of the fork so it does not change its mind on the way in. |
 | What does the book open on? | The river map, since what is ahead is what a player most wants to check. The log and the fish book are a page away. |
 | Is the game marked as made for touch? | Not yet. `TOUCH` stays `Untried` until it has been played on a phone, as the engine asks; the controller is drawn either way. |
-| Where and how hard is the angling match? | At the floating market only, six hours of the clock, against the best of three long casts there. The crew alone win about half; the prize is cloth and scrap, which run short early. |
+| Where and how hard is the angling match? | At the floating market only, six hours of the clock, against the best of three long casts there. The crew alone won about half in a sweep of early laps but 1 of 5 over a three-hour run, so the rod matters; the prize is cloth and scrap, which run short early. |
