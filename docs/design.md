@@ -103,6 +103,11 @@ After mile 13 the landmarks come round again, spaced wider, with small changes.
 - A fish is food by its weight. The fish book (a page of the log) keeps every kind caught, how many and the biggest.
 - The crew still fish at fishing spots on their own while the boat is watched, and their catches go in the fish book too.
 
+## Phones
+
+- The game plays on a phone with the controller the engine draws over it: the d-pad, A, B, Start and a Shift button. Every control is one of those, so nothing needs a key the phone lacks. A tap anywhere else is a click: it hooks what floats, picks a way on the map or a tab of the book, and builds in build mode.
+- A tap stays the pointer until the next one, so a tap on one of the crew shows their card and a tap near something afloat shows its name.
+
 ## Saving
 
 Slots (3). The game saves at each dawn and after each landmark. A save keeps the boat, the crew, the stores, the distance and the seed; the river is rebuilt from the seed and the distance.
@@ -126,3 +131,4 @@ Slots (3). The game saves at each dawn and after each landmark. A save keeps the
 | How many forks, and where? (2026-12-18) | Five a lap, after every other landmark, each about a mile long. The first is always the timber run or the orchard reach, to learn on; the rest come from the seed. |
 | Which way does the helm take when nobody picks? | The way to the good the stores are shortest of for their room, settled when the log tells of the fork so it does not change its mind on the way in. |
 | What does the book open on? | The river map, since what is ahead is what a player most wants to check. The log and the fish book are a page away. |
+| Is the game marked as made for touch? | Not yet. `TOUCH` stays `Untried` until it has been played on a phone, as the engine asks; the controller is drawn either way. |

@@ -790,7 +790,8 @@ pub fn slot_rect(i: usize) -> Rect {
 
 /// The button that opens build mode, bottom right.
 pub fn button_rect() -> Rect {
-    Rect::new(crate::VIEW_W - 100.0, crate::VIEW_H - 16.0, 96.0, 13.0)
+    // Tall enough for a thumb on a phone as well as the mouse.
+    Rect::new(crate::VIEW_W - 100.0, crate::VIEW_H - 20.0, 96.0, 17.0)
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

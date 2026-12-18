@@ -43,9 +43,11 @@ const FIRST_TRIP: Lesson<World> = Lesson::new(
     "first_trip",
     |w| w.tuning.start == "voyage" && w.miles == 0,
     &[
-        Step::new("first_hook", "Click wood in the water to hook it", |w| {
-            w.thrown > 0
-        })
+        Step::new(
+            "first_hook",
+            "Tap or click wood in the water to hook it",
+            |w| w.thrown > 0,
+        )
         .marker(nearest_item),
         Step::new("first_build_mode", "or BUILD opens build mode", |w| {
             w.build.open
@@ -54,7 +56,7 @@ const FIRST_TRIP: Lesson<World> = Lesson::new(
         .marker(|w| Some(Marker::Around(on_screen(w, build::button_rect())))),
         Step::new(
             "first_bed",
-            "Pick the bed, then click deck to build it",
+            "Pick the bed, then tap or click deck to build it",
             |w| w.boat.count(Room::Bed) > 0,
         )
         .marker(bed_slot),

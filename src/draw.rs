@@ -1295,7 +1295,7 @@ fn flotsam(w: &World, d: &mut DrawList) {
     if let Some(at) = World::pointer(&w.prev_input, cam) {
         let from = w.boat.center();
         for i in &seen {
-            let near = (i.pos - at).length() <= i.kind.radius() + 8.0;
+            let near = (i.pos - at).length() <= i.kind.radius() + crate::flotsam::TAP_SLOP;
             if near && !i.hooked && (i.pos - from).length() <= w.reach() {
                 let r = i.kind.radius() + 4.0;
                 d.rect_outline(
@@ -1544,19 +1544,19 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
         let r = build::button_rect();
         d.rect(r, PANEL).tag("hud", 7);
         d.rect_outline(r, WOOD3).tag("hud", 7);
-        d.text(vec2(r.x + 4.0, r.y + 3.0), "BUILD {start}", WHITE)
+        d.text(vec2(r.x + 4.0, r.y + 5.0), "BUILD {start}", WHITE)
             .tag("hud", 7);
         let r = crate::journal_rect();
         let color = if w.journal { FIRE2 } else { WHITE };
         d.rect(r, PANEL).tag("hud", 9);
         d.rect_outline(r, WOOD3).tag("hud", 9);
-        d.text(vec2(r.x + 4.0, r.y + 3.0), "BOOK {shift}", color)
+        d.text(vec2(r.x + 4.0, r.y + 5.0), "BOOK {shift}", color)
             .tag("hud", 9);
         let r = crate::rod_rect();
         let color = if w.fishing() { FIRE2 } else { WHITE };
         d.rect(r, PANEL).tag("hud", 10);
         d.rect_outline(r, WOOD3).tag("hud", 10);
-        d.text(vec2(r.x + 4.0, r.y + 3.0), "ROD    {a}", color)
+        d.text(vec2(r.x + 4.0, r.y + 5.0), "ROD    {a}", color)
             .tag("hud", 10);
         let r = crate::anchor_rect();
         let (words, color) = if w.anchor.down {
@@ -1568,7 +1568,7 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
         };
         d.rect(r, PANEL).tag("hud", 8);
         d.rect_outline(r, WOOD3).tag("hud", 8);
-        d.text(vec2(r.x + 4.0, r.y + 3.0), words, color)
+        d.text(vec2(r.x + 4.0, r.y + 5.0), words, color)
             .tag("hud", 8);
         // While down, a bar of how long it still holds.
         if w.anchor.down {
@@ -1970,7 +1970,7 @@ fn hover_name(w: &World, d: &mut DrawList) {
     };
     let from = w.boat.center();
     let Some(i) = w.flotsam.items.iter().find(|i| {
-        (i.pos - at).length() <= i.kind.radius() + 8.0
+        (i.pos - at).length() <= i.kind.radius() + crate::flotsam::TAP_SLOP
             && !i.hooked
             && (i.pos - from).length() <= w.reach()
     }) else {

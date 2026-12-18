@@ -80,3 +80,10 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 - The river map as the book's first page, with picks by up and down or a tap; the helm's own pick by the scarcest good, told in the log and kept.
 - Steamers, regattas, ice and the water life keep off the islands.
 - Check: tests for the island and lanes, the helm taking either way without grounding, the auto pick, the map's keys and taps, the flotsam share, and determinism.
+
+### M22. Phones
+
+- The engine's touch controller covers every control: the d-pad for pace, pages and the map's picks, A the rod, B the anchor, Start build mode, and a Shift button (`TOUCH_SHIFT`) for the book. A tap is a click and stays the pointer, so it shows a crew card or a floating thing's name.
+- Taller HUD buttons (17 px) and a 12 px slop round floating things for a fingertip; the book's tabs take a tap; the first trip's hints say tap or click.
+- `TOUCH` stays `Untried` until someone plays it on a phone; then `const TOUCH: Touch = Touch::Controller;` in `impl Game for World`.
+- Check: tests for the button sizes, a tap wide of a floating thing, a tap on the crew, the Shift button. Not played on a phone: the wasm32 target is not installed here, and `cargo ship web` needs wasm-bindgen-cli.

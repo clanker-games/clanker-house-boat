@@ -121,6 +121,10 @@ fn weights(region: Region) -> [u32; 6] {
     }
 }
 
+/// How far past a floating thing's edge a click or a tap still hits it:
+/// enough for a fingertip on a phone.
+pub const TAP_SLOP: f32 = 12.0;
+
 /// One floating thing.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Item {
@@ -325,7 +329,8 @@ impl Flotsam {
                 continue;
             }
             let d = (i.pos - at).length();
-            if d <= i.kind.radius() + 8.0 && best.is_none_or(|(bd, _)| d < bd) {
+            if d <= i.kind.radius() + crate::flotsam::TAP_SLOP && best.is_none_or(|(bd, _)| d < bd)
+            {
                 best = Some((d, i.id));
             }
         }
