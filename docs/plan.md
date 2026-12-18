@@ -105,5 +105,6 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 - Coins on the stores panel, popping up over the boat; sounds for coins, a bought look and the ship's bell.
 - The chandler's sells three of eight looks: bell, weathervane, paper lanterns, swan, and blue, red, green and gold paint (60 to 240 coins). Bought on the TOWN page of the book at the quay; watched crew buy one look a town, the cheapest they lack, keeping 20 back, on the first sale turn they can pay for it. The looks are drawn on the boat; the lanterns glow at night and the vane turns faster in storms.
 - The map marks each town with its name and wants. Saves keep the purse and the looks; the three-hours-in save still loads. `townN` sim starts.
+- A three-hour idle run (seed 5) on the fix: 23 towns, 146 sales, five looks bought by the crew by about mile 50 (all but a second paint), mile 137 with 269 cells built as before, no panic, sound peak 0.93 with no clipping. The coins pile up after that, 7,390 at three hours, with nothing left to buy; more to spend them on is the next question.
 - Check: 14 tests in tests/towns.rs (placement, names, wants from the fork, 3x pay, selling while drifting past, keeping back, restocking, buying rules, the crew buying with full stores, the page by key and tap, crew buying, drawing, the map, the save).
 
