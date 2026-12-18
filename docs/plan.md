@@ -80,6 +80,7 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 - The river map as the book's first page, with picks by up and down or a tap; the helm's own pick by the scarcest good, told in the log and kept.
 - Steamers, regattas, ice and the water life keep off the islands.
 - Check: tests for the island and lanes, the helm taking either way without grounding, the auto pick, the map's keys and taps, the flotsam share, and determinism.
+- Each way's find, halfway along the island: drawn on the island's edge, taken once with a log line, a popup and the good (10 wood, 8 scrap, 10 food, 6 cloth, 30 water or 8 fish-food, 2 more a lap up to 6). Check: a test that it comes aboard once on either way.
 
 ### M22. Phones
 

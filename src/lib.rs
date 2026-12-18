@@ -159,6 +159,8 @@ pub enum Event {
     LockOpened { n: u32 },
     /// The lighthouse keeper's gift came aboard.
     Gift,
+    /// Something found halfway down a way round an island came aboard.
+    Found { way: forks::Way },
     /// Thunder after a flash of lightning.
     Thunder { near: bool },
     /// Someone struck up a tune of an evening.
@@ -361,6 +363,9 @@ pub struct World {
     /// to it as the stores fill on the way in. 0 for none.
     #[serde(default)]
     pub fork_way: i8,
+    /// The last fork whose way's find came aboard, by its landmark plus one.
+    #[serde(default)]
+    pub fork_found: u32,
 }
 
 /// The pages of the book opened with {shift}.
@@ -828,8 +833,9 @@ impl World {
         Some(f.way(side))
     }
 
-    /// Tells of a fork as it comes near, and of the way as the boat goes in.
-    fn step_forks(&mut self) {
+    /// Tells of a fork as it comes near, and of the way as the boat goes in;
+    /// halfway down it, the way's find comes aboard.
+    fn step_forks(&mut self, events: &mut Vec<Event>) {
         let Some(f) = self.fork_ahead() else {
             return;
         };
@@ -857,6 +863,25 @@ impl World {
                 first.make_ascii_uppercase();
             }
             self.say(format!("{name}. {}", way.line()));
+        }
+        if self.fork_found < f.n + 1
+            && self.boat.center().x >= forks::find_x(&f)
+            && let Some(way) = self.way_here()
+        {
+            self.fork_found = f.n + 1;
+            let (line, good, n) = way.find(landmarks::lap(f.n));
+            let caps = stores::caps(&self.boat);
+            let got = self.stores.add(good, n, &caps);
+            if got > 0 {
+                self.flotsam.popups.push(flotsam::Popup {
+                    pos: self.boat.center() + vec2(0.0, -10.0),
+                    good,
+                    amount: got,
+                    age: 0,
+                });
+            }
+            self.say(line);
+            events.push(Event::Found { way });
         }
     }
 
@@ -1391,7 +1416,7 @@ impl World {
         self.step_flotsam(input, &pressed, events);
         self.step_ice(events);
         self.step_landmarks(events);
-        self.step_forks();
+        self.step_forks(events);
         self.step_traffic(events);
         self.step_living(events);
         for m in &mut self.crew {
@@ -1987,6 +2012,7 @@ impl Game for World {
             fork_told: 0,
             fork_in: 0,
             fork_way: 0,
+            fork_found: 0,
             journal: false,
             journal_skip: 0,
             steamer: None,
@@ -2061,6 +2087,7 @@ impl Game for World {
             Event::Joined { .. } => "joined",
             Event::Traded { .. } => "traded",
             Event::Gift => "gift",
+            Event::Found { .. } => "traded",
             Event::Landmark { .. } => "landmark",
             Event::LockOpened { .. } | Event::FerryCrossed { .. } => "lock",
             Event::Festival | Event::Milestone { .. } | Event::Wedding | Event::Birthday => "gift",

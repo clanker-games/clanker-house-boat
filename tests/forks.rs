@@ -279,3 +279,41 @@ fn a_fork_runs_the_same_every_time() {
     assert_eq!(a.boat.pos, b.boat.pos);
     assert_eq!(side_of(&a), -1);
 }
+
+#[test]
+fn halfway_down_a_way_its_find_comes_aboard_once() {
+    for side in [-1i8, 1] {
+        let mut w = at_fork(1);
+        let f = forks::of(w.river.seed, 1).unwrap();
+        let way = f.way(side);
+        let (line, good, n) = way.find(0);
+        *w.stores.get_mut(good) = 0;
+        assert!(map::pick(&mut w, side), "no fork to pick");
+        let found = run_to(&mut w, forks::find_x(&f) + 20.0, 20_000)
+            .into_iter()
+            .filter(|e| matches!(e, Event::Found { way: x } if *x == way))
+            .count();
+        assert_eq!(
+            found,
+            1,
+            "the {} find came aboard {found} times",
+            way.name()
+        );
+        assert!(
+            w.log.iter().any(|l| l.text == line),
+            "nothing in the log about the {} find",
+            way.name()
+        );
+        assert!(
+            w.stores.get(good) >= n / 2,
+            "only {} {good:?} aboard after the find",
+            w.stores.get(good)
+        );
+        // On past the island, nothing more is found.
+        let again = run_to(&mut w, f.x1 + 300.0, 20_000)
+            .into_iter()
+            .filter(|e| matches!(e, Event::Found { .. }))
+            .count();
+        assert_eq!(again, 0, "found twice going {side}");
+    }
+}

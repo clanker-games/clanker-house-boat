@@ -1482,7 +1482,7 @@ fn kites(w: &World, d: &mut DrawList) {
     }
 }
 
-fn person(
+pub(crate) fn person(
     d: &mut DrawList,
     p: Vec2,
     look: u32,

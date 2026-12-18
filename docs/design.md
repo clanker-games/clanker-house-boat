@@ -93,6 +93,7 @@ After mile 13 the landmarks come round again, spaced wider, with small changes.
 - The river map is the first page of the book ({shift}, or the BOOK button). It shows the next eight miles as a chart: the regions, the landmarks, and each fork with its two ways and what each brings. Up and down, or a tap on a way, pick the way round the next island. Left and right, or a tap on a tab, turn to the voyage log and the fish book.
 - The helm takes the way picked. Left alone, it picks the way whose good the stores are shortest of for their room, says so in the log when the fork comes near, and keeps to it. A player who steers into the other channel by hand simply goes that way.
 - Down each way, most of what floats is that way's good. Steamers wait until the river is past an island to overtake, regattas don't race round one, and ice floes keep to the channels.
+- Halfway along the island each way has a find by its edge: logs, a wreck, an orchard farmer, reed cutters, a spring, a fishing hole. It comes aboard once, so picking a way is worth a little even when the stores are full of everything else.
 
 ## Fishing
 

@@ -101,6 +101,40 @@ impl Way {
         }
     }
 
+    /// What the boat finds halfway down it, once: the log line and the goods,
+    /// more on later laps.
+    pub fn find(self, lap: u32) -> (&'static str, Good, u32) {
+        let more = lap.min(3) * 2;
+        match self {
+            Way::Timber => (
+                "A raft of logs has come loose upstream. The crew pole it alongside and take what they can.",
+                Good::Wood,
+                10 + more,
+            ),
+            Way::Wreck => (
+                "A barge lies sunk in the shallows. The crew salvage nails, hinges and a good lamp.",
+                Good::Scrap,
+                8 + more,
+            ),
+            Way::Orchard => (
+                "A farmer on the island throws over a sack of windfalls. Too many to sell, they say.",
+                Good::Food,
+                10 + more,
+            ),
+            Way::Reeds => (
+                "The reed cutters hand a bundle across for the ride down to the next bend.",
+                Good::Cloth,
+                6 + more,
+            ),
+            Way::Spring => ("The crew fill every barrel at the spring.", Good::Water, 30),
+            Way::Hole => (
+                "The deep water is thick with fish, and a net over the side comes up full.",
+                Good::Food,
+                8 + more,
+            ),
+        }
+    }
+
     /// What it says in the log as the boat goes in.
     pub fn line(self) -> &'static str {
         match self {
@@ -248,4 +282,9 @@ pub fn island_shape(f: &Fork, x: f32) -> f32 {
     let w1 = crate::river::unit(hash3(f.n, k + 1, 0xA7));
     let wobble = 0.88 + 0.12 * (w0 + (w1 - w0) * u);
     head * tail * wobble
+}
+
+/// Where the find of fork `f`'s way on `side` is: halfway along the island.
+pub fn find_x(f: &Fork) -> f32 {
+    (f.x0 + f.x1) * 0.5
 }

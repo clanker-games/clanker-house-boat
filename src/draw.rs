@@ -72,6 +72,7 @@ pub fn world(w: &World, d: &mut DrawList) {
     rain_rings(w, d);
     rocks(w, d);
     shore(w, d);
+    finds(w, d);
     crate::landmarks_draw::low(w, d);
     crate::wildlife::low(w, d);
     anchor_rope(w, d);
@@ -654,6 +655,166 @@ fn water(w: &World, d: &mut DrawList) {
             }
         }
         x += STRIP;
+    }
+}
+
+/// What waits halfway down each way round an island: logs, a wreck, a farmer
+/// by the windfalls, reed cutters, a spring, deep fishing water.
+fn finds(w: &World, d: &mut DrawList) {
+    use crate::forks::{self, Way};
+    let cam = w.camera;
+    let near = forks::between(w.river.seed, cam.x - 120.0, cam.x + VIEW_W + 120.0);
+    let t = w.tick as f32 / 60.0;
+    for f in near {
+        let x = forks::find_x(&f);
+        if x < cam.x - 120.0 || x > cam.x + VIEW_W + 120.0 {
+            continue;
+        }
+        let found = w.fork_found > f.n;
+        let went = w.way_side(&f);
+        for side in [-1i8, 1] {
+            let id = f.n * 2 + u32::from(side > 0);
+            // Only the way the boat went gives up its find.
+            let taken = found && went == side;
+            let (a, b) = w.river.lane(x, side);
+            // The island's own edge, which the boat passes close to; `out` points
+            // off the island into the water.
+            let inner = if side < 0 { b } else { a };
+            let out = if side < 0 { -1.0 } else { 1.0 };
+            match f.way(side) {
+                Way::Timber => {
+                    // A stack on the island, and a raft in the water till it is taken.
+                    for i in 0..4 {
+                        let y = inner - out * (10.0 + (i / 2) as f32 * 5.0);
+                        let lx = x - 14.0 + (i % 2) as f32 * 3.0;
+                        d.rect(Rect::new(lx, y - 2.0, 26.0, 4.0), WOOD1)
+                            .tag("find", id);
+                        d.rect(Rect::new(lx, y - 2.0, 26.0, 1.0), WOOD3)
+                            .tag("find", id);
+                        d.circle(vec2(lx + 26.0, y), 2.0, WOOD4).tag("find", id);
+                    }
+                    if !taken {
+                        let y = (a + b) * 0.5 - out * 10.0 + trig::sin(t * 1.3);
+                        for i in 0..5 {
+                            let r = Rect::new(x - 40.0, y - 10.0 + i as f32 * 4.0, 30.0, 3.5);
+                            d.rect(r, WOOD2).tag("find", id);
+                            d.rect(Rect::new(r.x, r.y, r.w, 1.0), WOOD4).tag("find", id);
+                        }
+                        d.rect(Rect::new(x - 32.0, y - 10.0, 2.0, 20.0), WOOD0)
+                            .tag("find", id);
+                        d.rect(Rect::new(x - 16.0, y - 10.0, 2.0, 20.0), WOOD0)
+                            .tag("find", id);
+                    }
+                }
+                Way::Wreck => {
+                    // A barge's hull showing in the shallows off the island.
+                    let y = inner + out * 9.0;
+                    let hull = Rect::new(x - 30.0, y - 6.0, 60.0, 12.0);
+                    d.rect(hull, Color::rgba(26, 28, 44, 120))
+                        .blend(Blend::Darker)
+                        .tag("find", id);
+                    d.rect(Rect::new(hull.x + 2.0, hull.y + 2.0, 56.0, 2.0), WOOD1)
+                        .tag("find", id);
+                    for i in 0..5 {
+                        d.rect(
+                            Rect::new(hull.x + 6.0 + i as f32 * 11.0, hull.y, 2.0, 12.0),
+                            WOOD0,
+                        )
+                        .tag("find", id);
+                    }
+                    d.line(vec2(x + 8.0, y), vec2(x + 20.0, y - 16.0), WOOD0)
+                        .tag("find", id);
+                    d.rect(Rect::new(x - 32.0, y - 1.0, 2.0, 2.0), FOAM)
+                        .tag("find", id);
+                }
+                Way::Orchard => {
+                    // Fruit trees on the island and the farmer with a sack.
+                    for i in 0..3 {
+                        let at = vec2(x - 28.0 + i as f32 * 20.0, inner - out * 18.0);
+                        d.circle(at + vec2(1.0, 2.0), 7.0, INK)
+                            .blend(Blend::Darker)
+                            .tag("find", id);
+                        d.circle(at, 7.0, LEAF2).tag("find", id);
+                        d.circle(at + vec2(-1.0, -1.0), 5.0, LEAF3).tag("find", id);
+                        for (k, o) in [vec2(-3.0, -2.0), vec2(2.0, 1.0), vec2(0.0, -4.0)]
+                            .into_iter()
+                            .enumerate()
+                        {
+                            let c = if (i + k) % 2 == 0 { ROOF2 } else { FIELD3 };
+                            d.circle(at + o, 1.2, c).tag("find", id);
+                        }
+                    }
+                    let farmer = vec2(x + 14.0, inner - out * 7.0);
+                    crate::wildlife::person(
+                        d,
+                        farmer,
+                        f.n * 7 + 3,
+                        Some(!taken && trig::sin(t * 2.0) > 0.0),
+                        0.0,
+                        "find",
+                        id,
+                    );
+                    if !taken {
+                        d.circle(farmer + vec2(8.0, 2.0), 3.0, SAND2)
+                            .tag("find", id);
+                    }
+                }
+                Way::Reeds => {
+                    // Reeds along the island's edge, a cutter among them.
+                    for i in 0..18 {
+                        let rx = x - 40.0 + i as f32 * 4.7;
+                        let h = 6.0 + (hash(f.n, i) % 5) as f32;
+                        let sway = trig::sin(t * 1.5 + i as f32) * 0.8;
+                        let base = vec2(rx, inner - out * 2.0);
+                        d.line(base, base + vec2(sway, -h), LEAF3).tag("find", id);
+                        d.rect(
+                            Rect::new(base.x + sway - 0.5, base.y - h - 2.0, 2.0, 3.0),
+                            SAND1,
+                        )
+                        .tag("find", id);
+                    }
+                    let cutter = vec2(x + 10.0, inner - out * 3.0);
+                    crate::wildlife::person(
+                        d,
+                        cutter,
+                        f.n * 5 + 11,
+                        Some(trig::sin(t * 2.0) > 0.0),
+                        3.0,
+                        "find",
+                        id,
+                    );
+                }
+                Way::Spring => {
+                    // A ring of stones on the island with bright water in it.
+                    let at = vec2(x, inner - out * 14.0);
+                    d.circle(at, 9.0, STONE1).tag("find", id);
+                    d.circle(at, 7.0, STONE2).tag("find", id);
+                    d.circle(at, 5.0, WATER3).tag("find", id);
+                    let glint = trig::sin(t * 3.0) * 1.5;
+                    d.rect(Rect::new(at.x - 2.0 + glint, at.y - 2.0, 2.0, 1.0), FOAM)
+                        .tag("find", id);
+                    d.line(at + vec2(0.0, out * 6.0), vec2(at.x + 3.0, inner), WATER4)
+                        .tag("find", id);
+                }
+                Way::Hole => {
+                    // Deep water, and fish rising in it.
+                    let at = vec2(x, (a + b) * 0.5);
+                    d.circle(at, 16.0, Color::rgba(10, 30, 60, 90))
+                        .blend(Blend::Darker)
+                        .tag("find", id);
+                    for i in 0..3 {
+                        let ph = (t * 0.7 + i as f32 * 0.33).fract();
+                        let p = at + vec2(-8.0 + i as f32 * 8.0, -4.0 + (i % 2) as f32 * 7.0);
+                        let r = 1.0 + ph * 6.0;
+                        let alpha = ((1.0 - ph) * 140.0) as u8;
+                        d.circle(p, r, Color::rgba(200, 230, 240, alpha))
+                            .tag("find", id);
+                        d.circle(p, (r - 1.0).max(0.0), Color::rgba(26, 72, 112, alpha))
+                            .tag("find", id);
+                    }
+                }
+            }
+        }
     }
 }
 
