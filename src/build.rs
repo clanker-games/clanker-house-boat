@@ -421,8 +421,10 @@ pub struct BuildMode {
     pub refused: Option<(Refusal, u32)>,
     /// {b} went down and no arrow has been pressed with it yet: letting it go
     /// shows the next floor.
+    #[serde(default)]
     pub b_tap: bool,
     /// Steps an arrow has been held, for the cursor's repeat.
+    #[serde(default)]
     pub held: u32,
 }
 

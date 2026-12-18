@@ -65,3 +65,12 @@ fn a_save_keeps_the_dressing_the_notes_and_the_pace() {
     assert_eq!(loaded.notes, 7);
     assert_eq!(loaded.speed, 4);
 }
+
+#[test]
+fn the_voyage_three_hours_in_still_loads() {
+    // README points at it to resume from; a new field without a default would
+    // stop it loading.
+    let text = include_str!("../saves/three-hours-in.json");
+    let back = restore::<World>(text);
+    assert!(back.is_ok(), "{:?}", back.err().map(|e| e.to_string()));
+}
