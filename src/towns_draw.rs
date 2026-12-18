@@ -8,7 +8,7 @@ use crate::colors::*;
 use crate::draw::{BOOK, fl, good_color, good_icon, house};
 use crate::river::hash;
 use crate::stores::Good;
-use crate::towns::{self, Look, Town};
+use crate::towns::{self, Fitting, Look, Town, Ware};
 use crate::{Event, VIEW_H, VIEW_W, World};
 
 /// The towns near enough the camera to draw.
@@ -200,6 +200,80 @@ pub fn lights(w: &World, d: &mut DrawList) {
     }
 }
 
+/// A box of fireworks going up from the deck: rockets climb from the boat,
+/// burst in rings over the water and fall fading.
+pub fn show(w: &World, d: &mut DrawList) {
+    let Some(at) = w.purse.show else {
+        return;
+    };
+    const LIFE: u64 = 90;
+    const RISE: u64 = 22;
+    let colors = [
+        Color::rgb(255, 120, 110),
+        Color::rgb(255, 220, 110),
+        Color::rgb(120, 220, 255),
+        Color::rgb(160, 255, 140),
+        Color::rgb(235, 150, 255),
+    ];
+    let hull = w.boat.hull_rect();
+    let age_all = w.tick.saturating_sub(at);
+    for k in 0..3u32 {
+        let beat = age_all + u64::from(k) * 31;
+        let round = (beat / LIFE) as u32;
+        let age = beat % LIFE;
+        // The last rounds go up only once the show has room to finish them.
+        if age_all + LIFE - age > towns::SHOW || beat < LIFE / 2 {
+            continue;
+        }
+        let h = hash(hash(at as u32, k), round);
+        let base = vec2(
+            hull.x + 8.0 + (h % 1000) as f32 / 1000.0 * (hull.w - 16.0).max(1.0),
+            hull.center().y,
+        );
+        let top = base
+            + vec2(
+                ((h >> 10) % 40) as f32 - 20.0,
+                -60.0 - ((h >> 16) % 50) as f32,
+            );
+        let color = colors[((h >> 4) % 5) as usize];
+        let id = k * 4096 + round;
+        if age < RISE {
+            let p = base + (top - base) * (age as f32 / RISE as f32);
+            d.rect(
+                Rect::new(p.x.floor(), p.y.floor(), 1.0, 2.0),
+                Color::rgb(255, 240, 200),
+            )
+            .blend(Blend::Add)
+            .tag("deck_firework", id);
+            continue;
+        }
+        let k2 = (age - RISE) as f32 / (LIFE - RISE) as f32;
+        let r = 5.0 + 26.0 * (1.0 - (1.0 - k2) * (1.0 - k2));
+        let fall = 12.0 * k2 * k2;
+        let a = (255.0 * (1.0 - k2 * k2)) as u8;
+        let spark = Color::rgba(color.r, color.g, color.b, a);
+        let inner = Color::rgba(255, 245, 220, a / 2);
+        for s in 0..16u32 {
+            let (sn, cs) = trig::sin_cos(s as f32 / 16.0 * core::f32::consts::TAU);
+            let p = top + vec2(cs * r, sn * r + fall);
+            d.rect(Rect::new(p.x.floor(), p.y.floor(), 2.0, 2.0), spark)
+                .tag("deck_firework", id);
+            if s % 2 == 0 {
+                let q = top + vec2(cs * r * 0.6, sn * r * 0.6 + fall);
+                d.rect(Rect::new(q.x.floor(), q.y.floor(), 1.0, 1.0), inner)
+                    .blend(Blend::Add)
+                    .tag("deck_firework", id);
+            }
+        }
+        if age < RISE + 12 {
+            let glow = Color::rgba(color.r, color.g, color.b, 70);
+            d.circle(top, 16.0 - (age - RISE) as f32, glow)
+                .blend(Blend::Add)
+                .tag("deck_firework", id);
+        }
+    }
+}
+
 /// The coins rising from the boat after a sale.
 pub fn pops(w: &World, d: &mut DrawList) {
     for (n, p) in w.purse.pops.iter().enumerate() {
@@ -247,10 +321,14 @@ pub fn panel() -> Rect {
     )
 }
 
-/// The row of the chandler's look `i` on the town page: a tap on it buys.
+/// The rows on the town page: the chandler's three looks, the shipwright's
+/// two fittings, the cookshop's supper and the fireworks.
+pub const ROWS: usize = 7;
+
+/// The row of ware `i` on the town page: a tap on it buys.
 pub fn row_rect(i: usize) -> Rect {
     let p = panel();
-    Rect::new(p.x + 8.0, p.y + 98.0 + i as f32 * 22.0, p.w - 16.0, 20.0)
+    Rect::new(p.x + 8.0, p.y + 60.0 + i as f32 * 18.0, p.w - 16.0, 17.0)
 }
 
 /// The town the page is about: the one at the quay, or the next one.
@@ -261,20 +339,62 @@ fn shown(w: &World) -> (Town, bool) {
     }
 }
 
-/// What a look's row says on its right: its price, or that it is on the boat.
-fn tag_of(w: &World, l: Look) -> (String, Color) {
-    if w.purse.has(l) {
+/// What a ware's row is called.
+fn ware_name(w: &World, ware: Ware) -> String {
+    match ware {
+        Ware::Look(l) => l.name().to_uppercase(),
+        Ware::Fit(f) => {
+            let g = w.purse.grade(f);
+            if g >= towns::TOP_GRADE {
+                f.name(g).to_uppercase()
+            } else {
+                format!("{} ({} OF 3)", f.name(g + 1).to_uppercase(), g + 1)
+            }
+        }
+        Ware::Supper => format!("SUPPER FOR THE CREW OF {}", w.crew.len().max(1)),
+        Ware::Fireworks => match w.purse.boxes {
+            0 => "A BOX OF FIREWORKS".to_string(),
+            n => format!("A BOX OF FIREWORKS ({n} WAITING)"),
+        },
+    }
+}
+
+/// What a ware does, for the foot of the page.
+fn ware_does(ware: Ware) -> String {
+    match ware {
+        Ware::Look(_) => "A LOOK FOR THE BOAT".to_string(),
+        Ware::Fit(f) => f.does().to_uppercase(),
+        Ware::Supper => "FOOD, DRINK AND A REST ALL ROUND".to_string(),
+        Ware::Fireworks => "FROM THE DECK, THE NEXT FINE NIGHT".to_string(),
+    }
+}
+
+/// What a ware's row says on its right: its price, or why it is not for sale.
+fn tag_of(w: &World, t: &Town, ware: Ware) -> (String, Color) {
+    if let Ware::Look(l) = ware
+        && w.purse.has(l)
+    {
         if l.is_paint() && w.purse.paint() != Some(l) {
             return ("PAINT AGAIN, FREE".to_string(), FIELD3);
         }
         return ("ON THE BOAT".to_string(), STONE3);
     }
-    let color = if w.purse.coins >= l.price() {
+    if towns::sold_out(w, t, ware) {
+        let why = match ware {
+            Ware::Fit(_) => "FULLY FITTED",
+            Ware::Supper => "HAD HERE",
+            Ware::Fireworks if w.purse.boxes >= towns::BOXES_MOST => "TWO WAITING",
+            _ => "BOUGHT HERE",
+        };
+        return (why.to_string(), STONE3);
+    }
+    let price = towns::ware_price(w, ware).unwrap_or(0);
+    let color = if w.purse.coins >= price {
         FIRE2
     } else {
         STONE2
     };
-    (format!("{} COINS", l.price()), color)
+    (format!("{price} COINS"), color)
 }
 
 /// The town's page of the book.
@@ -291,25 +411,25 @@ pub fn page(w: &World, d: &mut DrawList, head: impl Fn(&mut DrawList, Rect)) {
         format!("NEXT TOWN: {}, {:.1} MI", t.name.to_uppercase(), miles)
     };
     d.text(
-        vec2(p.x + 8.0, p.y + 22.0),
+        vec2(p.x + 8.0, p.y + 20.0),
         title,
         if at_quay { FIRE2 } else { WHITE },
     )
     .tag("town_title", 0);
     let purse = format!("{} COINS", w.purse.coins);
     let px = p.right() - 8.0 - 8.0 * purse.len() as f32;
-    coin(d, vec2(px - 10.0, p.y + 22.0), "town_coins", 0);
-    d.text(vec2(px, p.y + 22.0), purse, FIRE2)
+    coin(d, vec2(px - 10.0, p.y + 20.0), "town_coins", 0);
+    d.text(vec2(px, p.y + 20.0), purse, FIRE2)
         .tag("town_coins", 0);
     // What it pays for one of each good, the goods it wants picked out.
-    d.text(vec2(p.x + 8.0, p.y + 40.0), "PAYS FOR ONE", STONE3)
+    d.text(vec2(p.x + 8.0, p.y + 34.0), "PAYS FOR ONE", STONE3)
         .tag("town_prices", 0);
     let mut x = p.x + 8.0 + 8.0 * 13.0;
     for g in Good::ALL {
-        good_icon(d, vec2(x, p.y + 40.0), g);
+        good_icon(d, vec2(x, p.y + 34.0), g);
         let wanted = t.wants(g);
         d.text(
-            vec2(x + 10.0, p.y + 40.0),
+            vec2(x + 10.0, p.y + 34.0),
             format!("{}", t.pays(g)),
             if wanted { FIRE2 } else { STONE3 },
         )
@@ -323,48 +443,115 @@ pub fn page(w: &World, d: &mut DrawList, head: impl Fn(&mut DrawList, Rect)) {
         "THREE TIMES THE GOING RATE FOR {}.",
         t.wants_words().to_uppercase()
     );
-    d.text(vec2(p.x + 8.0, p.y + 54.0), wants, FIELD3)
+    d.text(vec2(p.x + 8.0, p.y + 46.0), wants, FIELD3)
         .tag("town_wants", 0);
-    let earned = if at_quay {
-        "THE CREW SELL AS YOU DRIFT BY. {b} ANCHORS.".to_string()
-    } else {
-        format!("{} COINS TAKEN AT THE QUAYS SO FAR.", w.purse.earned)
-    };
-    d.text(vec2(p.x + 8.0, p.y + 66.0), earned, STONE3)
-        .tag("town_note", 0);
-    // The chandler's three looks.
-    d.text(vec2(p.x + 8.0, p.y + 84.0), "THE CHANDLER'S", STONE3)
-        .tag("chandler_head", 0);
-    for (i, &look) in t.stock.iter().enumerate() {
+    // The chandler's looks, the shipwright's fittings, the cookshop.
+    let wares = t.wares();
+    let pick = usize::from(w.purse.pick) % ROWS;
+    for (i, &ware) in wares.iter().enumerate() {
         let r = row_rect(i);
-        let on = i == w.purse.pick as usize % 3;
+        let on = i == pick;
         if on {
             d.rect(r, INK).tag("shop_row", i as u32);
             d.rect_outline(r, if at_quay { FIRE2 } else { WOOD3 })
                 .tag("shop_row", i as u32);
         }
-        look_icon(d, vec2(r.x + 6.0, r.y + 4.0), look, i as u32);
+        ware_icon(d, vec2(r.x + 6.0, r.y + 2.0), ware, i as u32);
         d.text(
-            vec2(r.x + 26.0, r.y + 6.0),
-            look.name().to_uppercase(),
+            vec2(r.x + 26.0, r.y + 5.0),
+            ware_name(w, ware),
             if on { WHITE } else { STONE3 },
         )
         .tag("shop_row", i as u32);
-        let (tag, color) = tag_of(w, look);
+        let (tag, color) = tag_of(w, &t, ware);
         d.text(
-            vec2(r.right() - 6.0 - 8.0 * tag.len() as f32, r.y + 6.0),
+            vec2(r.right() - 6.0 - 8.0 * tag.len() as f32, r.y + 5.0),
             tag,
             color,
         )
         .tag("shop_price", i as u32);
     }
+    let does = ware_does(wares[pick]);
     let foot = if at_quay {
-        "UP AND DOWN PICK. {a} OR A TAP BUYS."
+        format!("{does}. {{a}} OR A TAP BUYS.")
     } else {
-        "THE CHANDLER'S OPENS WHEN THE BOAT IS AT THE QUAY."
+        format!("{does}. THE SHOPS OPEN AT THE QUAY.")
     };
     d.text(vec2(p.x + 8.0, p.bottom() - 13.0), foot, STONE3)
         .tag("town_foot", 0);
+}
+
+/// A small picture of a ware for its row, 14 pixels across.
+fn ware_icon(d: &mut DrawList, at: Vec2, ware: Ware, id: u32) {
+    let tag = "look_icon";
+    match ware {
+        Ware::Look(l) => look_icon(d, at, l, id),
+        Ware::Fit(Fitting::Tackle) => {
+            d.line(at + vec2(1.0, 12.0), at + vec2(12.0, 1.0), WOOD3)
+                .tag(tag, id);
+            d.line(at + vec2(12.0, 1.0), at + vec2(12.0, 9.0), STONE3)
+                .tag(tag, id);
+            d.rect(Rect::new(at.x + 11.0, at.y + 9.0, 3.0, 3.0), ROOF2)
+                .tag(tag, id);
+            d.rect(Rect::new(at.x + 3.0, at.y + 8.0, 3.0, 3.0), STONE1)
+                .tag(tag, id);
+        }
+        Ware::Fit(Fitting::Ropes) => {
+            d.circle(at + vec2(6.0, 7.0), 5.0, WOOD2).tag(tag, id);
+            d.circle(at + vec2(6.0, 7.0), 3.0, CLOTH1).tag(tag, id);
+            d.circle(at + vec2(6.0, 7.0), 1.0, WOOD2).tag(tag, id);
+            d.line(at + vec2(10.0, 9.0), at + vec2(13.0, 13.0), STONE3)
+                .tag(tag, id);
+        }
+        Ware::Fit(Fitting::Copper) => {
+            d.rect(Rect::new(at.x + 1.0, at.y + 3.0, 12.0, 9.0), FIRE0)
+                .tag(tag, id);
+            d.rect(Rect::new(at.x + 2.0, at.y + 4.0, 10.0, 2.0), FIRE1)
+                .tag(tag, id);
+            for k in 0..3 {
+                d.rect(
+                    Rect::new(at.x + 3.0 + k as f32 * 4.0, at.y + 9.0, 1.0, 1.0),
+                    WOOD0,
+                )
+                .tag(tag, id);
+            }
+        }
+        Ware::Fit(Fitting::Canvas) => {
+            d.rect(Rect::new(at.x, at.y + 2.0, 14.0, 4.0), CLOTH2)
+                .tag(tag, id);
+            d.rect(Rect::new(at.x, at.y + 5.0, 14.0, 1.0), CLOTH0)
+                .tag(tag, id);
+            d.rect(Rect::new(at.x + 6.0, at.y + 7.0, 2.0, 3.0), WATER4)
+                .tag(tag, id);
+            d.rect(Rect::new(at.x + 3.0, at.y + 10.0, 8.0, 4.0), WOOD2)
+                .tag(tag, id);
+        }
+        Ware::Supper => {
+            d.ellipse(at + vec2(7.0, 9.0), 6.0, 3.0, WOOD3).tag(tag, id);
+            d.ellipse(at + vec2(7.0, 8.0), 5.0, 2.0, WOOD4).tag(tag, id);
+            for k in 0..3 {
+                d.rect(
+                    Rect::new(at.x + 4.0 + k as f32 * 3.0, at.y + 7.0, 1.0, 1.0),
+                    WOOD1,
+                )
+                .tag(tag, id);
+            }
+            d.line(at + vec2(5.0, 4.0), at + vec2(6.0, 1.0), STONE3)
+                .tag(tag, id);
+            d.line(at + vec2(9.0, 4.0), at + vec2(8.0, 1.0), STONE3)
+                .tag(tag, id);
+        }
+        Ware::Fireworks => {
+            d.line(at + vec2(4.0, 13.0), at + vec2(7.0, 6.0), WOOD2)
+                .tag(tag, id);
+            d.rect(Rect::new(at.x + 6.0, at.y + 3.0, 3.0, 5.0), ROOF2)
+                .tag(tag, id);
+            for (dx, dy) in [(2.0, 1.0), (12.0, 2.0), (11.0, 8.0), (1.0, 6.0)] {
+                d.rect(Rect::new(at.x + dx, at.y + dy, 1.0, 1.0), FIRE2)
+                    .tag(tag, id);
+            }
+        }
+    }
 }
 
 /// A small picture of a look for its row, 14 pixels across.
@@ -424,16 +611,17 @@ fn look_icon(d: &mut DrawList, at: Vec2, l: Look, id: u32) {
 /// Up and down, {a} and taps on the town page. Returns whether it used the press.
 pub fn shop_input(w: &mut World, input: &Input, pressed: &Input, events: &mut Vec<Event>) -> bool {
     let (t, at_quay) = shown(w);
+    let rows = ROWS as u8;
     if pressed.up {
-        w.purse.pick = (w.purse.pick + 2) % 3;
+        w.purse.pick = (w.purse.pick % rows + rows - 1) % rows;
         return true;
     }
     if pressed.down {
-        w.purse.pick = (w.purse.pick + 1) % 3;
+        w.purse.pick = (w.purse.pick % rows + 1) % rows;
         return true;
     }
     let tapped = if pressed.mouse_left {
-        World::screen_pointer(input).and_then(|p| (0..3).find(|&i| row_rect(i).contains(p)))
+        World::screen_pointer(input).and_then(|p| (0..ROWS).find(|&i| row_rect(i).contains(p)))
     } else {
         None
     };
@@ -447,17 +635,33 @@ pub fn shop_input(w: &mut World, input: &Input, pressed: &Input, events: &mut Ve
         // Only a press of {a} or a tap on a row lands here: neither shuts the book.
         return true;
     }
-    let look = t.stock[w.purse.pick as usize % 3];
-    match towns::buy(w, look, events) {
+    let ware = t.wares()[usize::from(w.purse.pick) % ROWS];
+    let price = towns::ware_price(w, ware).unwrap_or(0);
+    match towns::buy_ware(w, ware, events) {
         Ok(()) => {}
         Err(towns::NoSale::Short) => w.say(format!(
-            "The {} is {} coins; there are {} in the purse.",
-            look.name(),
-            look.price(),
+            "That is {price} coins; there are {} in the purse.",
             w.purse.coins
         )),
-        Err(towns::NoSale::Owned) => w.say(format!("The {} is on the boat already.", look.name())),
+        Err(towns::NoSale::Owned) => w.say(match ware {
+            Ware::Look(l) => format!("The {} is on the boat already.", l.name()),
+            Ware::Fit(f) => format!("The boat has the best of the shipwright's {}.", fit_word(f)),
+            Ware::Supper => "The crew have had their supper from this town.".to_string(),
+            Ware::Fireworks if w.purse.boxes >= towns::BOXES_MOST => {
+                "Two boxes of fireworks wait already.".to_string()
+            }
+            Ware::Fireworks => "This town's fireworks are bought.".to_string(),
+        }),
         Err(_) => {}
     }
     true
+}
+
+fn fit_word(f: Fitting) -> &'static str {
+    match f {
+        Fitting::Tackle => "tackle",
+        Fitting::Ropes => "hook ropes",
+        Fitting::Copper => "copper",
+        Fitting::Canvas => "rain catchers",
+    }
 }

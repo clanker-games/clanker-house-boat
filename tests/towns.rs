@@ -138,10 +138,10 @@ fn drifting_past_a_quay_the_crew_sell_what_it_wants_for_coins() {
         })
         .sum();
     assert!(sold >= 30, "sold for {sold} coins");
-    let looks: u32 = w.purse.looks.iter().map(|l| l.price()).sum();
-    assert!(
-        w.purse.coins + looks + 60 >= coins + sold,
-        "the coins are in the purse, less any look the crew bought"
+    assert_eq!(
+        w.purse.coins + w.purse.spent,
+        coins + sold,
+        "the coins are in the purse, less what the crew bought"
     );
     let less = t
         .wants

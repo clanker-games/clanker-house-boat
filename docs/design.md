@@ -104,6 +104,8 @@ After mile 13 the landmarks come round again, spaced wider, with small changes.
 
 - Five towns a lap stand on the banks between the forks. Each pays three times the going rate for two goods, one of them the good of the fork above it, so the map's pick on a fork feeds the town below. The crew sell as the boat drifts past the quay and keep enough back to live on, so a watched voyage earns too.
 - Coins buy looks at the town's chandler's: a bell, a weathervane, lanterns, a swan and four hull paints. They change nothing but how the boat looks and sounds, so nothing is lost by not buying, and something new turns up at the next town.
+- The shipwright's fits two of four things, each in three grades that cost more each time: rods (fish bite sooner), hook ropes (hooks reach further), copper (knocks, floes and storm waves often spring no leak) and rain canvas (rain fills the barrels faster). They make the voyage easier but are never needed, and the dearest grades soak up the coins of a long voyage.
+- The cookshop's supper and a box of fireworks come round at every town, so there is always something to spend on: a supper feeds and rests the crew, and the fireworks go up from the deck the next fine night.
 
 ## Fishing
 
@@ -146,5 +148,6 @@ Slots (3). The game saves at each dawn and after each landmark. A save keeps the
 | Where and how hard is the angling match? | At the floating market only, six hours of the clock, against the best of three long casts there. The crew alone won about half in a sweep of early laps but 1 of 5 over a three-hour run, so the rod matters; the prize is cloth and scrap, which run short early. |
 | Do the crew sell at towns without being asked? (2026-12-18) | Yes, as the boat drifts past the quay: wanted goods down to half their room (60% for food and water), others only when the stores are nearly full. There is no sell screen. |
 | What do towns pay, and how much more? | Wood, food and water 1 coin, scrap 2, cloth 3; three times that for the town's two wanted goods. Food and water bought when low cost twice the rate. |
-| Do the crew spend the coins? | Only while watched: one look per town, the cheapest one the boat lacks, keeping 20 coins back. Looks cost 60 to 240 coins, since a town pays about 100 to 250 once the stores are full. A second paint is left for the player. |
+| Do the crew spend the coins? | Only while watched, one thing a turn at the quay: a look (the cheapest the boat lacks), then a fitting (the cheaper next grade of the shipwright's two), each keeping 20 coins back; then a supper with 150 to spare, then a box of fireworks with twice its price to spare. Each once a town. A second paint is left for the player. |
+| What do the fittings cost, and how much do they do? (2026-12-18) | Rods 150/350/700, hook ropes 120/300/600, copper 200/450/900, rain canvas 100/250/500: 5,120 coins for all twelve grades. Rods and canvas cut the wait to 80%, 65% and 50%; ropes reach 15%, 30% and 45% further; copper stops 30%, 50% and 70% of leaks from knocks, floes and storm waves. |
 | Do the boat's looks do anything? | No, looks only: the bell rings at quays, the lanterns light the deck at night. |

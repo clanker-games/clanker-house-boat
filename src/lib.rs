@@ -170,8 +170,11 @@ pub enum Event {
     Town { n: u32, bell: bool },
     /// The crew sold goods at a town's quay for coins, or bought what ran low.
     Sold { coins: u32 },
-    /// A look for the boat was bought, or a paint put back on.
+    /// A look for the boat was bought, or a paint put back on; or a fitting,
+    /// a supper or fireworks.
     Bought,
+    /// A box of fireworks went up from the deck.
+    Fireworks,
     /// The crew bought `n` of a good at a quay because it ran low.
     Restocked { good: Good, n: u32 },
     /// Thunder after a flash of lightning.
@@ -999,7 +1002,15 @@ impl World {
     /// How far a hook reaches: further with a lookout to spot from.
     pub fn reach(&self) -> f32 {
         let lookouts = self.boat.count(Room::Lookout).min(2) as f32;
-        self.tuning.flotsam.reach * (1.0 + 0.4 * lookouts)
+        let ropes = towns::Fitting::reach_share(self.purse.grade(towns::Fitting::Ropes));
+        self.tuning.flotsam.reach * (1.0 + 0.4 * lookouts) * ropes
+    }
+
+    /// Whether the copper on the hull takes a knock without a leak. Rolls
+    /// the dice only when there is copper, so a boat without keeps its luck.
+    fn copper_holds(&mut self) -> bool {
+        let g = self.purse.grade(towns::Fitting::Copper);
+        g > 0 && self.rng.chance(towns::Fitting::shrug(g))
     }
 
     /// Winter floes: they come down with the current, the hull shoves them
@@ -1016,11 +1027,15 @@ impl World {
             self.tuning.flotsam.speed,
         );
         for s in self.ice.shove(&self.boat, &self.river) {
+            let at = self.boat.cell_rect(s.col, s.row).center();
+            events.push(Event::Iced { x: at.x, y: at.y });
+            if self.copper_holds() {
+                self.say("Ice grinds along the copper, and it holds.");
+                continue;
+            }
             if let Some(cell) = self.boat.cell_mut(0, s.col, s.row) {
                 cell.leak = (cell.leak + 1).min(3);
             }
-            let at = self.boat.cell_rect(s.col, s.row).center();
-            events.push(Event::Iced { x: at.x, y: at.y });
             self.say("Ice grinds along the hull. A leak!");
         }
     }
@@ -1417,7 +1432,9 @@ impl World {
         if let Knock::Hit { col, row, rock } = knock
             && let Some((c, r)) = boat::nearest_hull_cell(&self.boat, col, row)
         {
-            if let Some(cell) = self.boat.cell_mut(0, c, r) {
+            if !self.copper_holds()
+                && let Some(cell) = self.boat.cell_mut(0, c, r)
+            {
                 cell.leak = (cell.leak + 1).min(3);
             }
             let at = self.boat.cell_rect(c, r).center();
@@ -1569,7 +1586,9 @@ impl World {
             }
         }
         // Rain fills the barrels.
-        if weather.wet() && self.tick.is_multiple_of(u64::from(t.rain_every.max(1))) {
+        let canvas = towns::Fitting::wait_share(self.purse.grade(towns::Fitting::Canvas));
+        let rain_every = ((t.rain_every as f32 * canvas) as u32).max(1);
+        if weather.wet() && self.tick.is_multiple_of(u64::from(rain_every)) {
             let caps = stores::caps(&self.boat);
             let barrels = self.boat.count(Room::Barrel) as u32;
             self.stores.add(Good::Water, barrels, &caps);
@@ -1596,10 +1615,14 @@ impl World {
             let hull: Vec<(i32, i32)> = self.boat.hull().map(|c| (c.col, c.row)).collect();
             if !hull.is_empty() {
                 let (c, r) = hull[self.rng.index(hull.len())];
-                if let Some(cell) = self.boat.cell_mut(0, c, r) {
-                    cell.leak = (cell.leak + 1).min(3);
+                if self.copper_holds() {
+                    self.say("A wave slaps the copper, and it holds.");
+                } else {
+                    if let Some(cell) = self.boat.cell_mut(0, c, r) {
+                        cell.leak = (cell.leak + 1).min(3);
+                    }
+                    self.say("A wave slaps the hull. A leak!");
                 }
-                self.say("A wave slaps the hull. A leak!");
             }
         }
         // The crew.
@@ -1613,6 +1636,9 @@ impl World {
         if self.fishing_hole() {
             crew_t.fish_every = (crew_t.fish_every / 2).max(1);
         }
+        // Better tackle from the shipwright.
+        let tackle = towns::Fitting::wait_share(self.purse.grade(towns::Fitting::Tackle));
+        crew_t.fish_every = ((crew_t.fish_every as f32 * tackle) as u32).max(1);
         // In winter the fish lie deep and bite half as often.
         if self.season() == weather::Season::Winter {
             crew_t.fish_every = crew_t.fish_every.saturating_mul(2);
@@ -2145,6 +2171,7 @@ impl Game for World {
             Event::Town { bell: false, .. } => "landmark",
             Event::Sold { .. } | Event::Restocked { .. } => "coins",
             Event::Bought => "bought",
+            Event::Fireworks => "gift",
             Event::Landmark { .. } => "landmark",
             Event::LockOpened { .. } | Event::FerryCrossed { .. } => "lock",
             Event::Festival | Event::Milestone { .. } | Event::Wedding | Event::Birthday => "gift",

@@ -522,6 +522,7 @@ fn steps_to_next(w: &mut World, hole: bool) -> u32 {
     if w.season() == Season::Winter {
         k *= 1.6;
     }
+    k *= crate::towns::Fitting::wait_share(w.purse.grade(crate::towns::Fitting::Tackle));
     (base * k) as u32
 }
 

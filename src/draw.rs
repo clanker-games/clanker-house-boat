@@ -94,6 +94,7 @@ pub fn world(w: &World, d: &mut DrawList) {
     lights(w, d);
     crate::landmarks_draw::beam(w, d);
     crate::landmarks_draw::fireworks(w, d);
+    crate::towns_draw::show(w, d);
     crate::wildlife::glow(w, d);
     crate::boat_draw::fairy_lights(w, d);
     weather(w, d);

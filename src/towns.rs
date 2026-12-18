@@ -5,7 +5,10 @@
 //! the way picked pays at the quay. The crew sell as the boat drifts past the
 //! quay, and buy a little food or water when it runs low. Coins buy looks for
 //! the boat at each town's chandler: a bell, a weathervane, a swan at the
-//! prow, lanterns, a new coat of paint.
+//! prow, lanterns, a new coat of paint. The shipwright fits the boat out in
+//! three grades of each of four fittings, dearer each grade, that make the
+//! voyage easier; the cookshop sends down a hot supper; and a box of
+//! fireworks goes up from the deck the next fine night.
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -135,6 +138,116 @@ impl Look {
     }
 }
 
+/// A fitting from a town's shipwright, in three grades, each dearer than the
+/// last and each a little better.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Fitting {
+    /// Better rods: the fish bite sooner, the crew's and the rod's.
+    Tackle,
+    /// Longer hook ropes: the hooks reach further.
+    Ropes,
+    /// Copper on the hull: a knock, a floe or a storm wave often springs no leak.
+    Copper,
+    /// Canvas to catch the rain: rain fills the barrels faster.
+    Canvas,
+}
+
+/// The best grade of a fitting.
+pub const TOP_GRADE: u8 = 3;
+
+impl Fitting {
+    pub const ALL: [Fitting; 4] = [
+        Fitting::Tackle,
+        Fitting::Ropes,
+        Fitting::Copper,
+        Fitting::Canvas,
+    ];
+
+    /// The name of grade `g`, 1 to 3.
+    pub fn name(self, g: u8) -> &'static str {
+        let names = match self {
+            Fitting::Tackle => ["split cane rods", "greenheart rods", "silk lines and reels"],
+            Fitting::Ropes => ["longer hook ropes", "tarred hemp ropes", "brass grapnels"],
+            Fitting::Copper => [
+                "copper on the bow",
+                "copper to the waterline",
+                "a copper bottom",
+            ],
+            Fitting::Canvas => [
+                "rain canvas",
+                "gutters to the barrels",
+                "a rain tank on the roof",
+            ],
+        };
+        names[usize::from(g.clamp(1, TOP_GRADE) - 1)]
+    }
+
+    /// What grade `g` costs, 1 to 3.
+    pub fn price(self, g: u8) -> u32 {
+        let prices = match self {
+            Fitting::Tackle => [150, 350, 700],
+            Fitting::Ropes => [120, 300, 600],
+            Fitting::Copper => [200, 450, 900],
+            Fitting::Canvas => [100, 250, 500],
+        };
+        prices[usize::from(g.clamp(1, TOP_GRADE) - 1)]
+    }
+
+    /// What it does, for the page and the log.
+    pub fn does(self) -> &'static str {
+        match self {
+            Fitting::Tackle => "the fish bite sooner",
+            Fitting::Ropes => "the hooks reach further",
+            Fitting::Copper => "fewer knocks spring a leak",
+            Fitting::Canvas => "rain fills the barrels faster",
+        }
+    }
+
+    /// The share of the plain wait between bites (tackle) or catches of rain
+    /// (canvas) at grade `g`.
+    pub fn wait_share(g: u8) -> f32 {
+        [1.0, 0.8, 0.65, 0.5][usize::from(g.min(TOP_GRADE))]
+    }
+
+    /// How much further the hooks reach at grade `g` of the ropes.
+    pub fn reach_share(g: u8) -> f32 {
+        [1.0, 1.15, 1.3, 1.45][usize::from(g.min(TOP_GRADE))]
+    }
+
+    /// The chance a knock, a floe or a storm wave springs no leak at grade
+    /// `g` of the copper.
+    pub fn shrug(g: u8) -> f32 {
+        [0.0, 0.3, 0.5, 0.7][usize::from(g.min(TOP_GRADE))]
+    }
+}
+
+/// A supper from the cookshop costs this much for each of the crew.
+pub const SUPPER_EACH: u32 = 8;
+/// A box of fireworks.
+pub const FIREWORKS: u32 = 150;
+/// The most boxes of fireworks the boat keeps waiting.
+pub const BOXES_MOST: u8 = 2;
+/// How long a show from the deck lasts, steps: an hour of the clock.
+pub const SHOW: u64 = 600;
+/// The coins the crew keep back before a supper or fireworks.
+pub const TREAT_BACK: u32 = 150;
+
+/// Something on a town's page to buy: a look, a fitting's next grade, a
+/// supper or a box of fireworks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ware {
+    Look(Look),
+    Fit(Fitting),
+    Supper,
+    Fireworks,
+}
+
+/// What a supper costs for this many crew.
+pub fn supper_price(crew: usize) -> u32 {
+    SUPPER_EACH * (crew.max(1) as u32)
+}
+
 /// One town: the landmark it comes after, its place, which bank, its name,
 /// the goods it pays more for and the looks its chandler has.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -145,6 +258,8 @@ pub struct Town {
     pub name: &'static str,
     pub wants: [Good; 2],
     pub stock: [Look; 3],
+    /// The shipwright's two fittings.
+    pub fits: [Fitting; 2],
 }
 
 impl Town {
@@ -166,6 +281,20 @@ impl Town {
     /// The span of river its quay works over.
     pub fn quay(&self) -> (f32, f32) {
         (self.x - QUAY_BEFORE, self.x + QUAY_AFTER)
+    }
+
+    /// Everything on its page to buy, in order: the chandler's three looks,
+    /// the shipwright's two fittings, the cookshop's supper and fireworks.
+    pub fn wares(&self) -> [Ware; 7] {
+        [
+            Ware::Look(self.stock[0]),
+            Ware::Look(self.stock[1]),
+            Ware::Look(self.stock[2]),
+            Ware::Fit(self.fits[0]),
+            Ware::Fit(self.fits[1]),
+            Ware::Supper,
+            Ware::Fireworks,
+        ]
     }
 
     /// The goods it wants, as words: "cloth and scrap".
@@ -205,6 +334,8 @@ pub fn of(seed: u32, n: u32) -> Option<Town> {
     if s2 == s0 {
         s2 = (s2 + 1) % 8;
     }
+    let f0 = (hash(h, 8) % 4) as usize;
+    let f1 = (f0 + 1 + (hash(h, 9) % 3) as usize) % 4;
     Some(Town {
         n,
         x,
@@ -212,6 +343,7 @@ pub fn of(seed: u32, n: u32) -> Option<Town> {
         name,
         wants: [w0, w1],
         stock: [Look::ALL[s0], Look::ALL[s1], Look::ALL[s2]],
+        fits: [Fitting::ALL[f0], Fitting::ALL[f1]],
     })
 }
 
@@ -305,11 +437,46 @@ pub struct Purse {
     pub pick: u8,
     #[serde(default)]
     pub pops: Vec<CoinPop>,
+    /// The fittings put in, one entry a grade, in the order fitted.
+    #[serde(default)]
+    pub fitted: Vec<Fitting>,
+    /// Coins spent at the towns, all trip.
+    #[serde(default)]
+    pub spent: u32,
+    /// One past the landmark number of the last town the crew had a fitting at.
+    #[serde(default)]
+    pub fitted_at: u32,
+    /// One past the landmark number of the last town a supper came from.
+    #[serde(default)]
+    pub supper_at: u32,
+    /// One past the landmark number of the last town fireworks came from.
+    #[serde(default)]
+    pub fireworks_at: u32,
+    /// Boxes of fireworks waiting for a fine night.
+    #[serde(default)]
+    pub boxes: u8,
+    /// The step a show from the deck began, while one goes on.
+    #[serde(default)]
+    pub show: Option<u64>,
+    /// Shows set off from the deck, all trip.
+    #[serde(default)]
+    pub shows: u32,
 }
 
 impl Purse {
     pub fn has(&self, l: Look) -> bool {
         self.looks.contains(&l)
+    }
+
+    /// The grade of a fitting on the boat, 0 to 3.
+    pub fn grade(&self, f: Fitting) -> u8 {
+        self.fitted.iter().filter(|&&x| x == f).count() as u8
+    }
+
+    /// Takes `n` coins out for something bought.
+    fn spend(&mut self, n: u32) {
+        self.coins -= n;
+        self.spent += n;
     }
 
     /// The paint on the hull's trim: the last one bought.
@@ -385,7 +552,7 @@ pub fn buy(w: &mut World, look: Look, events: &mut Vec<Event>) -> Result<(), NoS
     if w.purse.coins < look.price() {
         return Err(NoSale::Short);
     }
-    w.purse.coins -= look.price();
+    w.purse.spend(look.price());
     w.purse.looks.push(look);
     w.say(format!(
         "Bought {} at {} for {} coins. {}",
@@ -404,6 +571,164 @@ fn article(l: Look) -> String {
     } else {
         format!("a {}", l.name())
     }
+}
+
+/// What a ware costs now, or None if there is nothing more of it to buy.
+pub fn ware_price(w: &World, ware: Ware) -> Option<u32> {
+    match ware {
+        Ware::Look(l) => (!w.purse.has(l)).then_some(l.price()),
+        Ware::Fit(f) => {
+            let g = w.purse.grade(f);
+            (g < TOP_GRADE).then(|| f.price(g + 1))
+        }
+        Ware::Supper => Some(supper_price(w.crew.len())),
+        Ware::Fireworks => Some(FIREWORKS),
+    }
+}
+
+/// Buys a ware at the quay: a look, the next grade of a fitting, a supper
+/// for the crew or a box of fireworks.
+pub fn buy_ware(w: &mut World, ware: Ware, events: &mut Vec<Event>) -> Result<(), NoSale> {
+    let t = here(w).ok_or(NoSale::NoTown)?;
+    if !t.wares().contains(&ware) {
+        return Err(NoSale::NotStocked);
+    }
+    match ware {
+        Ware::Look(l) => return buy(w, l, events),
+        Ware::Fit(f) => {
+            let g = w.purse.grade(f);
+            if g >= TOP_GRADE {
+                return Err(NoSale::Owned);
+            }
+            let price = f.price(g + 1);
+            if w.purse.coins < price {
+                return Err(NoSale::Short);
+            }
+            w.purse.spend(price);
+            w.purse.fitted.push(f);
+            let name = f.name(g + 1);
+            w.say(format!(
+                "The shipwright at {} fits {name} for {price} coins: {}.",
+                t.name,
+                f.does()
+            ));
+        }
+        Ware::Supper => {
+            if w.purse.supper_at > t.n {
+                return Err(NoSale::Owned);
+            }
+            let price = supper_price(w.crew.len());
+            if w.purse.coins < price {
+                return Err(NoSale::Short);
+            }
+            w.purse.spend(price);
+            w.purse.supper_at = t.n + 1;
+            for m in &mut w.crew {
+                m.food = 1.0;
+                m.water = 1.0;
+                m.rest = (m.rest + 0.2).min(1.0);
+            }
+            w.say(format!(
+                "A hot supper comes down from the cookshop at {}: pies and cider all round, {price} coins.",
+                t.name
+            ));
+        }
+        Ware::Fireworks => {
+            if w.purse.fireworks_at > t.n || w.purse.boxes >= BOXES_MOST {
+                return Err(NoSale::Owned);
+            }
+            if w.purse.coins < FIREWORKS {
+                return Err(NoSale::Short);
+            }
+            w.purse.spend(FIREWORKS);
+            w.purse.fireworks_at = t.n + 1;
+            w.purse.boxes += 1;
+            w.say(format!(
+                "A box of fireworks from {} for {FIREWORKS} coins, for the next fine night.",
+                t.name
+            ));
+        }
+    }
+    events.push(Event::Bought);
+    Ok(())
+}
+
+/// Whether a ware is sold out to this boat at this town: a look on the boat,
+/// a fitting at its top grade, a supper had or fireworks bought here, or two
+/// boxes waiting.
+pub fn sold_out(w: &World, t: &Town, ware: Ware) -> bool {
+    match ware {
+        Ware::Look(l) => w.purse.has(l) && !(l.is_paint() && w.purse.paint() != Some(l)),
+        Ware::Fit(f) => w.purse.grade(f) >= TOP_GRADE,
+        Ware::Supper => w.purse.supper_at > t.n,
+        Ware::Fireworks => w.purse.fireworks_at > t.n || w.purse.boxes >= BOXES_MOST,
+    }
+}
+
+/// The fitting the crew would have put in of their own accord: the cheapest
+/// next grade of the shipwright's two, keeping some coins back.
+fn crew_fit(w: &World, t: &Town) -> Option<Fitting> {
+    t.fits
+        .into_iter()
+        .filter_map(|f| {
+            let g = w.purse.grade(f);
+            (g < TOP_GRADE).then(|| (f, f.price(g + 1)))
+        })
+        .filter(|&(_, p)| p + KEEP_BACK <= w.purse.coins)
+        .min_by_key(|&(_, p)| p)
+        .map(|(f, _)| f)
+}
+
+/// What the crew would buy at the quay now, of their own accord while
+/// watched, one thing a turn: a look, then a fitting, then a supper, then a
+/// box of fireworks, each once a town. Never ahead of food or water that
+/// runs low.
+fn crew_wants(w: &World, t: &Town) -> Option<Ware> {
+    if to_buy(w, t).is_some() {
+        return None;
+    }
+    let here = t.n + 1;
+    if w.purse.bought_at < here
+        && let Some(l) = crew_pick(w, t)
+    {
+        return Some(Ware::Look(l));
+    }
+    if w.purse.fitted_at < here
+        && let Some(f) = crew_fit(w, t)
+    {
+        return Some(Ware::Fit(f));
+    }
+    let spare = w.purse.coins.saturating_sub(TREAT_BACK);
+    if w.purse.supper_at < here && !w.crew.is_empty() && supper_price(w.crew.len()) <= spare {
+        return Some(Ware::Supper);
+    }
+    if !sold_out(w, t, Ware::Fireworks) && w.purse.boxes == 0 && FIREWORKS * 2 <= spare {
+        return Some(Ware::Fireworks);
+    }
+    None
+}
+
+/// Sets off a box of fireworks from the deck when one waits and the night is
+/// fine, between nine and eleven; ends the show after an hour of the clock.
+fn step_show(w: &mut World, events: &mut Vec<Event>) {
+    if let Some(at) = w.purse.show {
+        if w.tick >= at + SHOW {
+            w.purse.show = None;
+        }
+        return;
+    }
+    if w.purse.boxes == 0 || w.build.open {
+        return;
+    }
+    let hour = w.clock().1;
+    if !(21.0..23.0).contains(&hour) || w.weather().wet() {
+        return;
+    }
+    w.purse.boxes -= 1;
+    w.purse.show = Some(w.tick);
+    w.purse.shows += 1;
+    w.say("The crew set off a box of fireworks from the deck.");
+    events.push(Event::Fireworks);
 }
 
 /// The good the crew would sell now at a town, and how many: the one that
@@ -462,6 +787,7 @@ fn crew_pick(w: &World, t: &Town) -> Option<Look> {
 /// The towns' part of a step: arriving, selling, buying what runs low, and
 /// the coins rising from the boat.
 pub fn step(w: &mut World, events: &mut Vec<Event>) {
+    step_show(w, events);
     for p in &mut w.purse.pops {
         p.age += 1;
         p.pos.y -= 0.3;
@@ -492,16 +818,17 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
         return;
     }
     w.purse.sell_wait = SELL_EVERY;
-    // While watched the crew buy one look here, on the first turn they can
-    // pay for it, before the selling goes on, but never ahead of food or
-    // water that runs low.
+    // While watched the crew buy here, one thing a turn before the selling
+    // goes on: a look, a fitting, a supper and fireworks, each once a town.
     if w.watching()
-        && w.purse.bought_at < t.n + 1
-        && to_buy(w, &t).is_none()
-        && let Some(look) = crew_pick(w, &t)
+        && let Some(ware) = crew_wants(w, &t)
     {
-        w.purse.bought_at = t.n + 1;
-        let _ = buy(w, look, events);
+        match ware {
+            Ware::Look(_) => w.purse.bought_at = t.n + 1,
+            Ware::Fit(_) => w.purse.fitted_at = t.n + 1,
+            _ => {}
+        }
+        let _ = buy_ware(w, ware, events);
     }
     let at = w.boat.center() + vec2(0.0, -14.0);
     if let Some((g, n)) = to_sell(w, &t) {
@@ -525,7 +852,7 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
     }
     if let Some((g, n, cost)) = to_buy(w, &t) {
         let caps = stores::caps(&w.boat);
-        w.purse.coins -= cost;
+        w.purse.spend(cost);
         let got = w.stores.add(g, n, &caps);
         w.flotsam.popups.push(crate::flotsam::Popup {
             pos: at,

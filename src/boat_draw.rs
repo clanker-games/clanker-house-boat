@@ -1068,6 +1068,7 @@ fn looks(w: &World, d: &mut DrawList, off: Vec2) {
     let hull = b.hull_rect();
     let hull = Rect::new(hull.x, hull.y + off.y, hull.w, hull.h);
     let t = w.tick as f32;
+    copper(w, d, off);
     if w.purse.has(Look::Swan) {
         let p = fl(vec2(hull.right() + 6.0, hull.center().y));
         let bob = (trig::sin(t * 0.05) * 0.6).round();
@@ -1170,6 +1171,35 @@ fn looks(w: &World, d: &mut DrawList, off: Vec2) {
         let side = vec2(-dir.y, dir.x) * 2.0;
         d.line(fl(tail + side), fl(tail - side), FIELD2)
             .tag("vane", 0);
+    }
+}
+
+/// The shipwright's copper on the hull's edges: the bow's end, then the near
+/// side and the far side as the grades go up.
+fn copper(w: &World, d: &mut DrawList, off: Vec2) {
+    let g = w.purse.grade(crate::towns::Fitting::Copper);
+    if g == 0 {
+        return;
+    }
+    let b = &w.boat;
+    for c in b.cells.iter().filter(|c| c.floor == 0) {
+        let r = b.cell_rect(c.col, c.row);
+        let r = Rect::new(r.x + off.x, r.y + off.y, r.w, r.h);
+        let mut edge = |e: Rect| {
+            d.rect(e, FIRE0).tag("copper", 0);
+        };
+        if !is(b, 0, c.col + 1, c.row) {
+            edge(Rect::new(r.right() - 1.0, r.y, 2.0, r.h));
+        }
+        if g >= 2 && !is(b, 0, c.col, c.row + 1) {
+            edge(Rect::new(r.x, r.bottom() - 1.0, r.w, 2.0));
+        }
+        if g >= 3 && !is(b, 0, c.col, c.row - 1) {
+            edge(Rect::new(r.x, r.y - 1.0, r.w, 2.0));
+        }
+        if g >= 3 && !is(b, 0, c.col - 1, c.row) {
+            edge(Rect::new(r.x - 1.0, r.y, 2.0, r.h));
+        }
     }
 }
 
