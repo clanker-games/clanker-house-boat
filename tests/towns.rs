@@ -138,9 +138,10 @@ fn drifting_past_a_quay_the_crew_sell_what_it_wants_for_coins() {
         })
         .sum();
     assert!(sold >= 30, "sold for {sold} coins");
+    let looks: u32 = w.purse.looks.iter().map(|l| l.price()).sum();
     assert!(
-        w.purse.coins >= coins + sold - 60,
-        "the coins are in the purse"
+        w.purse.coins + looks + 60 >= coins + sold,
+        "the coins are in the purse, less any look the crew bought"
     );
     let less = t
         .wants
@@ -241,7 +242,7 @@ fn on_the_town_page_a_press_of_a_buys_the_look_picked() {
     let mut w = at_town(2);
     let t = towns::of(w.river.seed, 2).unwrap();
     run(&mut w, 4000, |w| towns::here(w).is_some());
-    w.purse.coins = 200;
+    w.purse.coins = 1000;
     press(
         &mut w,
         Input {
@@ -268,7 +269,7 @@ fn on_the_town_page_a_press_of_a_buys_the_look_picked() {
     );
     assert!(w.journal, "a buy leaves the book open");
     assert!(w.purse.has(t.stock[1]), "the second look was bought");
-    assert_eq!(w.purse.coins, 200 - t.stock[1].price());
+    assert_eq!(w.purse.coins, 1000 - t.stock[1].price());
     assert!(events.contains(&Event::Bought));
     // A tap on the third row buys that one.
     let mut d = DrawList::default();
@@ -307,6 +308,21 @@ fn while_watched_the_crew_buy_one_look_a_town_and_keep_coins_back() {
     run(&mut w, 8000, |w| w.boat.center().x > t.quay().1 + 10.0);
     assert_eq!(w.purse.looks.len(), 1, "one look at one town");
     assert!(w.purse.coins >= towns::KEEP_BACK);
+}
+
+#[test]
+fn the_crew_buy_a_look_even_when_there_is_always_something_to_sell() {
+    let mut w = at_town(2);
+    let t = towns::of(w.river.seed, 2).unwrap();
+    let c = caps(&w.boat);
+    for g in Good::ALL {
+        *w.stores.get_mut(g) = c.get(g);
+    }
+    let dearest = t.stock.iter().map(|l| l.price()).max().unwrap();
+    w.purse.coins = dearest + towns::KEEP_BACK;
+    w.idle = w.tuning.camera.watch_after;
+    run(&mut w, 8000, |w| w.boat.center().x > t.quay().1 + 10.0);
+    assert_eq!(w.purse.looks.len(), 1, "a look was bought with full stores");
 }
 
 #[test]

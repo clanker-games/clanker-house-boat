@@ -144,7 +144,7 @@ Slots (3). The game saves at each dawn and after each landmark. A save keeps the
 | What does the book open on? | The river map, since what is ahead is what a player most wants to check. The log and the fish book are a page away. |
 | Is the game marked as made for touch? | Not yet. `TOUCH` stays `Untried` until it has been played on a phone, as the engine asks; the controller is drawn either way. |
 | Where and how hard is the angling match? | At the floating market only, six hours of the clock, against the best of three long casts there. The crew alone won about half in a sweep of early laps but 1 of 5 over a three-hour run, so the rod matters; the prize is cloth and scrap, which run short early. |
-| Do the crew sell at towns without being asked? (2026-12-18) | Yes, as the boat drifts past the quay: wanted goods down to a quarter of their room (half for food and water), others only when the stores are nearly full. There is no sell screen. |
+| Do the crew sell at towns without being asked? (2026-12-18) | Yes, as the boat drifts past the quay: wanted goods down to half their room (60% for food and water), others only when the stores are nearly full. There is no sell screen. |
 | What do towns pay, and how much more? | Wood, food and water 1 coin, scrap 2, cloth 3; three times that for the town's two wanted goods. Food and water bought when low cost twice the rate. |
-| Do the crew spend the coins? | Only while watched: one look per town, the cheapest one the boat lacks, keeping 10 coins back. A second paint is left for the player. |
+| Do the crew spend the coins? | Only while watched: one look per town, the cheapest one the boat lacks, keeping 20 coins back. Looks cost 60 to 240 coins, since a town pays about 100 to 250 once the stores are full. A second paint is left for the player. |
 | Do the boat's looks do anything? | No, looks only: the bell rings at quays, the lanterns light the deck at night. |

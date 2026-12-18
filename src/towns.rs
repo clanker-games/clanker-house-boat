@@ -48,7 +48,7 @@ pub const SELL_MOST: u32 = 10;
 /// How many times the going rate a town pays for the goods it wants.
 pub const WANTED: u32 = 3;
 /// The coins the crew keep back when buying looks of their own accord.
-pub const KEEP_BACK: u32 = 10;
+pub const KEEP_BACK: u32 = 20;
 
 /// The going rate for one of a good, in coins.
 pub fn price(g: Good) -> u32 {
@@ -104,12 +104,12 @@ impl Look {
 
     pub fn price(self) -> u32 {
         match self {
-            Look::Bell => 15,
-            Look::Vane => 20,
-            Look::Lanterns => 30,
-            Look::Swan => 40,
-            Look::BluePaint | Look::RedPaint | Look::GreenPaint => 25,
-            Look::GoldPaint => 60,
+            Look::Bell => 60,
+            Look::Vane => 80,
+            Look::Lanterns => 120,
+            Look::Swan => 160,
+            Look::BluePaint | Look::RedPaint | Look::GreenPaint => 100,
+            Look::GoldPaint => 240,
         }
     }
 
@@ -417,8 +417,9 @@ pub fn to_sell(w: &World, t: &Town) -> Option<(Good, u32)> {
             let cap = caps.get(g).max(1);
             let vital = matches!(g, Good::Food | Good::Water);
             let keep = if t.wants(g) {
-                // What it wants they sell down to a quarter, or half for food and water.
-                cap * if vital { 50 } else { 25 } / 100
+                // What it wants they sell down to half, or 60% of food and water,
+                // so the building and the crew are not left short.
+                cap * if vital { 60 } else { 50 } / 100
             } else {
                 // The rest only when the stores are nearly full, down to three quarters.
                 if have * 10 < cap * 9 {
@@ -491,6 +492,17 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
         return;
     }
     w.purse.sell_wait = SELL_EVERY;
+    // While watched the crew buy one look here, on the first turn they can
+    // pay for it, before the selling goes on, but never ahead of food or
+    // water that runs low.
+    if w.watching()
+        && w.purse.bought_at < t.n + 1
+        && to_buy(w, &t).is_none()
+        && let Some(look) = crew_pick(w, &t)
+    {
+        w.purse.bought_at = t.n + 1;
+        let _ = buy(w, look, events);
+    }
     let at = w.boat.center() + vec2(0.0, -14.0);
     if let Some((g, n)) = to_sell(w, &t) {
         let got = n * t.pays(g);
@@ -527,13 +539,5 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
             t.name
         ));
         events.push(Event::Restocked { good: g, n: got });
-        return;
-    }
-    if w.watching()
-        && w.purse.bought_at < t.n + 1
-        && let Some(look) = crew_pick(w, &t)
-    {
-        w.purse.bought_at = t.n + 1;
-        let _ = buy(w, look, events);
     }
 }

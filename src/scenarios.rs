@@ -151,7 +151,7 @@ pub fn build(world: &mut World, name: &str) {
             world.flotsam.spawned_to = x - 300.0;
             world.landmarks.next = n + 1;
             world.purse.seen = n;
-            world.purse.coins = 60;
+            world.purse.coins = 150;
             world.camera_y = y - crate::VIEW_H * 0.5;
             world.step_camera_now();
         }
