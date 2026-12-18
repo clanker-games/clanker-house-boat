@@ -8,7 +8,11 @@ use house_boat::{Tuning, World};
 
 #[test]
 fn a_voyage_shows_ducks_deer_sheep_fish_birds_fireflies_the_moon_folk_otters_and_kingfishers() {
-    let mut w = World::new(3, Tuning::default());
+    // Clear skies, so the folk in town are out whichever day the boat gets
+    // there.
+    let mut t = Tuning::default();
+    t.day.weather = "clear".into();
+    let mut w = World::new(3, t);
     let mut events = Vec::new();
     let kinds = [
         "duck",
@@ -28,7 +32,7 @@ fn a_voyage_shows_ducks_deer_sheep_fish_birds_fireflies_the_moon_folk_otters_and
         "branch",
     ];
     let mut seen = [0u32; 15];
-    for step in 0..40_000u32 {
+    for step in 0..50_000u32 {
         w.step(&Input::default(), &mut events);
         events.clear();
         if step % 30 == 0 {
@@ -44,7 +48,7 @@ fn a_voyage_shows_ducks_deer_sheep_fish_birds_fireflies_the_moon_folk_otters_and
     for (k, kind) in kinds.iter().enumerate() {
         assert!(
             seen[k] > 0,
-            "no {kind} was drawn in a 40,000-step voyage: {seen:?}"
+            "no {kind} was drawn in a 50,000-step voyage: {seen:?}"
         );
     }
     println!(

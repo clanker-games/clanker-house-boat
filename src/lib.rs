@@ -15,11 +15,13 @@ pub mod crew;
 pub mod draw;
 pub mod fish;
 pub mod flotsam;
+pub mod forks;
 pub mod gull;
 pub mod ice;
 pub mod landmarks;
 pub mod landmarks_draw;
 pub mod lessons;
+pub mod map;
 pub mod milestones;
 pub mod pet;
 pub mod river;
@@ -345,6 +347,20 @@ pub struct World {
     /// The open page of the voyage book.
     #[serde(default)]
     pub page: BookPage,
+    /// The ways picked on the map for the forks ahead: the fork's landmark and
+    /// the side, -1 above the island or 1 below.
+    #[serde(default)]
+    pub picks: Vec<(u32, i8)>,
+    /// The last fork told of in the log as it came near, and the last gone into,
+    /// each by its landmark plus one; 0 for none.
+    #[serde(default)]
+    pub fork_told: u32,
+    #[serde(default)]
+    pub fork_in: u32,
+    /// The way the helm settled on for the fork it last told of, so it keeps
+    /// to it as the stores fill on the way in. 0 for none.
+    #[serde(default)]
+    pub fork_way: i8,
 }
 
 /// The pages of the book opened with {shift}.
@@ -352,12 +368,13 @@ pub struct World {
 #[serde(rename_all = "snake_case")]
 pub enum BookPage {
     #[default]
+    Map,
     Log,
     Fish,
 }
 
 impl BookPage {
-    pub const ALL: [BookPage; 2] = [BookPage::Log, BookPage::Fish];
+    pub const ALL: [BookPage; 3] = [BookPage::Map, BookPage::Log, BookPage::Fish];
 
     pub fn turn(self, by: i32) -> BookPage {
         let n = BookPage::ALL.len() as i32;
@@ -426,10 +443,62 @@ impl World {
                         &caps,
                     )
                 });
-            boat::autopilot(&self.boat, &self.river, 220.0, want)
+            boat::autopilot(&self.boat, &self.river, 220.0, want, self.helm_side())
         } else {
             0.0
         }
+    }
+
+    /// The way the helm takes round an island: the side the boat is on once
+    /// it is beside the island, and before that the way picked for the fork
+    /// ahead.
+    pub fn helm_side(&self) -> i8 {
+        let hull = self.boat.hull_rect();
+        let beside = [hull.x, hull.center().x, hull.right()]
+            .into_iter()
+            .find(|&x| self.river.island_half(x) > 0.0);
+        if let Some(x) = beside {
+            return if hull.center().y < self.river.center(x) {
+                -1
+            } else {
+                1
+            };
+        }
+        match self.fork_ahead() {
+            Some(f) => self.way_side(&f),
+            None => 1,
+        }
+    }
+
+    /// The next fork whose island the boat has not passed, if one is near.
+    pub fn fork_ahead(&self) -> Option<forks::Fork> {
+        let x = self.boat.hull_rect().x;
+        forks::between(self.river.seed, x, x + forks::RAMP + VIEW_W * 2.0)
+            .into_iter()
+            .find(|f| f.x1 > x)
+    }
+
+    /// The way round fork `f`: the one picked on the map, or else the one that
+    /// brings the good the boat has least of, for its room.
+    pub fn way_side(&self, f: &forks::Fork) -> i8 {
+        if let Some(&(_, side)) = self.picks.iter().find(|(n, _)| *n == f.n) {
+            return side;
+        }
+        if self.fork_told == f.n + 1 && self.fork_way != 0 {
+            return self.fork_way;
+        }
+        self.auto_side(f)
+    }
+
+    /// The way the helm would take by itself: toward the good there is least
+    /// of for the room. A fishing hole counts as food.
+    pub fn auto_side(&self, f: &forks::Fork) -> i8 {
+        let caps = stores::caps(&self.boat);
+        let fill = |way: forks::Way| {
+            let g = way.good();
+            self.stores.get(g) as f32 / caps.get(g).max(1) as f32
+        };
+        if fill(f.up) < fill(f.down) { -1 } else { 1 }
     }
 
     /// Whether the autopilot has the helm.
@@ -659,6 +728,31 @@ impl World {
             }
             return false;
         }
+        if self.page == BookPage::Map {
+            // Up and down, or a tap on a way, pick the way round the next island.
+            if pressed.up {
+                map::pick(self, -1);
+            } else if pressed.down {
+                map::pick(self, 1);
+            }
+            if pressed.mouse_left
+                && let (Some(p), Some(f)) = (World::screen_pointer(input), map::pickable(self))
+            {
+                for side in [-1, 1] {
+                    if map::way_rect(self, &f, side).contains(p) {
+                        map::pick(self, side);
+                        return true;
+                    }
+                }
+            }
+        }
+        if pressed.mouse_left
+            && let Some(p) = World::screen_pointer(input)
+            && let Some(page) = self.book_tab_at(p)
+        {
+            self.page = page;
+            return true;
+        }
         if pressed.a || pressed.b || pressed.shift || pressed.mouse_left {
             self.journal = false;
             return true;
@@ -674,6 +768,18 @@ impl World {
             }
         }
         false
+    }
+
+    /// The tab of the book's page under screen point `p`, if one is.
+    pub fn book_tab_at(&self, p: Vec2) -> Option<BookPage> {
+        let mut d = DrawList::default();
+        draw::journal(self, &mut d);
+        d.tagged("book_tab_hit").find_map(|c| match c.op {
+            Op::Rect { rect, .. } if rect.contains(p) => c
+                .tag
+                .and_then(|t| BookPage::ALL.get(t.id as usize).copied()),
+            _ => None,
+        })
     }
 
     /// The rod on {a} or its button: hold to wind, let go to cast, and so on.
@@ -701,7 +807,57 @@ impl World {
     /// bigger: by the heron colony, for now.
     pub fn fishing_hole(&self) -> bool {
         let x = self.boat.center().x;
-        landmarks::in_span(Landmark::Herons, x).is_some()
+        if landmarks::in_span(Landmark::Herons, x).is_some() {
+            return true;
+        }
+        self.way_here() == Some(forks::Way::Hole)
+    }
+
+    /// The way round an island the boat is going down now, if it is beside one.
+    pub fn way_here(&self) -> Option<forks::Way> {
+        let x = self.boat.center().x;
+        if self.river.island_half(x) <= 0.0 {
+            return None;
+        }
+        let f = self.river.fork_at(x)?;
+        let side = if self.boat.center().y < self.river.center(x) {
+            -1
+        } else {
+            1
+        };
+        Some(f.way(side))
+    }
+
+    /// Tells of a fork as it comes near, and of the way as the boat goes in.
+    fn step_forks(&mut self) {
+        let Some(f) = self.fork_ahead() else {
+            return;
+        };
+        let hull = self.boat.hull_rect();
+        if self.fork_told < f.n + 1 && f.x0 - hull.right() < 1200.0 && hull.right() < f.x0 {
+            self.fork_told = f.n + 1;
+            // The way is settled once told, so the helm does not change its
+            // mind as the stores fill on the way in.
+            let side = self.way_side(&f);
+            self.fork_way = side;
+            self.say(format!(
+                "The river forks round an island ahead: {} above, {} below. The helm takes {}. {{shift}} for the map.",
+                f.up.name(),
+                f.down.name(),
+                f.way(side).name()
+            ));
+        }
+        if self.fork_in < f.n + 1
+            && self.fork_told == f.n + 1
+            && let Some(way) = self.way_here()
+        {
+            self.fork_in = f.n + 1;
+            let mut name = way.name().to_string();
+            if let Some(first) = name.get_mut(0..1) {
+                first.make_ascii_uppercase();
+            }
+            self.say(format!("{name}. {}", way.line()));
+        }
     }
 
     /// Drops or weighs the anchor on {b} or its button, and holds the boat while
@@ -1135,6 +1291,11 @@ impl World {
         if self.landmark_near() {
             return None;
         }
+        // Nor round an island.
+        let x = self.boat.center().x;
+        if !forks::between(self.river.seed, x - 2000.0, x + 2000.0).is_empty() {
+            return None;
+        }
         let n = (self.tick / REGATTA_EVERY) as u32;
         let phase = self.tick % REGATTA_EVERY;
         let h = river::hash(self.river.seed ^ 0x5A11, n);
@@ -1230,6 +1391,7 @@ impl World {
         self.step_flotsam(input, &pressed, events);
         self.step_ice(events);
         self.step_landmarks(events);
+        self.step_forks();
         self.step_traffic(events);
         self.step_living(events);
         for m in &mut self.crew {
@@ -1391,9 +1553,9 @@ impl World {
         let evening = (18.0..20.5).contains(&self.clock().1);
         let mut said: Vec<String> = Vec::new();
         let mut fished: Vec<(u32, String)> = Vec::new();
-        // Among the herons the fish bite twice as often.
+        // Among the herons and in a fishing hole the fish bite twice as often.
         let mut crew_t = self.tuning.crew.clone();
-        if landmarks::in_span(Landmark::Herons, self.boat.center().x).is_some() {
+        if self.fishing_hole() {
             crew_t.fish_every = (crew_t.fish_every / 2).max(1);
         }
         // In winter the fish lie deep and bite half as often.
@@ -1821,6 +1983,10 @@ impl Game for World {
             rod: fish::Rod::default(),
             book: fish::Book::default(),
             page: BookPage::default(),
+            picks: Vec::new(),
+            fork_told: 0,
+            fork_in: 0,
+            fork_way: 0,
             journal: false,
             journal_skip: 0,
             steamer: None,

@@ -225,7 +225,19 @@ impl Flotsam {
             self.spawned_to += t.gap * rng.range_f32(0.4, 1.6);
             let x = self.spawned_to;
             let half = river.half_width(x);
-            let y = river.center(x) + rng.range_f32(-0.8, 0.8) * half;
+            let mut y = river.center(x) + rng.range_f32(-0.8, 0.8) * half;
+            // Round an island, down one way or the other, and mostly its own kind.
+            let mut own = None;
+            if let Some(fork) = river.fork_at(x)
+                && river.island_half(x) > 0.0
+            {
+                let side: i8 = if rng.chance(0.5) { -1 } else { 1 };
+                let (top, bottom) = river.lane(x, side);
+                y = (top + bottom) * 0.5 + rng.range_f32(-0.35, 0.35) * (bottom - top);
+                if rng.chance(crate::forks::OWN_SHARE) {
+                    own = fork.way(side).kind();
+                }
+            }
             let w = weights(river.region(x));
             let total: u32 = w.iter().sum();
             let mut pick = rng.u32() % total;
@@ -236,6 +248,9 @@ impl Flotsam {
                     break;
                 }
                 pick -= n;
+            }
+            if let Some(k) = own {
+                kind = k;
             }
             // Now and then, past the first miles, someone in the water.
             let rare = rng.u32();
@@ -286,6 +301,8 @@ impl Flotsam {
             let c = river.center(i.pos.x);
             let half = river.half_width(i.pos.x) - i.kind.radius() - 2.0;
             i.pos.y = i.pos.y.clamp(c - half, c + half);
+            // Round an island, carried aside to the nearer way.
+            i.pos.y = river.keep_in_channel(i.pos.x, i.pos.y, i.kind.radius() + 2.0);
         }
     }
 

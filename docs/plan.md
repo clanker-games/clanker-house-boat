@@ -72,3 +72,11 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 - Twelve kinds by region, season, night and fishing holes, with weights; food by weight; junk.
 - The voyage book on `{shift}` with its pages turned by left and right: the log and the fish book. The crew's catches fill the book too.
 - Check: a patient player lands most fish in a test; tests for the strike too soon, too late, a snap, slack, build mode and watching; the book kept in a save.
+
+### M21. Forks and the river map
+
+- Five forks a lap after every other landmark: the river widens round a wooded island; both ways meet below it. Six ways (timber, wreck, orchard, reeds, spring, fishing hole), two different ones per fork from the seed.
+- Down each way most flotsam is its good; a fishing hole makes the crew's catches come twice as often.
+- The river map as the book's first page, with picks by up and down or a tap; the helm's own pick by the scarcest good, told in the log and kept.
+- Steamers, regattas, ice and the water life keep off the islands.
+- Check: tests for the island and lanes, the helm taking either way without grounding, the auto pick, the map's keys and taps, the flotsam share, and determinism.

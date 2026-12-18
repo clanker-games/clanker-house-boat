@@ -235,14 +235,15 @@ pub fn log(w: &World, d: &mut DrawList) {
 
 /// The voyage log: how far, who is aboard, what has been passed, and the
 /// notes found in bottles, latest first.
-fn journal(w: &World, d: &mut DrawList) {
+pub(crate) fn journal(w: &World, d: &mut DrawList) {
     if !w.journal {
         return;
     }
     d.camera(Vec2::ZERO);
-    if w.page == crate::BookPage::Fish {
-        fish_page(w, d);
-        return;
+    match w.page {
+        crate::BookPage::Fish => return fish_page(w, d),
+        crate::BookPage::Map => return crate::map::draw(w, d, |d, p| book_head(w, d, p)),
+        crate::BookPage::Log => {}
     }
     let wide = 420.0;
     let most = ((wide - 20.0) / 8.0) as usize;
@@ -339,7 +340,7 @@ fn journal(w: &World, d: &mut DrawList) {
     let tall = 16.0 + 11.0 * lines.len() as f32 + 4.0;
     let left = ((crate::VIEW_W - wide) * 0.5).floor();
     let top = ((crate::VIEW_H - tall) * 0.5).floor();
-    d.rect(Rect::new(left, top, wide, tall), PANEL)
+    d.rect(Rect::new(left, top, wide, tall), BOOK)
         .tag("journal", 0);
     d.rect_outline(Rect::new(left, top, wide, tall), WOOD3)
         .tag("journal", 0);
@@ -371,10 +372,17 @@ fn book_head(w: &World, d: &mut DrawList, panel: Rect) {
     let mut x = panel.x + 6.0;
     for (i, page) in crate::BookPage::ALL.iter().enumerate() {
         let name = match page {
-            crate::BookPage::Log => "VOYAGE LOG",
-            crate::BookPage::Fish => "FISH BOOK",
+            crate::BookPage::Map => "MAP",
+            crate::BookPage::Log => "LOG",
+            crate::BookPage::Fish => "FISH",
         };
         let on = *page == w.page;
+        // An unseen box round the tab, so a tap or click on it turns there.
+        d.rect(
+            Rect::new(x - 3.0, panel.y + 1.0, 8.0 * name.len() as f32 + 6.0, 15.0),
+            Color::rgba(0, 0, 0, 0),
+        )
+        .tag("book_tab_hit", i as u32);
         d.text(
             vec2(x, panel.y + 4.0),
             name,
@@ -392,7 +400,7 @@ fn book_head(w: &World, d: &mut DrawList, panel: Rect) {
     }
     let close = "< > PAGES  {shift} CLOSES";
     d.text(
-        vec2(panel.right() - 6.0 - 8.0 * 22.0, panel.y + 4.0),
+        vec2(panel.right() - 6.0 - 8.0 * 23.0, panel.y + 4.0),
         close,
         STONE3,
     )
@@ -409,7 +417,7 @@ fn fish_page(w: &World, d: &mut DrawList) {
     let left = ((crate::VIEW_W - wide) * 0.5).floor();
     let top = ((crate::VIEW_H - tall) * 0.5).floor();
     let panel = Rect::new(left, top, wide, tall);
-    d.rect(panel, PANEL).tag("journal", 0);
+    d.rect(panel, BOOK).tag("journal", 0);
     d.rect_outline(panel, WOOD3).tag("journal", 0);
     book_head(w, d, panel);
     for (i, &kind) in Kind::FISH.iter().enumerate() {
@@ -468,6 +476,8 @@ fn wrap(text: &str, most: usize) -> Vec<String> {
 
 /// The ink behind the HUD's words, see-through so it holds over fog and rain.
 pub const PANEL: Color = Color::rgba(26, 28, 44, 210);
+/// The open book: near solid, so the river does not show through the words.
+pub const BOOK: Color = Color::rgba(26, 28, 44, 246);
 
 /// While watching: who is aboard and what each is doing, bottom right.
 fn crew_panel(w: &World, d: &mut DrawList) {
@@ -614,6 +624,34 @@ fn water(w: &World, d: &mut DrawList) {
         if !(h >> 4).is_multiple_of(5) {
             d.rect(Rect::new(x, bottom - 1.0, STRIP, 1.0), WATER4)
                 .tag("foam", 1);
+        }
+        // An island where the river forks: shallows, a lip of bank, then land.
+        let ih = river.island_half(mid);
+        if ih > 0.0 {
+            let land = land_colors(region, w.season())[2];
+            let shallow = (ih * 0.3).min(8.0);
+            d.rect(
+                Rect::new(x, c - ih - shallow, STRIP, ih * 2.0 + shallow * 2.0),
+                WATER3,
+            )
+            .tag("island", 0);
+            if ih > 3.0 {
+                d.rect(Rect::new(x, c - ih, STRIP, ih * 2.0), bank_light)
+                    .tag("island", 1);
+                let lip = (ih * 0.25).min(5.0) + jt * 0.5;
+                if ih > lip + 1.0 {
+                    d.rect(Rect::new(x, c - ih + lip, STRIP, (ih - lip) * 2.0), land)
+                        .tag("island", 2);
+                }
+                d.rect(Rect::new(x, c + ih - 2.0, STRIP, 2.0), bank_dark)
+                    .tag("island", 3);
+                if !(h >> 8).is_multiple_of(4) {
+                    d.rect(Rect::new(x, c - ih - 1.0, STRIP, 1.0), FOAM)
+                        .tag("island", 4);
+                    d.rect(Rect::new(x, c + ih, STRIP, 1.0), FOAM)
+                        .tag("island", 4);
+                }
+            }
         }
         x += STRIP;
     }
@@ -838,7 +876,7 @@ pub fn trees_in(river: &River, area: Rect) -> Vec<Tree> {
             let y = cy as f32 * size + unit(hash(h, 2)) * size;
             let region = river.region(x);
             let (thick, pine) = tree_kind(region);
-            let away = (y - river.center(x)).abs() - river.half_width(x);
+            let away = river.dry_distance(x, y);
             // Fewer right at the water, more further back.
             let near = (away / 80.0).clamp(0.3, 1.0);
             if unit(h) > thick * near {

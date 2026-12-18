@@ -11,6 +11,9 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- The river forks round a wooded island five times a lap. Each way favors one good: a timber run, a wreck channel, an orchard reach, a reed cut, a spring channel or a fishing hole, and most of what floats down it is that good.
+- A river map, the first page of the book on Shift: the next eight miles with the regions, the landmarks and each fork's two ways. Up and down, or a tap on a way, pick the way round the next island. Left alone, the helm takes the way to whatever the stores are shortest of, and says so in the log.
+- The book's tabs (MAP, LOG, FISH) can be tapped or clicked to turn to that page.
 - A fishing rod on Z (A on a pad, or the ROD button): hold to swing the cast meter, let go to cast, and press again when the float goes under. Then hold to reel and let go while the fish runs, or the line snaps; a slack line lets it shake the hook. A full cast brings up bigger fish.
 - Twelve kinds of fish, by region, season and time of day: trout and grayling in the highlands, pike in the pines and marsh, catfish and eels at night, salmon in autumn, a rare sturgeon in the delta and a rarer golden carp anywhere. And the odd old boot.
 - A fish book in the voyage book keeps each kind caught, how many and the biggest. The crew's catches go in it too.

@@ -92,6 +92,7 @@ fn the_voyage_log_lists_them_and_the_next() {
     let mut events = Vec::new();
     w.step(&Input::NONE, &mut events);
     w.journal = true;
+    w.page = house_boat::BookPage::Log;
     let mut d = DrawList::default();
     w.draw(&mut d);
     let text: Vec<String> = d

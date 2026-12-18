@@ -99,6 +99,7 @@ impl Ice {
             let c = river.center(f.pos.x);
             let half = (river.half_width(f.pos.x) - f.r - 2.0).max(0.0);
             f.pos.y = f.pos.y.clamp(c - half, c + half);
+            f.pos.y = river.keep_in_channel(f.pos.x, f.pos.y, f.r + 2.0);
         }
         let behind = view_left - 160.0;
         self.floes.retain(|f| f.pos.x > behind && f.r >= 3.0);
@@ -139,6 +140,7 @@ impl Ice {
             let c = river.center(f.pos.x);
             let half = (river.half_width(f.pos.x) - f.r - 2.0).max(0.0);
             f.pos.y = (f.pos.y + side * 2.5).clamp(c - half, c + half);
+            f.pos.y = river.keep_in_channel(f.pos.x, f.pos.y, f.r + 2.0);
         }
         out
     }

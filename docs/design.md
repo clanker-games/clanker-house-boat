@@ -82,16 +82,17 @@ After mile 13 the landmarks come round again, spaced wider, with small changes.
 
 - Arrows or WASD: steer when the boat is in view; move the build cursor in build mode.
 - Mouse: click flotsam to hook it, click the build bar, click a cell to build, right click to clear a room, click a floor's tab to show that floor, click DONE to leave build mode.
-- Outside build mode: `{a}` the rod, `{b}` the anchor, `{shift}` the river map, `{start}` build mode, left and right the pace. The voyage log is a page of the map and has its own button.
+- Outside build mode: `{a}` the rod, `{b}` the anchor, `{shift}` the book (the river map, the voyage log and the fish book), `{start}` build mode, left and right the pace.
 - `{a}` (Z / Space) in build mode: build what the bar has selected at the cursor, or clear the cell with REMOVE picked. `{b}` (X): the next floor up, round to the deck. `{b}` held: left and right pick a piece of the bar, up and down a floor, so a controller needs no digits. `{start}` (Enter): open or close build mode. Digits and the wheel pick a piece. An arrow held walks the cursor.
 - The bar dims a piece that has no place on the floor shown, and its line says why before the player tries.
 
 ## Forks and the river map
 
-- Five times a lap, a little after the barge, the lock, the heron colony, the mill and the festival, the river widens and splits round a long wooded island for about three quarters of a mile. The two ways meet again below it, so the boat still only goes downstream.
+- Five times a lap, a little after the barge, the lock, the heron colony, the mill and the festival, the river widens and splits round a long wooded island for most of a mile. The two ways meet again below it, so the boat still only goes downstream.
 - Each way has a character that favors one good: a timber run (driftwood), a wreck channel (crates and scrap), an orchard reach (baskets of windfalls), a reed cut (bundles of cloth), a spring channel (barrels of water) and a fishing hole (fish bite fast and run big). A fork's two ways are always different, made from the seed.
-- The river map ({shift}, or the MAP button) shows the next miles ahead as a chart: the landmarks, the regions, and each fork with its two ways. Up and down pick the way for the next fork. Left and right turn the page to the voyage log and the fish book.
-- The helm takes the way picked. Left alone, it picks the way whose good the stores are shortest of. A player who steers into the other channel by hand simply goes that way.
+- The river map is the first page of the book ({shift}, or the BOOK button). It shows the next eight miles as a chart: the regions, the landmarks, and each fork with its two ways and what each brings. Up and down, or a tap on a way, pick the way round the next island. Left and right, or a tap on a tab, turn to the voyage log and the fish book.
+- The helm takes the way picked. Left alone, it picks the way whose good the stores are shortest of for their room, says so in the log when the fork comes near, and keeps to it. A player who steers into the other channel by hand simply goes that way.
+- Down each way, most of what floats is that way's good. Steamers wait until the river is past an island to overtake, regattas don't race round one, and ice floes keep to the channels.
 
 ## Fishing
 
@@ -122,3 +123,6 @@ Slots (3). The game saves at each dawn and after each landmark. A save keeps the
 | Can a cast land on the bank? | No. However hard it is thrown it lands short of the bank, and the float drifts in as the river narrows; a full meter is a long cast that brings up bigger fish. |
 | Does fishing stop the boat? | No. The helm takes over after ten seconds as ever, the pace drops to plain while a line is out, and the camera does not go to watching. |
 | Do the crew's catches count in the fish book? | Yes, so a watched voyage fills it too. Only a new kind or a record gets a log line. |
+| How many forks, and where? (2026-12-18) | Five a lap, after every other landmark, each about a mile long. The first is always the timber run or the orchard reach, to learn on; the rest come from the seed. |
+| Which way does the helm take when nobody picks? | The way to the good the stores are shortest of for their room, settled when the log tells of the fork so it does not change its mind on the way in. |
+| What does the book open on? | The river map, since what is ahead is what a player most wants to check. The log and the fish book are a page away. |

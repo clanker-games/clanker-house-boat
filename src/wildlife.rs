@@ -428,6 +428,9 @@ fn mist(w: &World, d: &mut DrawList) {
         let across = unit(hash(h, 2)) * 1.6 - 0.8;
         let sway = 3.0 * trig::sin(t * 0.004 + unit(hash(h, 3)) * core::f32::consts::TAU);
         let y = w.river.center(x) + across * w.river.half_width(x) + sway;
+        if !w.river.in_water(vec2(x, y)) {
+            continue;
+        }
         let long = 40.0 + unit(hash(h, 4)) * 50.0;
         if y < cam.y - 20.0 || y > cam.y + crate::VIEW_H + 20.0 {
             continue;
@@ -486,6 +489,9 @@ fn leaves(w: &World, d: &mut DrawList) {
         let across = unit(hash(h, 2)) * 1.7 - 0.85;
         let bob = trig::sin(t * 0.03 + unit(hash(h, 3)) * core::f32::consts::TAU);
         let y = w.river.center(x) + across * w.river.half_width(x) + bob;
+        if !w.river.in_water(vec2(x, y)) {
+            continue;
+        }
         let p = fl(vec2(x, y));
         if p.y < cam.y - 10.0 || p.y > cam.y + crate::VIEW_H + 10.0 {
             continue;

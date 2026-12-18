@@ -51,7 +51,7 @@ pub fn index_of(x: f32, size: f32) -> i32 {
     (x / size).floor() as i32
 }
 
-fn smooth(t: f32) -> f32 {
+pub fn smooth(t: f32) -> f32 {
     let t = t.clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
 }
@@ -250,6 +250,10 @@ impl River {
         {
             return ReachKind::Straight;
         }
+        // A fork runs straight and calm round its island.
+        if !crate::forks::between(self.seed, x0 - REACH * 0.5, x0 + REACH * 1.5).is_empty() {
+            return ReachKind::Straight;
+        }
         let region = self.region(n as f32 * REACH + REACH * 0.5);
         let r = unit(hash(self.seed ^ 0xA11, n as u32));
         let rapids = region.rapids();
@@ -357,10 +361,14 @@ impl River {
             self.width_point(k + 2),
             t,
         );
+        let fork = self
+            .fork_at(x)
+            .map_or(0.0, |f| crate::forks::widening(&f, x) * crate::forks::WIDEN);
         self.base_half_width
             * wobble
             * self.reach_blend(x, ReachKind::width)
             * self.region_blend(x, Region::width)
+            * (1.0 + fork)
     }
 
     /// The top edge of the water at x.
@@ -373,15 +381,67 @@ impl River {
         self.center(x) + self.half_width(x)
     }
 
-    /// Whether a point is in the water.
     /// The edges of the open water across `x` around the point at `y`: the
-    /// banks, or a bank and an island where the river forks.
-    pub fn channel_edges(&self, x: f32, _y: f32) -> (f32, f32) {
-        (self.top(x), self.bottom(x))
+    /// banks, or a bank and the island where the river forks.
+    pub fn channel_edges(&self, x: f32, y: f32) -> (f32, f32) {
+        self.lane(x, if y < self.center(x) { -1 } else { 1 })
     }
 
+    /// `y` moved into the open water at `x`, `margin` clear of the banks and
+    /// any island: off an island to its nearer side.
+    pub fn keep_in_channel(&self, x: f32, y: f32, margin: f32) -> f32 {
+        let (a, b) = self.channel_edges(x, y);
+        if b - a <= margin * 2.0 {
+            return (a + b) * 0.5;
+        }
+        y.clamp(a + margin, b - margin)
+    }
+
+    /// The water across `x` on one side of an island, -1 above it and 1 below:
+    /// from bank to bank where there is no island.
+    pub fn lane(&self, x: f32, side: i8) -> (f32, f32) {
+        let ih = self.island_half(x);
+        if ih <= 0.0 {
+            return (self.top(x), self.bottom(x));
+        }
+        let c = self.center(x);
+        if side < 0 {
+            (self.top(x), c - ih)
+        } else {
+            (c + ih, self.bottom(x))
+        }
+    }
+
+    /// The fork whose widened stretch holds x.
+    pub fn fork_at(&self, x: f32) -> Option<crate::forks::Fork> {
+        crate::forks::at(self.seed, x)
+    }
+
+    /// The island's half height at x, 0 where there is none.
+    pub fn island_half(&self, x: f32) -> f32 {
+        match self.fork_at(x) {
+            Some(f) => {
+                crate::forks::ISLAND * self.base_half_width * crate::forks::island_shape(&f, x)
+            }
+            None => 0.0,
+        }
+    }
+
+    /// Whether a point is in the water.
     pub fn in_water(&self, p: Vec2) -> bool {
-        (p.y - self.center(p.x)).abs() < self.half_width(p.x)
+        let dy = (p.y - self.center(p.x)).abs();
+        dy < self.half_width(p.x) && dy >= self.island_half(p.x)
+    }
+
+    /// How far a point on land is from the water, px; 0 or less in it.
+    pub fn dry_distance(&self, x: f32, y: f32) -> f32 {
+        let dy = (y - self.center(x)).abs();
+        let ih = self.island_half(x);
+        if ih > 0.0 && dy < ih {
+            ih - dy
+        } else {
+            dy - self.half_width(x)
+        }
     }
 
     /// The current at x, as a share of the base current.

@@ -58,8 +58,10 @@ pub fn way_past(boat: &Boat, river: &River) -> Option<(f32, f32)> {
         let x = hull.x - 200.0 + k as f32 * 100.0;
         river.half_width(x) * 2.0 >= need
     });
-    // Not through rocks, where the houseboat gets knocked about.
+    // Not through rocks, where the houseboat gets knocked about, and not near
+    // a fork, where an island would part the two.
     if !wide
+        || !crate::forks::between(river.seed, hull.x - 1500.0, hull.right() + 3000.0).is_empty()
         || !river
             .rocks_between(hull.x - 200.0, hull.right() + 1300.0)
             .is_empty()

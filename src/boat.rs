@@ -278,26 +278,41 @@ impl Boat {
     }
 }
 
+/// The most an island pushes the hull aside in a step, px: a boat that runs
+/// onto its head slides off one way or the other.
+pub const ISLAND_PUSH: f32 = 6.0;
+
 /// What steers the boat this step: up and down, -1 to 1.
-pub fn autopilot(boat: &Boat, river: &River, look: f32, want_y: Option<f32>) -> f32 {
+///
+/// Where the river forks, `side` picks the way round the island: -1 above it,
+/// 1 below. Elsewhere it changes nothing.
+pub fn autopilot(boat: &Boat, river: &River, look: f32, want_y: Option<f32>, side: i8) -> f32 {
     let hull = boat.hull_rect();
     let cy = hull.center().y;
     let ahead = hull.right() + look * 0.5;
-    // Aim for the middle of the water a little ahead.
-    let mut target = river.center(ahead);
+    // Aim for the middle of the water a little ahead, or of the way picked
+    // when an island is coming.
+    let far = ahead + 260.0;
+    let aim_x = if river.island_half(far) > 0.0 && river.island_half(ahead) <= 0.0 {
+        far
+    } else {
+        ahead
+    };
+    let (top, bottom) = river.lane(aim_x, side);
+    let mut target = (top + bottom) * 0.5;
     // A thing worth catching pulls the aim toward it, but never past the water's edge.
     if let Some(y) = want_y {
-        let room = river.half_width(ahead) - hull.h * 0.5 - 8.0;
-        target = y.clamp(
-            river.center(ahead) - room.max(0.0),
-            river.center(ahead) + room.max(0.0),
-        );
+        let (top, bottom) = river.lane(ahead, side);
+        let mid = (top + bottom) * 0.5;
+        let room = (bottom - top) * 0.5 - hull.h * 0.5 - 8.0;
+        target = y.clamp(mid - room.max(0.0), mid + room.max(0.0));
     }
     // Keep inside the water at the boat's own x and ahead.
     let (mut lo, mut hi) = (f32::MIN, f32::MAX);
     for x in [hull.x, hull.center().x, hull.right(), ahead] {
-        lo = lo.max(river.top(x) + hull.h * 0.5 + 6.0);
-        hi = hi.min(river.bottom(x) - hull.h * 0.5 - 6.0);
+        let (top, bottom) = river.lane(x, side);
+        lo = lo.max(top + hull.h * 0.5 + 6.0);
+        hi = hi.min(bottom - hull.h * 0.5 - 6.0);
     }
     if lo > hi {
         let mid = (lo + hi) * 0.5;
@@ -437,6 +452,24 @@ pub fn drift(boat: &mut Boat, river: &River, steer: f32, current: f32, t: &BoatT
         if over_bottom > push.abs() && over_bottom > 0.0 {
             push = -over_bottom;
             at = (x, hull.bottom() - 1.0);
+        }
+        // An island in the middle: push the hull back to the side it is on.
+        let ih = river.island_half(x);
+        if ih > 0.0 {
+            let c = river.center(x);
+            if hull.center().y < c {
+                let over = (hull.bottom() - (c - ih - 2.0)).min(ISLAND_PUSH);
+                if over > push.abs() && over > 0.0 {
+                    push = -over;
+                    at = (x, hull.bottom() - 1.0);
+                }
+            } else {
+                let over = (c + ih + 2.0 - hull.y).min(ISLAND_PUSH);
+                if over > push.abs() && over > 0.0 {
+                    push = over;
+                    at = (x, hull.y);
+                }
+            }
         }
     }
     if push != 0.0 {

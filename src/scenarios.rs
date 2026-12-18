@@ -107,6 +107,29 @@ pub fn build(world: &mut World, name: &str) {
             world.tuning.build.auto = false;
             world.idle = world.tuning.camera.idle_helm;
         }
+        // The homestead boat a little before the fork after landmark number N:
+        // `fork1`, `fork3` and so on.
+        other if other.starts_with("fork") => {
+            world.dog_mile = u32::MAX;
+            world.steamer_mile = u32::MAX;
+            let n: u32 = other[4..]
+                .parse()
+                .unwrap_or_else(|_| panic!("no scenario named {other}"));
+            let fork = crate::forks::of(world.river.seed, n)
+                .unwrap_or_else(|| panic!("no fork after landmark {n}"));
+            homestead(world);
+            world.idle = world.tuning.camera.idle_helm;
+            move_to(world, n + 1);
+            let center = world.boat.center();
+            let x = fork.x0 - 1400.0;
+            let y = world.river.center(x);
+            world.boat.pos += vec2(x - center.x, y - center.y);
+            world.flotsam.items.clear();
+            world.flotsam.spawned_to = x - 300.0;
+            world.landmarks.next = n + 1;
+            world.camera_y = y - crate::VIEW_H * 0.5;
+            world.step_camera_now();
+        }
         // The homestead boat a little before landmark number N: `near0` to `near9`.
         other if other.starts_with("near") => {
             world.dog_mile = u32::MAX;
