@@ -2078,6 +2078,8 @@ impl Game for World {
             Event::Run { .. } => "reel_run",
             Event::Snapped => "snapped",
             Event::Caught { new: true, .. } => "caught_new",
+            // The crew's own catch already flaps on the boards as `Fish`.
+            Event::Caught { by_rod: false, .. } => return None,
             Event::Caught { .. } => "fish",
             Event::Mile { .. }
             | Event::Repaired { .. }

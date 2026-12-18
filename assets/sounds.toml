@@ -27,7 +27,7 @@ cast = { preset = "whoosh", pitch = 1.1, stretch = 0.8, energy = -38, vary = 1.0
 plop = { preset = "splat", pitch = 1.9, stretch = 0.5, energy = -42, vary = 1.0 }  # the float dropping on the water
 bite = { preset = "pluck", pitch = 1.6, stretch = 0.6, energy = -33, vary = 0.5 }  # the float pulled under: strike now
 reel_run = { preset = "drag", pitch = 1.9, stretch = 0.9, energy = -37, vary = 0.8 }  # the reel paying out as a fish runs
-snapped = { preset = "knock", pitch = 1.8, stretch = 0.4, energy = -31, vary = 0.6 }  # the line parting
+snapped = { preset = "knock", pitch = 1.8, stretch = 0.4, energy = -33, vary = 0.6 }  # the line parting
 caught_new = { preset = "bar", pitch = 1.5, energy = -30 }               # a kind of fish never caught before
 [river]           # water along the hull: low, soft, steady
 loop = 4.0
