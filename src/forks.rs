@@ -25,7 +25,7 @@ pub const ISLAND: f32 = 0.8;
 /// Where the island starts, as a share of the way from its landmark to the next.
 pub const START: f32 = 0.42;
 /// The share of floating things down a way that are its own kind.
-pub const OWN_SHARE: f32 = 0.7;
+pub const OWN_SHARE: f32 = 0.8;
 
 /// A way down one side of an island.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

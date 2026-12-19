@@ -32,11 +32,13 @@ impl Kind {
     pub fn yield_of(self, roll: u32) -> Stores {
         let r = roll % 3;
         match self {
-            Kind::Driftwood => Stores::new(2 + r, 0, 0, 0, 0),
-            Kind::Crate => Stores::new(1, 1 + r, 0, 2, 0),
+            // Wood, food and cloth come mostly from stops at the bank now: what
+            // floats down is a handful, not a load.
+            Kind::Driftwood => Stores::new(1 + r % 2, 0, 0, 0, 0),
+            Kind::Crate => Stores::new(0, 1 + r, 0, 1, 0),
             Kind::Barrel => Stores::new(0, 1, 0, 0, 3 + r),
-            Kind::Bundle => Stores::new(0, 0, 2 + r, 0, 0),
-            Kind::Basket => Stores::new(0, 0, 0, 3 + r, 0),
+            Kind::Bundle => Stores::new(0, 0, 1 + r % 2, 0, 0),
+            Kind::Basket => Stores::new(0, 0, 0, 1 + r % 2, 0),
             Kind::Scrap => Stores::new(0, 2 + r, 0, 0, 0),
             Kind::Castaway | Kind::Dog | Kind::Bottle => Stores::new(0, 0, 0, 0, 0),
         }
@@ -112,12 +114,12 @@ const KINDS: [Kind; 6] = [
 
 fn weights(region: Region) -> [u32; 6] {
     match region {
-        Region::Highland => [10, 1, 1, 0, 1, 1],
-        Region::Pines => [10, 2, 1, 1, 1, 1],
-        Region::Farmland => [5, 3, 2, 2, 4, 1],
-        Region::Town => [3, 4, 3, 3, 2, 4],
-        Region::Marsh => [6, 1, 1, 2, 3, 2],
-        Region::Delta => [4, 3, 2, 2, 2, 3],
+        Region::Highland => [2, 1, 2, 0, 1, 2],
+        Region::Pines => [2, 2, 2, 1, 1, 2],
+        Region::Farmland => [1, 3, 3, 1, 1, 2],
+        Region::Town => [1, 4, 3, 1, 1, 4],
+        Region::Marsh => [1, 1, 2, 1, 1, 2],
+        Region::Delta => [1, 3, 3, 1, 1, 3],
     }
 }
 

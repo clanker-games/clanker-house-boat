@@ -8,10 +8,12 @@ use house_boat::{Event, Tuning, World};
 
 fn run(start: &str, steps: u32, seed: u64) -> (World, Vec<Event>) {
     let script = Script::parse_inline(&format!("wait:{steps}")).unwrap();
-    let tuning = Tuning {
+    let mut tuning = Tuning {
         start: start.into(),
         ..Tuning::default()
     };
+    // No stops at the bank on the way, so the landmark comes in time.
+    tuning.shore.auto = false;
     let run = Run::<World>::new(seed, tuning, script);
     let mut runner = run.runner();
     for i in 0..steps {

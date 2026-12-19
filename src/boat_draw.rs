@@ -916,7 +916,10 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
         } else {
             0.0
         };
-        let p = crate::draw::fl(m.world(&w.boat) + off) + vec2(sway, 0.0);
+        let p = match m.land {
+            Some(at) => crate::draw::fl(at),
+            None => crate::draw::fl(m.world(&w.boat) + off) + vec2(sway, 0.0),
+        };
         let skin = SKIN[(m.look % 4) as usize];
         let hair = HAIR[((m.look / 4) % 5) as usize];
         let shirt = SHIRT[((m.look / 20) % 6) as usize];
@@ -1038,6 +1041,9 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
                 .tag("party_hat", id);
             d.rect(Rect::new(p.x, p.y - 8.0, 1.0, 1.0), WHITE)
                 .tag("party_hat", id);
+        }
+        if m.land.is_some() {
+            crate::moor::draw_tool(w, d, m, p);
         }
         if m.job == crate::crew::Job::Fish && m.path.is_empty() {
             let t = w.tick as f32 / 60.0 + id as f32;

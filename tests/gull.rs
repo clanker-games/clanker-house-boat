@@ -64,7 +64,10 @@ fn someone_walking_close_puts_the_gull_up() {
     until_sitting(&mut w);
     let g = w.gull.clone().expect("gull");
     let perch = house_boat::gull::perch(&w.boat, &g);
+    w.moor = None;
     let m = &mut w.crew[0];
+    m.land = None;
+    m.job = house_boat::crew::Job::Free;
     m.floor = g.floor;
     m.at = vec2(g.col as f32 + 0.5, g.row as f32 + 0.5);
     m.path.clear();

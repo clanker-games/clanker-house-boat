@@ -24,6 +24,7 @@ pub mod landmarks_draw;
 pub mod lessons;
 pub mod map;
 pub mod milestones;
+pub mod moor;
 pub mod pet;
 pub mod plans;
 pub mod river;
@@ -70,6 +71,22 @@ pub struct Tuning {
     pub day: DayTuning,
     pub build: BuildTuning,
     pub crew: CrewTuning,
+    #[serde(default)]
+    pub shore: ShoreTuning,
+}
+
+/// Stops at the bank.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ShoreTuning {
+    /// Whether the helm ties up at the bank by itself while the boat is left alone.
+    pub auto: bool,
+}
+
+impl Default for ShoreTuning {
+    fn default() -> Self {
+        ShoreTuning { auto: true }
+    }
 }
 
 /// The clock and the fishing.
@@ -196,7 +213,10 @@ pub enum Event {
     Festival,
     /// A paddle steamer overtook the boat and sounded its whistle.
     Steamer { x: f32, y: f32 },
-    /// The crew picked berries or cut reeds from the bank.
+    /// The boat tied up at the bank (`tied`), or cast off again.
+    Moored { tied: bool, x: f32, y: f32 },
+    /// Ashore, the crew picked a handful of berries, chopped a log or cut an
+    /// armful of reeds.
     Picked {
         growth: shore::Growth,
         x: f32,
@@ -411,6 +431,15 @@ pub struct World {
     pub plans: Vec<plans::Plan>,
     #[serde(default)]
     pub plan_ids: u32,
+    /// A stop at the bank, while the boat is tied up.
+    #[serde(default)]
+    pub moor: Option<moor::Mooring>,
+    /// Steps before the helm ties up again by itself.
+    #[serde(default)]
+    pub moor_wait: u32,
+    /// Stops at the bank so far.
+    #[serde(default)]
+    pub stops: u32,
 }
 
 /// The pages of the book opened with {shift}.
@@ -478,7 +507,7 @@ impl World {
             let want = clear
                 .or_else(|| self.ice.dodge(&self.boat, &self.river))
                 .or_else(|| towns::alongside(self))
-                .or_else(|| self.flotsam.wanted_ahead(&self.boat, &self.stores, &caps))
+                // The bank first: a stop there is where most goods come from.
                 .or_else(|| {
                     self.shore.wanted_ahead(
                         &self.boat,
@@ -487,7 +516,8 @@ impl World {
                         &self.stores,
                         &caps,
                     )
-                });
+                })
+                .or_else(|| self.flotsam.wanted_ahead(&self.boat, &self.stores, &caps));
             boat::autopilot(&self.boat, &self.river, 220.0, want, self.helm_side())
         } else {
             0.0
@@ -1297,7 +1327,7 @@ impl World {
             return;
         }
         let mile = self.mile();
-        if mile < self.steamer_mile as f32 || self.anchor.down {
+        if mile < self.steamer_mile as f32 || self.anchor.down || self.moor.is_some() {
             return;
         }
         let hull = self.boat.hull_rect();
@@ -1317,43 +1347,6 @@ impl World {
             boat_off,
         ));
         self.say("A paddle steamer is coming up behind.");
-    }
-
-    /// Picks a bush or a reed bed the hull brushes past.
-    fn step_shore(&mut self, events: &mut Vec<Event>) {
-        if self.crew.is_empty() {
-            return;
-        }
-        let Some(p) = self
-            .shore
-            .in_reach(&self.boat, &self.river, self.season(), shore::REACH)
-        else {
-            return;
-        };
-        // With the stores full the crew leave it for whoever comes next.
-        let caps = stores::caps(&self.boat);
-        let good = p.growth.good();
-        if self.stores.get(good) >= caps.get(good) {
-            return;
-        }
-        self.shore.pick(p.slot);
-        let got = self.stores.add(good, p.growth.amount(), &caps);
-        self.flotsam.popups.push(flotsam::Popup {
-            pos: p.pos,
-            good,
-            amount: got,
-            age: 0,
-        });
-        let who = self.crew[p.slot.unsigned_abs() as usize % self.crew.len()].name();
-        self.say(match p.growth {
-            shore::Growth::Berries => format!("{who} picked berries off the bank."),
-            shore::Growth::Reeds => format!("{who} cut an armful of reeds."),
-        });
-        events.push(Event::Picked {
-            growth: p.growth,
-            x: p.pos.x,
-            y: p.pos.y,
-        });
     }
 
     pub fn say(&mut self, text: impl Into<String>) {
@@ -1554,13 +1547,20 @@ impl World {
 
         let steer = self.steer(input);
         let current = self.current();
-        let knock = boat::drift(
-            &mut self.boat,
-            &self.river,
-            steer,
-            current,
-            &self.tuning.boat,
-        );
+        // Tied up at the bank, the boat holds where it is.
+        let knock = if self.moor.is_some() {
+            self.boat.vx = 0.0;
+            self.boat.vy = 0.0;
+            Knock::None
+        } else {
+            boat::drift(
+                &mut self.boat,
+                &self.river,
+                steer,
+                current,
+                &self.tuning.boat,
+            )
+        };
         if let Knock::Hit { col, row, rock } = knock
             && let Some((c, r)) = boat::nearest_hull_cell(&self.boat, col, row)
         {
@@ -1579,13 +1579,18 @@ impl World {
             });
         }
         self.hold_at_lock(events);
-        self.step_shore(events);
         if self.step_journal(input, &pressed, events) {
             pressed.a = false;
             pressed.b = false;
             pressed.mouse_left = false;
         }
         if self.step_rod(input, &pressed, events) {
+            pressed.mouse_left = false;
+        }
+        let on_button = World::screen_pointer(input).is_some_and(|p| anchor_rect().contains(p));
+        let asked = !self.build.open && (pressed.b || (pressed.mouse_left && on_button));
+        if moor::press(self, asked, events) {
+            pressed.b = false;
             pressed.mouse_left = false;
         }
         self.step_anchor(input, &pressed, events);
@@ -1599,6 +1604,7 @@ impl World {
         self.step_traffic(events);
         self.step_living(events);
         self.step_plans(events);
+        moor::step(self, events);
         for m in &mut self.crew {
             crew::settle(m, &self.boat);
         }
@@ -2245,6 +2251,9 @@ impl Game for World {
             purse: towns::Purse::default(),
             plans: Vec::new(),
             plan_ids: 0,
+            moor: None,
+            moor_wait: 0,
+            stops: 0,
             journal: false,
             journal_skip: 0,
             steamer: None,
@@ -2322,7 +2331,13 @@ impl Game for World {
             Event::Landmark { .. } => "landmark",
             Event::LockOpened { .. } | Event::FerryCrossed { .. } => "lock",
             Event::Festival | Event::Milestone { .. } | Event::Wedding | Event::Birthday => "gift",
+            Event::Picked {
+                growth: shore::Growth::Timber,
+                ..
+            } => "chop",
             Event::Picked { .. } => "picked",
+            Event::Moored { tied: true, .. } => "moored",
+            Event::Moored { tied: false, .. } => "anchor_up",
             Event::Thunder { near: true } => "thunder_near",
             Event::Thunder { near: false } => "thunder_far",
             Event::Steamer { .. } => "whistle",
@@ -2352,6 +2367,7 @@ impl Game for World {
             | Event::Iced { x, y }
             | Event::Landed { x, y, .. }
             | Event::Picked { x, y, .. }
+            | Event::Moored { x, y, .. }
             | Event::Steamer { x, y }
             | Event::Plop { x, y }
             | Event::Bite { x, y }

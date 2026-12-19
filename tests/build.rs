@@ -113,6 +113,7 @@ fn build_mode_builds_at_the_cursor_with_the_keys() {
     // The crew's own building off, so the stores tell only of this piece.
     let mut tuning = Tuning::default();
     tuning.build.auto = false;
+    tuning.shore.auto = false;
     let run = Run::<World>::new(1, tuning, script);
     let mut runner = run.runner();
     runner.run_to(run.end());

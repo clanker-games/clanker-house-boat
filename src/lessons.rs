@@ -1,5 +1,6 @@
 //! The first trip's lesson: hook something, open build mode, build a bed, then
-//! leave the boat to itself. Its line shows under the stores row.
+//! leave the boat to itself; and the first stop at the bank. Their line shows
+//! under the stores row.
 
 use crate::World;
 use crate::boat::Room;
@@ -73,7 +74,27 @@ const FIRST_TRIP: Lesson<World> = Lesson::new(
     ],
 );
 
-pub const LESSONS: &[Lesson<World>] = &[FIRST_TRIP];
+/// The first time the boat drifts close beside something to gather on the bank.
+const FIRST_STOP: Lesson<World> = Lesson::new(
+    "first_stop",
+    |w| w.tuning.start == "voyage" && w.stops == 0 && crate::moor::spot(w).is_some(),
+    &[
+        Step::new(
+            "first_stop_tie_up",
+            "by berries, trees or reeds on the bank to tie up",
+            |w| w.stops > 0,
+        )
+        .key(buttons::B)
+        .marker(|w| crate::moor::spot(w).map(|p| Marker::Over(p.pos - vec2(0.0, 8.0)))),
+        Step::new(
+            "first_stop_ashore",
+            "The crew go ashore and bring it back; {b} calls them early",
+            |w| w.stops > 0 && w.moor.is_none(),
+        ),
+    ],
+);
+
+pub const LESSONS: &[Lesson<World>] = &[FIRST_TRIP, FIRST_STOP];
 
 /// The bar the lesson's line shows in, under the stores row.
 pub const BAR: HintBar = HintBar::new(Rect::new(0.0, 24.0, crate::VIEW_W, 11.0));

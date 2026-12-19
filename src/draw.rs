@@ -77,6 +77,7 @@ pub fn world(w: &World, d: &mut DrawList) {
     crate::towns_draw::town(w, d);
     crate::wildlife::low(w, d);
     anchor_rope(w, d);
+    crate::moor::draw_low(w, d);
     flotsam(w, d);
     crate::ice::draw(
         &w.ice,
@@ -89,6 +90,7 @@ pub fn world(w: &World, d: &mut DrawList) {
     crate::gull::draw(w, d);
     crate::wedding::draw(w, d);
     trees(w, d);
+    crate::moor::draw_high(w, d);
     crate::landmarks_draw::high(w, d);
     crate::wildlife::high(w, d);
     lights(w, d);
@@ -946,6 +948,14 @@ fn shore(w: &World, d: &mut DrawList) {
     for p in patches_between(&w.river, cam.x - 12.0, cam.x + VIEW_W + 12.0) {
         let n = p.slot as u32;
         let full = bears(p.growth, season) && !w.shore.is_picked(p.slot);
+        // How much is still on it: all of it, none once picked, and while the
+        // crew are at it, what they have left.
+        let share = match &w.moor {
+            Some(m) if m.slot == p.slot => m.left as f32 / m.total.max(1) as f32,
+            _ if full => 1.0,
+            _ => 0.0,
+        };
+        let full = share > 0.0;
         let at = p.pos;
         match p.growth {
             Growth::Berries => {
@@ -964,6 +974,7 @@ fn shore(w: &World, d: &mut DrawList) {
                     d.circle(at + vec2(-1.0, -2.0), 2.0, SNOW1).tag("bush", n);
                 }
                 if full {
+                    let shown = (6.0 * share).ceil() as usize;
                     let berries = [
                         (-3.0, -1.0),
                         (0.0, -3.0),
@@ -972,7 +983,7 @@ fn shore(w: &World, d: &mut DrawList) {
                         (2.0, 2.0),
                         (-3.0, 2.0),
                     ];
-                    for (k, off) in berries.into_iter().enumerate() {
+                    for (k, off) in berries.into_iter().enumerate().take(shown) {
                         let c = if k % 2 == 0 { ROOF3 } else { ROOF2 };
                         d.rect(Rect::new(at.x + off.0, at.y + off.1, 1.0, 1.0), c)
                             .tag("berry", n);
@@ -989,8 +1000,10 @@ fn shore(w: &World, d: &mut DrawList) {
                     Season::Autumn => (FIELD2, WOOD1),
                     _ => (LEAF4, WOOD1),
                 };
-                let tall = if full { 9.0 } else { 2.0 };
+                let standing = (7.0 * share).ceil() as i32;
                 for k in 0..7 {
+                    let tall = if k < standing { 9.0 } else { 2.0 };
+                    let full = k < standing;
                     let x = at.x - 6.0 + k as f32 * 2.0;
                     let sway = if full {
                         (trig::sin(t * 1.3 + k as f32 + at.x * 0.1) * 1.0).round()
@@ -1004,6 +1017,36 @@ fn shore(w: &World, d: &mut DrawList) {
                         d.rect(Rect::new(x + sway, at.y + 1.0 - h, 1.0, 3.0), head)
                             .tag("shore_reed", n);
                     }
+                }
+            }
+            Growth::Timber => {
+                let chopped = ((1.0 - share) * crate::shore::TREES as f32).round() as u32;
+                let pine = matches!(w.river.region(at.x), Region::Pines | Region::Highland);
+                for k in 0..crate::shore::TREES {
+                    let t = crate::moor::tree_at(at, p.top, k);
+                    let tag = n.wrapping_mul(4).wrapping_add(k);
+                    if k < chopped {
+                        // A stump, the rings showing, and a few chips about it.
+                        d.circle(t, 2.5, WOOD1).tag("stump", tag);
+                        d.circle(t, 1.5, WOOD3).tag("stump", tag);
+                        d.rect(Rect::new(t.x + 3.0, t.y + 1.0, 1.0, 1.0), WOOD4)
+                            .tag("stump", tag);
+                        continue;
+                    }
+                    let r = if pine { 5.0 } else { 6.5 } + (k % 2) as f32;
+                    d.circle(t + vec2(3.0, 3.0), r, INK)
+                        .blend(Blend::Darker)
+                        .tag("stand_shadow", tag);
+                    let (dark, mid, light) = match (season, pine) {
+                        (_, true) => (LEAF0, LEAF1, LEAF2),
+                        (Season::Winter, false) => (WOOD0, WOOD1, SNOW1),
+                        (Season::Autumn, false) => (WOOD1, FIRE0, FIRE2),
+                        _ => (LEAF1, LEAF2, LEAF3),
+                    };
+                    d.circle(t, r, dark).tag("stand", tag);
+                    d.circle(t + vec2(-0.5, -0.5), r * 0.7, mid).tag("stand", tag);
+                    let top = if season == Season::Winter { SNOW2 } else { light };
+                    d.circle(t + vec2(-1.0, -1.5), r * 0.35, top).tag("stand", tag);
                 }
             }
         }
@@ -1535,14 +1578,16 @@ pub fn hud(w: &World, d: &mut DrawList) {
     );
     d.text(vec2(crate::VIEW_W * 0.5 + 8.0, 2.0), clock, WHITE)
         .tag("hud", 1);
-    let helm = if w.anchor.down {
+    let helm = if w.moor.is_some() {
+        "MOORED"
+    } else if w.anchor.down {
         "ANCHORED"
     } else if w.helm_is_auto() {
         "HELM AUTO"
     } else {
         "HELM YOU"
     };
-    let helm_color = if w.anchor.down {
+    let helm_color = if w.moor.is_some() || w.anchor.down {
         FIRE2
     } else if w.helm_is_auto() {
         FIELD3
@@ -1736,7 +1781,11 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
         d.text(vec2(r.x + 4.0, r.y + 5.0), "ROD    {a}", color)
             .tag("hud", 10);
         let r = crate::anchor_rect();
-        let (words, color) = if w.anchor.down {
+        let (words, color) = if let Some(m) = &w.moor {
+            ("LEAVE  {b}", if m.leaving { STONE2 } else { FIRE2 })
+        } else if crate::moor::spot(w).is_some() {
+            ("MOOR   {b}", FIELD3)
+        } else if w.anchor.down {
             ("WEIGH  {b}", FIRE2)
         } else if w.anchor.rest > 0 {
             ("ANCHOR {b}", STONE2)

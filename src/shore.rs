@@ -1,5 +1,6 @@
-//! Things that grow at the water's edge: berry bushes and reed beds, picked by
-//! the crew when the boat brushes close along the bank.
+//! Things that grow at the water's edge: berry bushes, stands of trees and reed
+//! beds. The boat ties up beside one and the crew go ashore to pick, chop or cut
+//! (see `moor.rs`).
 //!
 //! Where they grow comes from the seed alone, a slot every few dozen pixels along
 //! the river. The world keeps only which slots were picked lately.
@@ -25,6 +26,8 @@ pub enum Growth {
     Berries,
     /// Cut and woven into cloth.
     Reeds,
+    /// A stand of trees at the water's edge, chopped for wood.
+    Timber,
 }
 
 impl Growth {
@@ -32,13 +35,25 @@ impl Growth {
         match self {
             Growth::Berries => Good::Food,
             Growth::Reeds => Good::Cloth,
+            Growth::Timber => Good::Wood,
         }
     }
 
-    pub fn amount(self) -> u32 {
+    /// All a patch gives when picked clean.
+    pub fn total(self) -> u32 {
         match self {
-            Growth::Berries => 2,
-            Growth::Reeds => 1,
+            Growth::Berries => 8,
+            Growth::Reeds => 8,
+            Growth::Timber => 12,
+        }
+    }
+
+    /// Steps of work for each one of its goods.
+    pub fn work(self) -> u32 {
+        match self {
+            Growth::Berries => 120,
+            Growth::Reeds => 150,
+            Growth::Timber => 210,
         }
     }
 
@@ -46,9 +61,13 @@ impl Growth {
         match self {
             Growth::Berries => "berries",
             Growth::Reeds => "reeds",
+            Growth::Timber => "trees",
         }
     }
 }
+
+/// The trees in a stand, one for each third of its wood.
+pub const TREES: u32 = 3;
 
 /// One patch at the water's edge.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -61,15 +80,23 @@ pub struct Patch {
     pub pos: Vec2,
 }
 
-/// How often a slot holds a patch, and of what, in a region.
-fn growth_of(region: Region) -> Option<(f32, Growth)> {
+/// How often a slot holds each kind of patch in a region.
+fn growth_of(region: Region) -> &'static [(f32, Growth)] {
     match region {
-        Region::Highland => Some((0.25, Growth::Berries)),
-        Region::Pines => Some((0.4, Growth::Berries)),
-        Region::Farmland => Some((0.3, Growth::Berries)),
-        Region::Town => None,
-        Region::Marsh => Some((0.5, Growth::Reeds)),
-        Region::Delta => Some((0.35, Growth::Reeds)),
+        Region::Highland => &[(0.14, Growth::Berries), (0.25, Growth::Timber)],
+        Region::Pines => &[(0.16, Growth::Berries), (0.3, Growth::Timber)],
+        Region::Farmland => &[
+            (0.22, Growth::Berries),
+            (0.16, Growth::Timber),
+            (0.05, Growth::Reeds),
+        ],
+        Region::Town => &[],
+        Region::Marsh => &[
+            (0.4, Growth::Reeds),
+            (0.08, Growth::Berries),
+            (0.1, Growth::Timber),
+        ],
+        Region::Delta => &[(0.3, Growth::Reeds), (0.12, Growth::Timber)],
     }
 }
 
@@ -80,10 +107,12 @@ pub fn patch(river: &River, n: i32) -> Option<Patch> {
     }
     let h = hash3(river.seed ^ 0x5B0E, n as u32, 7);
     let x = n as f32 * SPACING + 10.0 + unit(hash(h, 1)) * (SPACING - 20.0);
-    let (chance, growth) = growth_of(river.region(x))?;
-    if unit(h) > chance {
-        return None;
-    }
+    let roll = unit(h);
+    let mut sum = 0.0;
+    let growth = growth_of(river.region(x)).iter().find_map(|&(chance, g)| {
+        sum += chance;
+        (roll < sum).then_some(g)
+    })?;
     let top = hash(h, 2) & 1 == 0;
     let y = if top {
         river.top(x) - 5.0
@@ -166,11 +195,11 @@ impl Shore {
         caps: &Stores,
     ) -> Option<f32> {
         let hull = boat.hull_rect();
-        patches_between(river, hull.right() + 20.0, hull.right() + 200.0)
+        patches_between(river, hull.x + hull.w * 0.3, hull.right() + 200.0)
             .find(|p| {
                 !self.is_picked(p.slot)
                     && bears(p.growth, season)
-                    && stores.get(p.growth.good()) + p.growth.amount() <= caps.get(p.growth.good())
+                    && crate::moor::wants(stores, caps, p.growth.good())
             })
             .map(|p| {
                 let half = hull.h * 0.5;

@@ -41,6 +41,27 @@ pub enum Job {
     Haul,
     /// Putting up a piece whose goods are all there.
     Build,
+    /// Off the boat at a stop: over the plank, picking or chopping on the bank,
+    /// and back with a load (see `moor.rs`).
+    Ashore,
+}
+
+/// Where someone going ashore has got to.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Trip {
+    /// Aboard, walking to the gangway.
+    #[default]
+    Off,
+    /// Crossing the plank to the bank.
+    Plank,
+    /// Walking to the bush, the tree or the reeds.
+    Out,
+    /// Picking, chopping or cutting.
+    Work,
+    /// Walking back to the plank with a load.
+    Back,
+    /// Crossing the plank back aboard.
+    Up,
 }
 
 impl Job {
@@ -57,6 +78,7 @@ impl Job {
             Job::Gather => "singing along",
             Job::Haul => "carrying supplies",
             Job::Build => "building",
+            Job::Ashore => "ashore",
         }
     }
 }
@@ -91,6 +113,12 @@ pub struct Member {
     /// The plan they carry to or work on, by its id; 0 for none.
     #[serde(default)]
     pub site: u32,
+    /// Where they stand in the world while off the boat at a stop; `None` aboard.
+    #[serde(default)]
+    pub land: Option<Vec2>,
+    /// How far along a trip ashore they are.
+    #[serde(default)]
+    pub trip: Trip,
 }
 
 impl Member {
@@ -106,8 +134,11 @@ impl Member {
         )
     }
 
-    /// Their world position, on their floor as drawn.
+    /// Their world position, on their floor as drawn, or on the bank.
     pub fn world(&self, boat: &Boat) -> Vec2 {
+        if let Some(at) = self.land {
+            return at;
+        }
         boat.pos + self.at * CELL - vec2(0.0, crate::boat_draw::lift(self.floor))
     }
 
@@ -332,6 +363,13 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
         m.job = Job::Free;
         m.path.clear();
     }
+    // Hungry or thirsty with something aboard to eat or drink: idle work waits.
+    if matches!(m.job, Job::Wander | Job::Fish | Job::Gather)
+        && (m.food < 0.15 && ship.stores.food > 0 || m.water < 0.15 && ship.stores.water > 0)
+    {
+        m.job = Job::Free;
+        m.path.clear();
+    }
     // Of an evening, idle work stops for a tune where there is a lantern.
     if ship.evening
         && matches!(m.job, Job::Wander | Job::Fish)
@@ -361,6 +399,10 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
     let mut deed = None;
     if m.job == Job::Free {
         deed = choose(m, others, ship, t);
+    }
+    // Ashore, or at the gangway to go: the stop moves them (`moor::step`).
+    if m.job == Job::Ashore && (m.land.is_some() || m.path.is_empty()) {
+        return deed;
     }
     // Walk.
     if let Some(&next) = m.path.first() {
@@ -469,6 +511,7 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
             }
         }
         Job::Haul => deed = haul(m, others, ship),
+        Job::Ashore => {}
         Job::Build => {
             if let Some(p) = ship.plans.iter_mut().find(|p| p.id == m.site) {
                 p.work += 1;
@@ -898,11 +941,16 @@ pub fn new_member(id: u32, name: u8, look: u32, boat: &Boat) -> Member {
         joined: 0,
         carry: Stores::default(),
         site: 0,
+        land: None,
+        trip: Trip::Off,
     }
 }
 
 /// Keeps everyone on a cell that is still there after a build or a clear.
 pub fn settle(m: &mut Member, boat: &Boat) {
+    if m.land.is_some() {
+        return;
+    }
     let (f, col, row) = m.cell();
     if boat.cell(f, col, row).is_none() {
         off_the_boat(m, boat);
@@ -912,6 +960,9 @@ pub fn settle(m: &mut Member, boat: &Boat) {
 /// Moves someone off a cell a piece just went up on, a step aside onto open
 /// boards of the same floor.
 pub fn step_aside(m: &mut Member, boat: &Boat) {
+    if m.land.is_some() {
+        return;
+    }
     let (f, col, row) = m.cell();
     let Some(cell) = boat.cell(f, col, row) else {
         return off_the_boat(m, boat);

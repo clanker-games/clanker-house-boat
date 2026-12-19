@@ -10,6 +10,13 @@ fn go(w: &mut World, steps: u32, events: &mut Vec<Event>) {
     }
 }
 
+/// Drifts on until no patch is beside the hull, where {b} would tie up instead.
+fn clear_of_the_bank(w: &mut World, events: &mut Vec<Event>) {
+    while house_boat::moor::spot(w).is_some() {
+        w.step(&Input::default(), events);
+    }
+}
+
 fn press_b(w: &mut World, events: &mut Vec<Event>) {
     let b = Input {
         b: true,
@@ -21,9 +28,12 @@ fn press_b(w: &mut World, events: &mut Vec<Event>) {
 
 #[test]
 fn the_anchor_holds_then_drags_free() {
-    let mut w = World::new(4, Tuning::default());
+    let mut tuning = Tuning::default();
+    tuning.shore.auto = false;
+    let mut w = World::new(4, tuning);
     let mut events = Vec::new();
     go(&mut w, 300, &mut events);
+    clear_of_the_bank(&mut w, &mut events);
     press_b(&mut w, &mut events);
     assert!(w.anchor.down);
     assert!(events.contains(&Event::Anchor { down: true }));
@@ -43,6 +53,7 @@ fn the_anchor_holds_then_drags_free() {
     assert!(!w.anchor.down);
     let rest = w.tuning.boat.anchor_rest - 120;
     go(&mut w, rest, &mut events);
+    clear_of_the_bank(&mut w, &mut events);
     press_b(&mut w, &mut events);
     assert!(w.anchor.down);
     // And up again early.

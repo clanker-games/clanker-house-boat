@@ -16,6 +16,8 @@ fn homestead() -> (World, Vec<Event>) {
         ..Tuning::default()
     };
     tuning.build.auto = false;
+    // No stops at the bank either, so the stores tell only of the building.
+    tuning.shore.auto = false;
     tuning.day.start_hour = 9.0;
     let mut w = World::new(2, tuning);
     let mut events = Vec::new();

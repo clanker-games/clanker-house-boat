@@ -75,6 +75,13 @@ pub struct Kept {
     pub plans: Vec<crate::plans::Plan>,
     #[serde(default)]
     pub plan_ids: u32,
+    /// A stop at the bank under way, and the stops so far.
+    #[serde(default)]
+    pub moor: Option<crate::moor::Mooring>,
+    #[serde(default)]
+    pub moor_wait: u32,
+    #[serde(default)]
+    pub stops: u32,
 }
 
 fn first_steamer_mile() -> u32 {
@@ -122,6 +129,9 @@ impl Kept {
             },
             plans: w.plans.clone(),
             plan_ids: w.plan_ids,
+            moor: w.moor,
+            moor_wait: w.moor_wait,
+            stops: w.stops,
         }
     }
 
@@ -156,6 +166,9 @@ impl Kept {
         w.purse = self.purse;
         w.plans = self.plans;
         w.plan_ids = self.plan_ids;
+        w.moor = self.moor;
+        w.moor_wait = self.moor_wait;
+        w.stops = self.stops;
         let x = w.boat.center().x;
         w.flotsam = crate::flotsam::Flotsam::new(x - 300.0);
         w.camera_y = w.boat.center().y - crate::VIEW_H * 0.5;

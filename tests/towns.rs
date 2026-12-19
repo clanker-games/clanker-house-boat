@@ -12,6 +12,8 @@ fn at_town(n: u32) -> World {
     let mut t = Tuning::default();
     t.day.weather = "clear".into();
     t.start = format!("town{n}");
+    // No stops at the bank on the way in, so the stores tell of the town.
+    t.shore.auto = false;
     World::new(4, t)
 }
 
@@ -169,11 +171,15 @@ fn the_crew_keep_back_what_they_need() {
     }
     let low = w.stores;
     run(&mut w, 8000, |w| w.boat.center().x > t.quay().1 + 10.0);
+    // The stove and the repairs may use some up on the way; none is sold.
     for g in [Good::Wood, Good::Scrap, Good::Cloth] {
         assert!(
-            w.stores.get(g) + 2 >= low.get(g),
-            "{} sold below a fifth",
-            g.name()
+            !w.log
+                .iter()
+                .any(|l| l.text.starts_with("Sold ") && l.text.contains(&format!(" {} ", g.name()))),
+            "{} sold below a fifth (had {})",
+            g.name(),
+            low.get(g)
         );
     }
 }
@@ -187,6 +193,9 @@ fn running_low_on_water_the_crew_buy_some_at_the_quay() {
         .find(|&n| !towns::of(seed, n).unwrap().wants(Good::Water))
         .unwrap();
     let mut w = at_town(n);
+    // Nothing floating down to fill the barrels before the quay.
+    w.tuning.flotsam.gap = 1.0e9;
+    w.flotsam.items.clear();
     let t = towns::of(w.river.seed, n).unwrap();
     *w.stores.get_mut(Good::Water) = 0;
     *w.stores.get_mut(Good::Food) = caps(&w.boat).get(Good::Food) / 2;

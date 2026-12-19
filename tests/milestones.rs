@@ -109,10 +109,11 @@ fn the_voyage_log_lists_them_and_the_next() {
 
 #[test]
 fn the_first_milestones_come_on_an_idle_voyage() {
-    // An idle start: the bed and ten miles come in the first twenty minutes.
+    // An idle start: the bed and ten miles come in the first half hour, stops
+    // at the bank and all.
     let mut w = World::new(9, tuning("voyage"));
     let mut events = Vec::new();
-    for _ in 0..(60 * 60 * 20) {
+    for _ in 0..(60 * 60 * 30) {
         w.step(&Input::NONE, &mut events);
     }
     let got = milestones::reached(&w);

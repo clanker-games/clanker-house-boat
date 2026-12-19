@@ -1,0 +1,558 @@
+//! Stopping at the bank. The boat ties up beside berry bushes, a stand of trees
+//! or a reed bed; some of the crew cross a plank to the bank, pick, chop or cut
+//! a load each and carry it back aboard, going again while there is more; and
+//! once everyone is back the boat casts off and drifts on. The river still only
+//! carries it downstream: tied up, it holds where it is.
+//!
+//! The player ties up with {b} (or the button) when a patch is beside the hull,
+//! and {b} again calls everyone back. Left alone, the helm steers along the bank
+//! for what the stores are short of and ties up by itself, by day.
+
+use engine::prelude::*;
+use serde::{Deserialize, Serialize};
+
+use crate::boat::{Boat, CELL};
+use crate::crew::{Job, Member, Trip};
+use crate::flotsam::Popup;
+use crate::shore::{Growth, Patch, TREES};
+use crate::stores::{self, Good, Stores};
+use crate::{Event, World};
+
+/// How close the hull's side comes to the water's edge to tie up, px.
+pub const REACH: f32 = 22.0;
+
+/// Goods each of the crew carries back aboard a trip.
+pub const LOAD: u32 = 4;
+
+/// The most of the crew ashore at once.
+pub const MOST_ASHORE: usize = 3;
+
+/// Steps tied up before they call it a day and come back, whatever is left.
+pub const LONGEST: u32 = 60 * 90;
+
+/// Steps in a row tied up with nobody free to go ashore before the boat casts off.
+pub const NO_HANDS: u32 = 60 * 12;
+
+/// Steps after casting off before the helm ties up again by itself.
+pub const AUTO_WAIT: u32 = 60 * 15;
+
+/// The helm ties up by itself for a good below this share of its room.
+pub const WANT: f32 = 0.7;
+
+/// Px a step the crew walk on land: as on the deck.
+fn land_speed(walk: f32) -> f32 {
+    walk * CELL / 60.0
+}
+
+/// A stop at the bank, while the boat is tied up.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Mooring {
+    /// The patch's slot along the river, its growth, its bank and where it stands.
+    pub slot: i32,
+    pub growth: Growth,
+    pub top: bool,
+    pub pos: Vec2,
+    /// Goods still on it, and all it had.
+    pub left: u32,
+    pub total: u32,
+    /// The cell on the deck, floor 0, where the plank goes over.
+    pub gangway: (i32, i32),
+    /// Where the plank meets the bank.
+    pub landing: Vec2,
+    /// Steps tied up.
+    pub age: u32,
+    /// Everyone is called back: the boat casts off once all are aboard.
+    pub leaving: bool,
+    /// Whether the helm tied up by itself.
+    pub auto: bool,
+    /// Goods brought aboard this stop.
+    pub got: u32,
+    /// Steps in a row with nobody ashore or on the way.
+    #[serde(default)]
+    pub idle: u32,
+}
+
+impl Mooring {
+    /// Where the plank leaves the deck: the hull's edge by the gangway cell.
+    pub fn deck_end(&self, boat: &Boat) -> Vec2 {
+        let r = boat.cell_rect(self.gangway.0, self.gangway.1);
+        if self.top {
+            vec2(r.center().x, r.y)
+        } else {
+            vec2(r.center().x, r.bottom())
+        }
+    }
+
+    /// One step further from the water, on land: -1 up the top bank, 1 down the bottom one.
+    pub fn inland(&self) -> f32 {
+        if self.top { -1.0 } else { 1.0 }
+    }
+
+    /// The trees of a stand, the first chopped first.
+    pub fn tree(&self, k: u32) -> Vec2 {
+        tree_at(self.pos, self.top, k)
+    }
+
+    /// Where one of the crew stands to work: beside the tree being chopped, round
+    /// the bush, along the reeds.
+    pub fn work_spot(&self, id: u32) -> Vec2 {
+        let side = if id.is_multiple_of(2) { -1.0 } else { 1.0 };
+        match self.growth {
+            Growth::Timber => {
+                let done = self.total - self.left;
+                let k = (done * TREES / self.total.max(1)).min(TREES - 1);
+                self.tree(k) + vec2(side * 7.0, 0.0)
+            }
+            Growth::Berries => self.pos + vec2(side * 8.0, self.inland() * (2.0 + (id % 3) as f32)),
+            Growth::Reeds => {
+                self.pos + vec2(-6.0 + (id % 4) as f32 * 4.0, self.inland() * 4.0)
+            }
+        }
+    }
+}
+
+/// Tree `k` of a stand at `pos`, a little back from the water's edge.
+pub fn tree_at(pos: Vec2, top: bool, k: u32) -> Vec2 {
+    let inland = if top { -1.0 } else { 1.0 };
+    let dx = [-9.0, 2.0, 12.0][(k % TREES) as usize];
+    let back = [6.0, 10.0, 5.0][(k % TREES) as usize];
+    vec2(pos.x + dx, pos.y + inland * back)
+}
+
+/// Whether the crew want more of `g`: room for a load and below `WANT` of it.
+pub fn wants(stores: &Stores, caps: &Stores, g: Good) -> bool {
+    let have = stores.get(g);
+    let cap = caps.get(g);
+    have + LOAD <= cap && (have as f32) < cap as f32 * WANT
+}
+
+/// The patch the boat could tie up at now, if any.
+pub fn spot(w: &World) -> Option<Patch> {
+    if w.moor.is_some() || w.anchor.down || w.crew.is_empty() || w.build.open {
+        return None;
+    }
+    let hull = w.boat.hull_rect();
+    if !crate::landmarks::between(hull.x - 150.0, hull.right() + 250.0).is_empty() || w.steamer.is_some() {
+        return None;
+    }
+    w.shore
+        .in_reach(&w.boat, &w.river, w.season(), REACH)
+        .filter(|p| gangway(&w.boat, p.top, p.pos.x).is_some())
+}
+
+/// The cell where a plank goes over to the bank: open boards on the lowest
+/// floor along the hull's side facing it, nearest the patch.
+pub fn gangway(boat: &Boat, top: bool, x: f32) -> Option<(i32, i32)> {
+    let hull = boat.hull_rect();
+    boat.cells
+        .iter()
+        .filter(|c| c.floor == 0 && c.room.walkable())
+        .min_by(|a, b| {
+            let score = |c: &&crate::boat::BoatCell| {
+                let r = boat.cell_rect(c.col, c.row);
+                let edge = if top { r.y - hull.y } else { hull.bottom() - r.bottom() };
+                edge * 4.0 + (r.center().x - x).abs()
+            };
+            score(a).total_cmp(&score(b))
+        })
+        .map(|c| (c.col, c.row))
+}
+
+/// Ties the boat up beside patch `p` and starts the stop.
+pub fn tie_up(w: &mut World, p: Patch, auto: bool, events: &mut Vec<Event>) {
+    let Some(g) = gangway(&w.boat, p.top, p.pos.x) else {
+        return;
+    };
+    let r = w.boat.cell_rect(g.0, g.1);
+    let x = r.center().x;
+    let landing = if p.top {
+        vec2(x, w.river.top(x) - 3.0)
+    } else {
+        vec2(x, w.river.bottom(x) + 3.0)
+    };
+    w.boat.vx = 0.0;
+    w.boat.vy = 0.0;
+    w.moor = Some(Mooring {
+        slot: p.slot,
+        growth: p.growth,
+        top: p.top,
+        pos: p.pos,
+        left: p.growth.total(),
+        total: p.growth.total(),
+        gangway: g,
+        landing,
+        age: 0,
+        leaving: false,
+        auto,
+        got: 0,
+        idle: 0,
+    });
+    w.stops += 1;
+    events.push(Event::Moored {
+        tied: true,
+        x: landing.x,
+        y: landing.y,
+    });
+    w.say(match p.growth {
+        Growth::Berries => "We tie up by a berry bush on the bank. Baskets out.",
+        Growth::Timber => "We tie up under a stand of trees. Axes out.",
+        Growth::Reeds => "We tie up by a reed bed. Sickles out.",
+    });
+}
+
+/// Whether the helm would tie up by itself now: the boat left alone, by day,
+/// and not straight after the last stop.
+fn auto_ok(w: &World) -> bool {
+    let (_, hour) = w.clock();
+    w.tuning.shore.auto
+        && !w.build.open
+        && w.idle >= w.tuning.camera.idle_helm
+        && (6.0..20.0).contains(&hour)
+        && w.moor_wait == 0
+        && !w.fishing()
+}
+
+/// {b} or the button: ties up when a patch is beside the hull, and calls
+/// everyone back while tied up. Says whether it took the press, so the anchor
+/// does not.
+pub fn press(w: &mut World, asked: bool, events: &mut Vec<Event>) -> bool {
+    if !asked {
+        return false;
+    }
+    if let Some(m) = &mut w.moor {
+        if !m.leaving {
+            m.leaving = true;
+            w.say("Everyone back aboard! We cast off once all are on.");
+        }
+        return true;
+    }
+    if let Some(p) = spot(w) {
+        tie_up(w, p, false, events);
+        return true;
+    }
+    false
+}
+
+/// A stop goes on: the helm ties up by itself, the crew are sent ashore and
+/// brought back, and the boat casts off once all are aboard.
+pub fn step(w: &mut World, events: &mut Vec<Event>) {
+    w.moor_wait = w.moor_wait.saturating_sub(1);
+    if w.moor.is_none() {
+        if auto_ok(w)
+            && let Some(p) = spot(w)
+        {
+            let caps = stores::caps(&w.boat);
+            if wants(&w.stores, &caps, p.growth.good()) {
+                tie_up(w, p, true, events);
+            }
+        }
+        if w.moor.is_none() {
+            // A save or a change of plan left someone ashore: they come aboard.
+            for i in 0..w.crew.len() {
+                if w.crew[i].job == Job::Ashore || w.crew[i].land.is_some() {
+                    board(w, i, None);
+                }
+            }
+            return;
+        }
+    }
+    let caps = stores::caps(&w.boat);
+    let night = w.night();
+    let Some(m) = &mut w.moor else { return };
+    m.age += 1;
+    let good = m.growth.good();
+    let ashore = w.crew.iter().filter(|c| c.job == Job::Ashore).count();
+    m.idle = if ashore == 0 { m.idle + 1 } else { 0 };
+    if !m.leaving
+        && (m.left == 0
+            || w.stores.get(good) >= caps.get(good)
+            || m.age >= LONGEST
+            || (m.auto && night)
+            || m.idle >= NO_HANDS)
+    {
+        m.leaving = true;
+    }
+    let m = *m;
+    if !m.leaving {
+        send_ashore(w, &m);
+    }
+    let walk = land_speed(w.tuning.crew.walk);
+    for i in 0..w.crew.len() {
+        if w.crew[i].job == Job::Ashore && w.crew[i].path.is_empty() {
+            step_ashore(w, i, walk, events);
+        }
+    }
+    if w.moor.is_some_and(|m| m.leaving) && w.crew.iter().all(|c| c.job != Job::Ashore) {
+        cast_off(w, events);
+    }
+}
+
+/// Sends free hands ashore until there are enough on the bank and going.
+fn send_ashore(w: &mut World, m: &Mooring) {
+    let hands = MOST_ASHORE.min(w.crew.len());
+    let going = w.crew.iter().filter(|c| c.job == Job::Ashore).count();
+    // What the crew ashore will carry back between them already covers what is left.
+    let coming = (going as u32) * LOAD;
+    if going >= hands || coming >= m.left {
+        return;
+    }
+    let free = |c: &Member| {
+        matches!(c.job, Job::Free | Job::Wander | Job::Fish | Job::Gather)
+            && c.land.is_none()
+            && crate::plans::total(&c.carry) == 0
+            && c.food > 0.3
+            && c.water > 0.3
+            && c.rest > 0.25
+            && (c.job != Job::Free || c.path.is_empty())
+    };
+    let goal = (0u8, m.gangway.0, m.gangway.1);
+    let Some(i) = w.crew.iter().position(free) else {
+        return;
+    };
+    let from = w.crew[i].cell();
+    let Some(path) = crate::crew::walk_over(&w.boat, from, |s| s == goal) else {
+        return;
+    };
+    let c = &mut w.crew[i];
+    c.job = Job::Ashore;
+    c.trip = Trip::Off;
+    c.path = path;
+    c.work = 0;
+    c.site = 0;
+    c.target = goal;
+}
+
+/// Moves `at` toward `to` by `speed`, and says whether it got there.
+fn walk(at: &mut Vec2, to: Vec2, speed: f32) -> bool {
+    let d = to - *at;
+    let len = d.length();
+    if len <= speed {
+        *at = to;
+        true
+    } else {
+        *at += d * (speed / len);
+        false
+    }
+}
+
+/// One step of someone on the way ashore, on the bank or on the way back.
+fn step_ashore(w: &mut World, i: usize, speed: f32, events: &mut Vec<Event>) {
+    let Some(moor) = w.moor else {
+        board(w, i, None);
+        return;
+    };
+    let deck = moor.deck_end(&w.boat);
+    let c = &mut w.crew[i];
+    let tired = if c.food <= 0.0 || c.water <= 0.0 { 0.5 } else { 1.0 };
+    let speed = speed * tired;
+    let Some(mut at) = c.land else {
+        // At the gangway, aboard: over the plank, or back to the deck if called off.
+        if moor.leaving {
+            c.job = Job::Free;
+            c.trip = Trip::Off;
+        } else {
+            c.land = Some(deck);
+            c.trip = Trip::Plank;
+        }
+        return;
+    };
+    // Anyone ashore turns back when they are called, or worn out.
+    let worn = c.food < 0.15 || c.water < 0.15 || c.rest < 0.1;
+    if (moor.leaving || worn) && matches!(c.trip, Trip::Out | Trip::Work | Trip::Plank) {
+        c.trip = Trip::Back;
+    }
+    match c.trip {
+        Trip::Off | Trip::Plank => {
+            if walk(&mut at, moor.landing, speed) {
+                c.trip = Trip::Out;
+            }
+        }
+        Trip::Out => {
+            if walk(&mut at, moor.work_spot(c.id), speed) {
+                c.trip = Trip::Work;
+                c.work = 0;
+            }
+        }
+        Trip::Work => {
+            c.work += 1;
+            let g = moor.growth.good();
+            if c.work >= moor.growth.work() {
+                c.work = 0;
+                if let Some(m) = &mut w.moor
+                    && m.left > 0
+                {
+                    m.left -= 1;
+                    *c.carry.get_mut(g) += 1;
+                    events.push(Event::Picked {
+                        growth: moor.growth,
+                        x: at.x,
+                        y: at.y,
+                    });
+                }
+                let left = w.moor.map_or(0, |m| m.left);
+                if c.carry.get(g) >= LOAD || left == 0 {
+                    c.trip = Trip::Back;
+                } else {
+                    // The next tree may stand elsewhere: walk over to it.
+                    let spot = w.moor.map_or(at, |m| m.work_spot(c.id));
+                    if spot.distance(at) > 1.0 {
+                        c.trip = Trip::Out;
+                    }
+                }
+            }
+        }
+        Trip::Back => {
+            if walk(&mut at, moor.landing, speed) {
+                c.trip = Trip::Up;
+            }
+        }
+        Trip::Up => {
+            if walk(&mut at, deck, speed) {
+                c.land = Some(at);
+                board(w, i, Some(moor.landing));
+                return;
+            }
+        }
+    }
+    w.crew[i].land = Some(at);
+}
+
+/// Brings someone aboard at the gangway, and what they carry into the stores.
+fn board(w: &mut World, i: usize, pop_at: Option<Vec2>) {
+    let caps = stores::caps(&w.boat);
+    let c = &mut w.crew[i];
+    let mut brought = 0;
+    for g in Good::ALL {
+        let n = c.carry.get(g);
+        if n == 0 {
+            continue;
+        }
+        let got = w.stores.add(g, n, &caps);
+        brought += got;
+        if let Some(at) = pop_at {
+            w.flotsam.popups.push(Popup {
+                pos: at,
+                good: g,
+                amount: got,
+                age: 0,
+            });
+        }
+    }
+    c.carry = Stores::default();
+    c.land = None;
+    c.trip = Trip::Off;
+    c.job = Job::Free;
+    c.path.clear();
+    c.work = 0;
+    // Back on the deck by the gangway, or the nearest open boards to where they were.
+    if let Some(m) = w.moor {
+        c.floor = 0;
+        c.at = vec2(m.gangway.0 as f32 + 0.5, m.gangway.1 as f32 + 0.5);
+    }
+    crate::crew::settle(c, &w.boat);
+    if let Some(m) = &mut w.moor {
+        m.got += brought;
+    }
+}
+
+/// Everyone aboard: the plank comes in, the rope off, and the river takes the boat.
+fn cast_off(w: &mut World, events: &mut Vec<Event>) {
+    let Some(m) = w.moor.take() else { return };
+    w.shore.pick(m.slot);
+    w.moor_wait = AUTO_WAIT;
+    events.push(Event::Moored {
+        tied: false,
+        x: m.landing.x,
+        y: m.landing.y,
+    });
+    let what = m.growth.good().name();
+    w.say(if m.got > 0 {
+        format!("All aboard with {} {what}. We cast off.", m.got)
+    } else {
+        "All aboard. We cast off.".to_string()
+    });
+}
+
+/// The plank, the mooring ropes and the stake on the bank, under the boat.
+pub fn draw_low(w: &World, d: &mut DrawList) {
+    use crate::colors::*;
+    let Some(m) = &w.moor else { return };
+    let deck = m.deck_end(&w.boat);
+    let hull = w.boat.hull_rect();
+    // The plank: two boards' width from the deck to the bank.
+    let (y0, y1) = if m.top {
+        (m.landing.y, deck.y)
+    } else {
+        (deck.y, m.landing.y)
+    };
+    d.rect(Rect::new(deck.x - 3.0, y0, 6.0, (y1 - y0).max(1.0)), WOOD2)
+        .tag("plank", 0);
+    d.rect(Rect::new(deck.x - 3.0, y0, 1.0, (y1 - y0).max(1.0)), WOOD0)
+        .tag("plank", 0);
+    d.rect(Rect::new(deck.x + 2.0, y0, 1.0, (y1 - y0).max(1.0)), WOOD0)
+        .tag("plank", 0);
+    // Two ropes from the hull's corners to stakes on the bank.
+    let edge = if m.top { hull.y } else { hull.bottom() };
+    for (k, x) in [hull.x + 4.0, hull.right() - 4.0].into_iter().enumerate() {
+        let bank = if m.top {
+            w.river.top(x) - 4.0
+        } else {
+            w.river.bottom(x) + 4.0
+        };
+        let stake = vec2(x + if k == 0 { -6.0 } else { 6.0 }, bank);
+        d.line(vec2(x, edge), stake, CLOTH1).tag("mooring_rope", k as u32);
+        d.rect(Rect::new(stake.x - 1.0, stake.y - 1.0, 3.0, 3.0), WOOD0)
+            .tag("stake", k as u32);
+    }
+}
+
+/// How far along the stop is, a bar over the patch, drawn over the trees.
+pub fn draw_high(w: &World, d: &mut DrawList) {
+    use crate::colors::*;
+    let Some(m) = &w.moor else { return };
+    let done = (m.total - m.left) as f32 / m.total.max(1) as f32;
+    let at = m.pos + vec2(-9.0, m.inland() * 18.0 - 2.0);
+    let bar = Rect::new(at.x, at.y, 18.0, 3.0);
+    d.rect(Rect::new(bar.x - 1.0, bar.y - 1.0, bar.w + 2.0, bar.h + 2.0), INK)
+        .tag("stop_bar", 0);
+    d.rect(bar, crate::draw::PANEL).tag("stop_bar", 0);
+    d.rect(
+        Rect::new(bar.x, bar.y, (bar.w * done).round(), bar.h),
+        crate::draw::good_color(m.growth.good()),
+    )
+    .tag("stop_bar", 1);
+}
+
+/// What the crew ashore look like at work: an axe that swings, hands at a bush,
+/// a sickle in the reeds.
+pub fn draw_tool(w: &World, d: &mut DrawList, c: &Member, p: Vec2) {
+    use crate::colors::*;
+    let Some(m) = &w.moor else { return };
+    if c.trip != Trip::Work {
+        return;
+    }
+    let id = c.id;
+    let beat = (w.tick / 12 + u64::from(id)).is_multiple_of(2);
+    match m.growth {
+        Growth::Timber => {
+            let tip = if beat { vec2(6.0, -7.0) } else { vec2(8.0, -1.0) };
+            d.line(p + vec2(2.0, 0.0), p + tip, WOOD3).tag("axe", id);
+            d.rect(Rect::new(p.x + tip.x - 1.0, p.y + tip.y - 1.0, 3.0, 2.0), STONE3)
+                .tag("axe", id);
+            if beat {
+                // Chips flying off the trunk.
+                d.rect(Rect::new(p.x + 9.0, p.y - 5.0, 1.0, 1.0), WOOD4)
+                    .tag("chips", id);
+            }
+        }
+        Growth::Berries => {
+            let y = if beat { -3.0 } else { -1.0 };
+            d.rect(Rect::new(p.x + 4.0, p.y + y, 2.0, 2.0), ROOF2)
+                .tag("picking", id);
+        }
+        Growth::Reeds => {
+            let tip = if beat { vec2(7.0, -3.0) } else { vec2(6.0, 2.0) };
+            d.line(p + vec2(2.0, 0.0), p + tip, STONE3).tag("sickle", id);
+        }
+    }
+}

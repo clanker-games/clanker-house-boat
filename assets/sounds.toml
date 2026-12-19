@@ -18,6 +18,8 @@ traded = { preset = "bar", energy = -30 }
 gift = { preset = "bar", pitch = 1.25, energy = -28 }
 landmark = { preset = "bell", pitch = 0.7, stretch = 1.4, energy = -28 }  # a big bell: something new ahead
 picked = { preset = "drag", pitch = 1.7, stretch = 0.5, energy = -38, vary = 1.0 }  # leaves rustling as hands pull at a bush
+chop = { preset = "knock", pitch = 0.75, stretch = 0.8, energy = -36, vary = 1.0 }  # an axe biting into a trunk on the bank
+moored = { preset = "thud", pitch = 0.9, stretch = 0.8, energy = -36, vary = 0.6 }  # the plank dropped onto the bank
 whistle = { preset = "pipe", pitch = 0.42, stretch = 1.7, energy = -24 }  # a steamer's whistle, a chord on a breath of steam
 lock = { preset = "thud", pitch = 0.4, stretch = 2.0, energy = -24 }      # the lock gates swinging open
 thunder_near = { preset = "thunder_close", energy = -26, vary = 1.0 }  # lightning close by: a crack and a roll

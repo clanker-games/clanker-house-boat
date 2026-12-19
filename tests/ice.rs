@@ -9,6 +9,8 @@ use house_boat::{Event, Tuning, World};
 fn world(seed: u64, winter: bool) -> World {
     let mut t = Tuning::default();
     t.day.weather = "clear".into();
+    // The boat keeps drifting, so new floes come into view.
+    t.shore.auto = false;
     if winter {
         // Day 9, eight in the morning.
         t.day.start_hour = 8.0 * 24.0 + 8.0;
