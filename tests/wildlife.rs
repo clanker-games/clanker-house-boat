@@ -63,7 +63,10 @@ fn a_voyage_shows_ducks_deer_sheep_fish_birds_fireflies_the_moon_folk_otters_and
 fn children_run_along_the_bank_beside_the_boat() {
     let mut ran = false;
     for seed in 1..=4 {
-        let mut w = World::new(seed, Tuning::default());
+        // No stops at the bank, so the town comes in time.
+        let mut t = Tuning::default();
+        t.shore.auto = false;
+        let mut w = World::new(seed, t);
         let mut events = Vec::new();
         let mut last: Option<f32> = None;
         for step in 0..45_000u32 {

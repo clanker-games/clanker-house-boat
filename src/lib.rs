@@ -509,12 +509,15 @@ impl World {
                 .or_else(|| towns::alongside(self))
                 // The bank first: a stop there is where most goods come from.
                 .or_else(|| {
+                    // Round an island, only the bank of the way taken.
+                    let side = self.fork_ahead().map(|_| self.helm_side());
                     self.shore.wanted_ahead(
                         &self.boat,
                         &self.river,
                         self.season(),
                         &self.stores,
                         &caps,
+                        side,
                     )
                 })
                 .or_else(|| self.flotsam.wanted_ahead(&self.boat, &self.stores, &caps));

@@ -95,7 +95,6 @@ const FIRST_STOP: Lesson<World> = Lesson::new(
     ],
 );
 
-
 /// Anything above the deck, built or marked out.
 fn upstairs(w: &World) -> bool {
     w.planned_boat().cells.iter().any(|c| c.floor > 0)

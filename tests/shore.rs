@@ -53,7 +53,10 @@ fn stands_of_trees_grow_where_the_woods_are() {
             trees += 1;
             for k in 0..house_boat::shore::TREES {
                 let t = house_boat::moor::tree_at(p.pos, p.top, k);
-                assert!(!river.in_water(t), "tree {k} of patch {n} stands in the water");
+                assert!(
+                    !river.in_water(t),
+                    "tree {k} of patch {n} stands in the water"
+                );
             }
         }
     }

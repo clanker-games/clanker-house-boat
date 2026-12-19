@@ -320,7 +320,8 @@ fn stairs_then_the_floor_over_them_go_up_in_turn() {
     );
     assert_eq!(w.plans.len(), 2, "{:?}", w.build.refused);
     shut(&mut w, &mut events);
-    for _ in 0..12000 {
+    // Most of a day: of an evening only one keeps at the building.
+    for _ in 0..16000 {
         w.step(&Input::default(), &mut events);
         if w.plans.is_empty() {
             break;

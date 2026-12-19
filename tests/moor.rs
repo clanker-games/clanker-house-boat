@@ -42,9 +42,8 @@ fn b_ties_up_beside_a_patch_and_calls_everyone_back() {
     let mut d = DrawList::default();
     w.draw(&mut d);
     assert!(
-        d.tagged("hud").any(
-            |c| matches!(&c.op, Op::Text { text, .. } if text.starts_with("MOOR"))
-        ),
+        d.tagged("hud")
+            .any(|c| matches!(&c.op, Op::Text { text, .. } if text.starts_with("MOOR"))),
         "the anchor button offers to moor"
     );
     let anchor = w.anchor;
@@ -53,7 +52,11 @@ fn b_ties_up_beside_a_patch_and_calls_everyone_back() {
     assert!(!m.auto);
     assert_eq!(w.stops, 1);
     assert_eq!(w.anchor, anchor, "the anchor stayed as it was");
-    assert!(events.iter().any(|e| matches!(e, Event::Moored { tied: true, .. })));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Moored { tied: true, .. }))
+    );
     let held = w.boat.pos;
     // Someone crosses the plank and gets to work.
     let mut ashore = false;
@@ -71,11 +74,13 @@ fn b_ties_up_beside_a_patch_and_calls_everyone_back() {
     let mut d = DrawList::default();
     w.draw(&mut d);
     assert!(d.tagged("plank").count() > 0, "a plank to the bank");
-    assert!(d.tagged("stop_bar").count() > 0, "a bar of how far along the stop is");
     assert!(
-        d.tagged("hud").any(
-            |c| matches!(&c.op, Op::Text { text, .. } if text.starts_with("LEAVE"))
-        ),
+        d.tagged("stop_bar").count() > 0,
+        "a bar of how far along the stop is"
+    );
+    assert!(
+        d.tagged("hud")
+            .any(|c| matches!(&c.op, Op::Text { text, .. } if text.starts_with("LEAVE"))),
         "the button now calls them back"
     );
     // {b} again: everyone back aboard, then the boat casts off.
@@ -89,7 +94,11 @@ fn b_ties_up_beside_a_patch_and_calls_everyone_back() {
         assert_eq!(w.boat.pos, held, "the boat holds until all are aboard");
     }
     assert!(w.moor.is_none(), "the boat cast off");
-    assert!(w.crew.iter().all(|c| c.land.is_none() && c.job != Job::Ashore));
+    assert!(
+        w.crew
+            .iter()
+            .all(|c| c.land.is_none() && c.job != Job::Ashore)
+    );
     assert!(w.shore.is_picked(m.slot), "a patch is left picked");
     for _ in 0..120 {
         idle(&mut w, &mut events);
@@ -185,7 +194,10 @@ fn a_save_with_crew_ashore_loads_and_they_come_back() {
     let save = w.save().expect("a save");
     let mut loaded = World::load(3, tuning, &save).expect("it loads");
     assert_eq!(loaded.moor, w.moor, "the stop is kept");
-    assert!(loaded.crew.iter().any(|c| c.land.is_some()), "and who is ashore");
+    assert!(
+        loaded.crew.iter().any(|c| c.land.is_some()),
+        "and who is ashore"
+    );
     for _ in 0..20_000 {
         loaded.step(&Input::default(), &mut events);
         loaded.check_invariants().unwrap();
@@ -210,7 +222,10 @@ fn the_helm_waits_by_night_and_never_ties_up_twice_in_a_row_at_once() {
                 if *tied {
                     assert!((6.0..20.0).contains(&hour), "tied up by itself at {hour}");
                     if let Some(off) = last_off {
-                        assert!(i - off >= u64::from(moor::AUTO_WAIT), "tied up again at once");
+                        assert!(
+                            i - off >= u64::from(moor::AUTO_WAIT),
+                            "tied up again at once"
+                        );
                     }
                 } else {
                     last_off = Some(i);

@@ -19,6 +19,7 @@ v0.3, dated today, and commits nothing. -->
 - Brushing past a bush or a reed bed no longer picks it.
 - The crew stop fishing or watching the view to eat or drink when they run low.
 - Building is slower: the crew carry one good at a time, walk slower with their arms full, and hammer each piece for longer; left alone, they mark out their own pieces less often.
+- While the boat is being built, one of the crew keeps at the rods, the others still sit down for the evening tune while one goes on building, and only one goes ashore for berries or reeds; a stand of trees still takes the full party.
 
 ## Interface
 

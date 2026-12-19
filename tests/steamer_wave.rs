@@ -9,6 +9,8 @@ fn the_crew_wave_as_a_steamer_goes_by() {
         ..Tuning::default()
     };
     t.day.weather = "clear".into();
+    // No stops at the bank, so the steamer comes by day as it always has.
+    t.shore.auto = false;
     let mut w = World::new(3, t);
     let mut events = Vec::new();
     let (mut waved, mut stray) = (0, 0);

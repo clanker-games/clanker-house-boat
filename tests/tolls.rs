@@ -12,6 +12,8 @@ fn world(start: &str, seed: u64, coins: u32) -> World {
     let mut t = Tuning::default();
     t.day.weather = "clear".into();
     t.start = start.into();
+    // No stops at the bank on the way, so each keeper comes in time.
+    t.shore.auto = false;
     let mut w = World::new(seed, t);
     w.purse.coins = coins;
     w

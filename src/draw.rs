@@ -1048,9 +1048,15 @@ fn shore(w: &World, d: &mut DrawList) {
                         _ => (LEAF1, LEAF3, LEAF4),
                     };
                     d.circle(t, r, dark).tag("stand", tag);
-                    d.circle(t + vec2(-0.5, -0.5), r * 0.7, mid).tag("stand", tag);
-                    let top = if season == Season::Winter { SNOW2 } else { light };
-                    d.circle(t + vec2(-1.0, -1.5), r * 0.35, top).tag("stand", tag);
+                    d.circle(t + vec2(-0.5, -0.5), r * 0.7, mid)
+                        .tag("stand", tag);
+                    let top = if season == Season::Winter {
+                        SNOW2
+                    } else {
+                        light
+                    };
+                    d.circle(t + vec2(-1.0, -1.5), r * 0.35, top)
+                        .tag("stand", tag);
                 }
             }
         }

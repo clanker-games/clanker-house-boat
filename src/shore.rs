@@ -185,7 +185,8 @@ impl Shore {
     }
 
     /// Where across the river the helm would steer for the next patch worth
-    /// picking ahead, if any: close along its bank.
+    /// picking ahead, if any: close along its bank. With a fork coming, `side`
+    /// is the way round its island, and only patches on that way's bank count.
     pub fn wanted_ahead(
         &self,
         boat: &Boat,
@@ -193,11 +194,13 @@ impl Shore {
         season: Season,
         stores: &Stores,
         caps: &Stores,
+        side: Option<i8>,
     ) -> Option<f32> {
         let hull = boat.hull_rect();
         patches_between(river, hull.x + hull.w * 0.3, hull.right() + 200.0)
             .find(|p| {
-                !self.is_picked(p.slot)
+                side.is_none_or(|s| (s < 0) == p.top)
+                    && !self.is_picked(p.slot)
                     && bears(p.growth, season)
                     && crate::moor::wants(stores, caps, p.growth.good())
             })

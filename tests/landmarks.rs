@@ -125,10 +125,12 @@ fn the_market_trades_spare_for_short() {
 
 #[test]
 fn the_low_bridge_folds_the_upper_floors_and_they_come_back() {
-    let tuning = Tuning {
+    let mut tuning = Tuning {
         start: "near4".into(),
         ..Tuning::default()
     };
+    // No stops at the bank on the way, so the bridge comes in time.
+    tuning.shore.auto = false;
     let run = Run::<World>::new(1, tuning, Script::parse_inline("wait:3000").unwrap());
     let mut runner = run.runner();
     let mut folded = false;

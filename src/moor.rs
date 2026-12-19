@@ -24,13 +24,18 @@ pub const REACH: f32 = 22.0;
 /// Goods each of the crew carries back aboard a trip.
 pub const LOAD: u32 = 4;
 
-/// The most of the crew ashore at once.
+/// The most of the crew ashore while a piece waits to be built.
+pub const WHILE_BUILDING: usize = 1;
+
+/// The most of the crew ashore at once, when no piece waits to be built.
 pub const MOST_ASHORE: usize = 3;
 
 /// Steps tied up before they call it a day and come back, whatever is left.
 pub const LONGEST: u32 = 60 * 90;
 
-/// Steps in a row tied up with nobody free to go ashore before the boat casts off.
+/// Steps in a row tied up with nobody free to go ashore before the boat casts
+/// off, on a stop the helm made by itself. A stop asked for waits for a free
+/// hand, up to `LONGEST`.
 pub const NO_HANDS: u32 = 60 * 12;
 
 /// Steps after casting off before the helm ties up again by itself.
@@ -106,9 +111,7 @@ impl Mooring {
                 self.tree(k) + vec2(side * 10.0, self.inland() * -2.0)
             }
             Growth::Berries => self.pos + vec2(side * 8.0, self.inland() * (2.0 + (id % 3) as f32)),
-            Growth::Reeds => {
-                self.pos + vec2(-6.0 + (id % 4) as f32 * 4.0, self.inland() * 4.0)
-            }
+            Growth::Reeds => self.pos + vec2(-6.0 + (id % 4) as f32 * 4.0, self.inland() * 4.0),
         }
     }
 }
@@ -136,7 +139,9 @@ pub fn spot(w: &World) -> Option<Patch> {
         return None;
     }
     let hull = w.boat.hull_rect();
-    if !crate::landmarks::between(hull.x - 150.0, hull.right() + 250.0).is_empty() || w.steamer.is_some() {
+    if !crate::landmarks::between(hull.x - 150.0, hull.right() + 250.0).is_empty()
+        || w.steamer.is_some()
+    {
         return None;
     }
     w.shore
@@ -154,7 +159,11 @@ pub fn gangway(boat: &Boat, top: bool, x: f32) -> Option<(i32, i32)> {
         .min_by(|a, b| {
             let score = |c: &&crate::boat::BoatCell| {
                 let r = boat.cell_rect(c.col, c.row);
-                let edge = if top { r.y - hull.y } else { hull.bottom() - r.bottom() };
+                let edge = if top {
+                    r.y - hull.y
+                } else {
+                    hull.bottom() - r.bottom()
+                };
                 edge * 4.0 + (r.center().x - x).abs()
             };
             score(a).total_cmp(&score(b))
@@ -272,7 +281,7 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
             || w.stores.get(good) >= caps.get(good)
             || m.age >= LONGEST
             || (m.auto && night)
-            || m.idle >= NO_HANDS)
+            || (m.auto && m.idle >= NO_HANDS))
     {
         m.leaving = true;
     }
@@ -293,15 +302,31 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
 
 /// Sends free hands ashore until there are enough on the bank and going.
 fn send_ashore(w: &mut World, m: &Mooring) {
-    let hands = MOST_ASHORE.min(w.crew.len());
+    // While pieces wait to be built, fewer go ashore for berries or reeds and
+    // the rest stay aboard. Timber is what the building eats, so a stand of
+    // trees still takes the full party.
+    let building = w.plans.iter().any(|p| !p.done());
+    let most = if building && m.growth.good() != Good::Wood {
+        WHILE_BUILDING
+    } else {
+        MOST_ASHORE
+    };
+    let hands = most.min(w.crew.len());
     let going = w.crew.iter().filter(|c| c.job == Job::Ashore).count();
     // What the crew ashore will carry back between them already covers what is left.
     let coming = (going as u32) * LOAD;
     if going >= hands || coming >= m.left {
         return;
     }
+    // On a stop the helm made by itself, nobody is taken from a tune, nor the
+    // last one at the rods with three or more aboard. A stop asked for takes
+    // anyone idle.
+    let fishers = w.crew.iter().filter(|c| c.job == Job::Fish).count();
+    let spare_rod = !m.auto || fishers > 1 || w.crew.len() < 3;
     let free = |c: &Member| {
-        matches!(c.job, Job::Free | Job::Wander | Job::Fish | Job::Gather)
+        (matches!(c.job, Job::Free | Job::Wander)
+            || (c.job == Job::Fish && spare_rod)
+            || (c.job == Job::Gather && !m.auto))
             && c.land.is_none()
             && crate::plans::total(&c.carry) == 0
             && c.food > 0.3
@@ -347,7 +372,11 @@ fn step_ashore(w: &mut World, i: usize, speed: f32, events: &mut Vec<Event>) {
     };
     let deck = moor.deck_end(&w.boat);
     let c = &mut w.crew[i];
-    let tired = if c.food <= 0.0 || c.water <= 0.0 { 0.5 } else { 1.0 };
+    let tired = if c.food <= 0.0 || c.water <= 0.0 {
+        0.5
+    } else {
+        1.0
+    };
     let speed = speed * tired;
     let Some(mut at) = c.land else {
         // At the gangway, aboard: over the plank, or back to the deck if called off.
@@ -504,7 +533,8 @@ pub fn draw_low(w: &World, d: &mut DrawList) {
             w.river.bottom(x) + 4.0
         };
         let stake = vec2(x + if k == 0 { -6.0 } else { 6.0 }, bank);
-        d.line(vec2(x, edge), stake, CLOTH1).tag("mooring_rope", k as u32);
+        d.line(vec2(x, edge), stake, CLOTH1)
+            .tag("mooring_rope", k as u32);
         d.rect(Rect::new(stake.x - 1.0, stake.y - 1.0, 3.0, 3.0), WOOD0)
             .tag("stake", k as u32);
     }
@@ -517,8 +547,11 @@ pub fn draw_high(w: &World, d: &mut DrawList) {
     let done = (m.total - m.left) as f32 / m.total.max(1) as f32;
     let at = m.pos + vec2(-9.0, m.inland() * 18.0 - 2.0);
     let bar = Rect::new(at.x, at.y, 18.0, 3.0);
-    d.rect(Rect::new(bar.x - 1.0, bar.y - 1.0, bar.w + 2.0, bar.h + 2.0), INK)
-        .tag("stop_bar", 0);
+    d.rect(
+        Rect::new(bar.x - 1.0, bar.y - 1.0, bar.w + 2.0, bar.h + 2.0),
+        INK,
+    )
+    .tag("stop_bar", 0);
     d.rect(bar, crate::draw::PANEL).tag("stop_bar", 0);
     d.rect(
         Rect::new(bar.x, bar.y, (bar.w * done).round(), bar.h),
@@ -539,10 +572,17 @@ pub fn draw_tool(w: &World, d: &mut DrawList, c: &Member, p: Vec2) {
     let beat = (w.tick / 12 + u64::from(id)).is_multiple_of(2);
     match m.growth {
         Growth::Timber => {
-            let tip = if beat { vec2(6.0, -7.0) } else { vec2(8.0, -1.0) };
+            let tip = if beat {
+                vec2(6.0, -7.0)
+            } else {
+                vec2(8.0, -1.0)
+            };
             d.line(p + vec2(2.0, 0.0), p + tip, WOOD3).tag("axe", id);
-            d.rect(Rect::new(p.x + tip.x - 1.0, p.y + tip.y - 1.0, 3.0, 2.0), STONE3)
-                .tag("axe", id);
+            d.rect(
+                Rect::new(p.x + tip.x - 1.0, p.y + tip.y - 1.0, 3.0, 2.0),
+                STONE3,
+            )
+            .tag("axe", id);
             if beat {
                 // Chips flying off the trunk.
                 d.rect(Rect::new(p.x + 9.0, p.y - 5.0, 1.0, 1.0), WOOD4)
@@ -555,8 +595,13 @@ pub fn draw_tool(w: &World, d: &mut DrawList, c: &Member, p: Vec2) {
                 .tag("picking", id);
         }
         Growth::Reeds => {
-            let tip = if beat { vec2(7.0, -3.0) } else { vec2(6.0, 2.0) };
-            d.line(p + vec2(2.0, 0.0), p + tip, STONE3).tag("sickle", id);
+            let tip = if beat {
+                vec2(7.0, -3.0)
+            } else {
+                vec2(6.0, 2.0)
+            };
+            d.line(p + vec2(2.0, 0.0), p + tip, STONE3)
+                .tag("sickle", id);
         }
     }
 }

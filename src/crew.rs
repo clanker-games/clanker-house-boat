@@ -385,7 +385,12 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
     // little while, and off the rods once a fish is in, while there is food.
     let called = match m.job {
         Job::Wander => m.work >= 120,
-        Job::Fish => m.work >= t.fish_every && ship.stores.food * 3 >= ship.caps.food,
+        // With three or more aboard, the last one at the rods stays there.
+        Job::Fish => {
+            m.work >= t.fish_every
+                && ship.stores.food * 3 >= ship.caps.food
+                && (others.len() < 2 || others.iter().any(|o| o.job == Job::Fish))
+        }
         _ => false,
     };
     if called
@@ -664,9 +669,15 @@ fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) ->
             }
         }
     }
+    // Of an evening the rods are put away for a tune, where there is a
+    // lantern, and only one keeps at the building.
+    let tune = ship.evening && !others.is_empty() && !gathering_spots(boat).is_empty();
+    let one_building = others
+        .iter()
+        .any(|o| matches!(o.job, Job::Haul | Job::Build));
     // Pieces marked out: put up one whose goods are all there, or carry what
     // another still lacks, the one marked out first first.
-    if m.rest >= 0.2 && !(ship.night && m.rest < 0.99) {
+    if m.rest >= 0.2 && !(ship.night && m.rest < 0.99) && !(tune && one_building) {
         for p in ship.plans.iter().filter(|p| ship.ready.contains(&p.id)) {
             if p.all_there() {
                 let builders = others
@@ -705,8 +716,6 @@ fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) ->
             tries.push((Job::Harvest, s));
         }
     }
-    // Of an evening the rods are put away for a tune, where there is a lantern.
-    let tune = ship.evening && !others.is_empty() && !gathering_spots(boat).is_empty();
     if ship.stores.food < ship.caps.food && !tune {
         for s in near(Room::Fishing) {
             if !claimed(others, Job::Fish, s) {
@@ -719,9 +728,24 @@ fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) ->
         .iter()
         .take_while(|(j, _)| matches!(j, Job::Drink | Job::Eat | Job::Sleep | Job::Repair))
         .count();
-    let rest = tries.split_off(urgent);
+    let mut rest = tries.split_off(urgent);
     if let Some(deed) = take_first(m, boat, from, tries) {
         return deed;
+    }
+    // With three or more aboard, nobody at the rods and the food under two
+    // thirds of its room, one goes fishing before the building: the boat is
+    // never all hammering.
+    let keep_rod = others.len() >= 2
+        && ship.stores.food * 3 < ship.caps.food * 2
+        && !others.iter().any(|o| o.job == Job::Fish)
+        && m.rest >= 0.2
+        && !ship.night;
+    if keep_rod {
+        let (fish, other): (Vec<_>, Vec<_>) = rest.into_iter().partition(|(j, _)| *j == Job::Fish);
+        if let Some(deed) = take_first(m, boat, from, fish) {
+            return deed;
+        }
+        rest = other;
     }
     if let Some((job, site, target, path)) = works.into_iter().next() {
         m.job = job;
