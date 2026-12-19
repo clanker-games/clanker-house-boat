@@ -751,6 +751,7 @@ impl World {
             }
             return;
         }
+        let was = self.build.floor;
         let digits = pressed.digits();
         for (n, &down) in digits.iter().enumerate() {
             if down {
@@ -811,6 +812,7 @@ impl World {
             }
         }
         self.build.floor = self.build.floor.min(floors - 1);
+        self.floor_shown(was);
         // The pointer over the bar or a floor's tab is not over the boat.
         let tab = at.and_then(|p| (0..floors).find(|&f| build::floor_rect(f).contains(p)));
         let on_bar = tab.is_some() || at.is_some_and(|p| build::panel_rect().contains(p));
@@ -828,6 +830,7 @@ impl World {
         if pressed.mouse_left && on_bar {
             if let Some(f) = tab {
                 self.build.floor = f;
+                self.floor_shown(was);
             } else if let Some(p) = at
                 && let Some(i) = (0..build::BAR.len()).find(|&i| build::slot_rect(i).contains(p))
             {
@@ -842,6 +845,15 @@ impl World {
             self.try_clear(col, row, events);
         } else if act {
             self.try_build(tool, self.build.floor, col, row, false, events);
+        }
+    }
+
+    /// Going up to a floor with nothing on it yet picks the floor to lay there,
+    /// so its places over the stairs show at once.
+    fn floor_shown(&mut self, was: u8) {
+        let f = self.build.floor;
+        if f != was && f > 0 && build::bare_floor(&self.planned_boat(), f) {
+            self.build.tool = 0;
         }
     }
 
@@ -1808,6 +1820,7 @@ impl World {
                 plans: &mut self.plans,
                 ready: &ready,
                 carry: self.tuning.build.carry,
+                laden: self.tuning.build.laden_walk,
             };
             let m = &mut self.crew[i];
             let who = m.id;

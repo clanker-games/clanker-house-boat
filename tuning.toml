@@ -44,10 +44,11 @@ weather = ""              # hold one weather all day (clear, cloudy, rain, storm
 
 [build]
 auto = true               # the crew build by their own plan while the boat is left alone
-auto_every = 600          # steps between their builds
-carry = 2                 # goods a crew member carries to a piece marked out, a trip
-work_steps = 90           # steps to put up a piece once its goods are there
-work_per_good = 20        # and the steps more for each good it costs
+auto_every = 900          # steps between their builds
+carry = 1                 # goods a crew member carries to a piece marked out, a trip
+work_steps = 600          # steps to put up a piece once its goods are there
+work_per_good = 150       # and the steps more for each good it costs
+laden_walk = 0.6          # share of their walking pace the crew keep while carrying
 
 [crew]
 food_days = 0.45          # days a full stomach lasts

@@ -1,6 +1,7 @@
 //! The first trip's lesson: hook something, open build mode, build a bed, then
-//! leave the boat to itself; and the first stop at the bank. Their line shows
-//! under the stores row.
+//! leave the boat to itself; and the first stop at the bank. And the first
+//! time up a floor: stairs on the deck, up a floor, floor over the stairs.
+//! Their lines show under the stores row.
 
 use crate::World;
 use crate::boat::Room;
@@ -94,7 +95,103 @@ const FIRST_STOP: Lesson<World> = Lesson::new(
     ],
 );
 
-pub const LESSONS: &[Lesson<World>] = &[FIRST_TRIP, FIRST_STOP];
+
+/// Anything above the deck, built or marked out.
+fn upstairs(w: &World) -> bool {
+    w.planned_boat().cells.iter().any(|c| c.floor > 0)
+}
+
+/// Stairs aboard or marked out.
+fn has_stairs(w: &World) -> bool {
+    w.planned_boat().count(Room::Stairs) > 0
+}
+
+/// The slot of `tool` on the bar, marked when another piece is picked.
+fn slot_of(w: &World, tool: Tool) -> Option<Marker> {
+    if !w.build.open {
+        return Some(Marker::Around(on_screen(w, build::button_rect())));
+    }
+    if w.build.tool() == tool {
+        return None;
+    }
+    let i = build::BAR.iter().position(|&t| t == tool)?;
+    Some(Marker::Around(on_screen(w, build::slot_rect(i))))
+}
+
+fn stairs_slot(w: &World) -> Option<Marker> {
+    if w.build.open && w.build.floor > 0 {
+        return Some(Marker::Around(on_screen(w, build::floor_rect(0))));
+    }
+    slot_of(w, Tool::Room(Room::Stairs))
+}
+
+fn up_tab(w: &World) -> Option<Marker> {
+    if !w.build.open {
+        return Some(Marker::Around(on_screen(w, build::button_rect())));
+    }
+    Some(Marker::Around(on_screen(w, build::floor_rect(1))))
+}
+
+/// The stairs to lay the first floor over, once the floor tool is picked.
+fn over_stairs(w: &World) -> Option<Marker> {
+    if !w.build.open || w.build.floor == 0 {
+        return up_tab(w);
+    }
+    if let Some(m) = slot_of(w, Tool::Hull) {
+        return Some(m);
+    }
+    let b = w.planned_boat();
+    let f = w.build.floor;
+    let &(col, row) = build::ways_up(&b, f).first()?;
+    let lift = crate::boat_draw::lift(f);
+    Some(Marker::Over(
+        b.cell_rect(col, row).center() - vec2(0.0, lift + 6.0),
+    ))
+}
+
+const GOING_UP: Lesson<World> = Lesson::new(
+    "going_up",
+    // The first time the player looks up a floor, or picks the stairs, with
+    // nothing above the deck yet.
+    |w| {
+        w.build.open
+            && !upstairs(w)
+            && (w.build.floor > 0 || w.build.tool() == Tool::Room(Room::Stairs))
+    },
+    &[
+        Step::new(
+            "up_stairs",
+            "Going up: first pick STAIRS and mark them on the deck",
+            has_stairs,
+        )
+        .marker(stairs_slot),
+        Step::new("up_floor_tab", "or the FLOOR 1 tab goes up a floor", |w| {
+            w.build.open && w.build.floor > 0 && has_stairs(w)
+        })
+        .key(buttons::B)
+        .marker(up_tab),
+        Step::new(
+            "up_lay_floor",
+            "Lay FLOOR over the stairs, then out from there",
+            upstairs,
+        )
+        .marker(over_stairs),
+        Step::new(
+            "up_shut",
+            "shuts build mode: the crew build the stairs, then the floor",
+            |w| upstairs(w) && !w.build.open,
+        )
+        .key(buttons::START)
+        .marker(|w| {
+            w.build
+                .open
+                .then(|| Marker::Around(on_screen(w, build::done_rect())))
+        }),
+    ],
+);
+
+/// Going up comes first: it starts only when the player reaches for it.
+pub const LESSONS: &[Lesson<World>] = &[GOING_UP, FIRST_TRIP, FIRST_STOP];
 
 /// The bar the lesson's line shows in, under the stores row.
 pub const BAR: HintBar = HintBar::new(Rect::new(0.0, 24.0, crate::VIEW_W, 11.0));

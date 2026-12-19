@@ -1682,6 +1682,20 @@ fn build_overlay(w: &World, d: &mut DrawList) {
             }
         }
     }
+    // The ways up: an arrow over each stair with no floor over it yet, on the
+    // floor it stands on and on the floor it leads to, where that floor starts.
+    let bob = [0.0, 1.0, 2.0, 1.0][(w.tick / 8 % 4) as usize];
+    let mut n = 0;
+    for g in [f + 1, f] {
+        if g == 0 || g >= build::floors_shown(b) {
+            continue;
+        }
+        for (col, row) in build::ways_up(b, g) {
+            let c = b.cell_rect(col, row).center() - vec2(0.0, up + bob);
+            up_arrow(d, c, FIELD3, n);
+            n += 1;
+        }
+    }
     let (col, row) = w.build.cursor;
     let r = b.cell_rect(col, row);
     let r = Rect::new(r.x, r.y - up, r.w, r.h);
@@ -1722,6 +1736,22 @@ fn build_overlay(w: &World, d: &mut DrawList) {
         .tag("cursor", 0);
     if (w.tick / 20).is_multiple_of(2) {
         d.rect_outline(r, WHITE).tag("cursor", 1);
+    }
+}
+
+/// A little arrow pointing up, centred on `c`, with a dark edge so it shows
+/// on the planks.
+fn up_arrow(d: &mut DrawList, c: Vec2, color: Color, n: u32) {
+    let c = vec2(c.x.floor(), c.y.floor());
+    for (off, col) in [(vec2(1.0, 1.0), INK), (Vec2::ZERO, color)] {
+        let p = c + off;
+        for i in 0..4 {
+            let i = i as f32;
+            d.rect(Rect::new(p.x - i, p.y - 3.0 + i, 1.0 + 2.0 * i, 1.0), col)
+                .tag("way_up", n);
+        }
+        d.rect(Rect::new(p.x - 1.0, p.y + 1.0, 3.0, 3.0), col)
+            .tag("way_up", n);
     }
 }
 
@@ -1941,11 +1971,16 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
         let r = build::floor_rect(fl);
         let shown = fl == f;
         let built = planned.cells.iter().any(|c| c.floor == fl);
+        // A floor with stairs up to it and nothing laid yet calls for a look.
+        let calls = !shown
+            && !built
+            && !build::ways_up(&planned, fl).is_empty()
+            && (w.tick / 20).is_multiple_of(2);
         d.rect(r, if shown { WOOD1 } else { PANEL })
             .tag("floor_tab", u32::from(fl));
         d.rect_outline(
             r,
-            if shown {
+            if shown || calls {
                 WHITE
             } else if built {
                 WOOD3
@@ -1965,6 +2000,8 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
                 WHITE
             } else if built {
                 CLOTH2
+            } else if calls {
+                FIELD3
             } else {
                 STONE3
             },

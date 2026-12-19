@@ -290,6 +290,8 @@ pub struct Ship<'a> {
     pub ready: &'a [u32],
     /// Goods carried a trip.
     pub carry: u32,
+    /// The share of their pace kept while carrying goods.
+    pub laden: f32,
 }
 
 /// What a member did this step that the log would tell.
@@ -411,7 +413,8 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
         } else {
             1.0
         };
-        let speed = t.walk * tired / 60.0;
+        let laden = if total(&m.carry) > 0 { ship.laden } else { 1.0 };
+        let speed = t.walk * tired * laden / 60.0;
         if next.0 != m.floor {
             // Up or down a stair: a short climb on the spot.
             m.work += 1;
@@ -515,7 +518,7 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
         Job::Build => {
             if let Some(p) = ship.plans.iter_mut().find(|p| p.id == m.site) {
                 p.work += 1;
-                if (m.work + m.id * 7).is_multiple_of(40) {
+                if (m.work + m.id * 7).is_multiple_of(60) {
                     deed = Some(Deed::Hammered);
                 }
                 // Done, or a break now and then to see to needs.
@@ -600,6 +603,22 @@ fn claimed(others: &[Member], job: Job, s: Spot) -> bool {
 fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) -> Option<Deed> {
     let from = m.cell();
     let boat = &*ship.boat;
+    // Left standing on something that cannot be walked on, a crate or a
+    // planter: first climb down onto the nearest open boards.
+    if !standable(boat, from)
+        && let Some(path) = search(
+            boat,
+            from,
+            |s| s != from && standable(boat, s),
+            |b, s| b.cell(s.0, s.1, s.2).is_some(),
+        )
+    {
+        m.job = Job::Wander;
+        m.target = path.last().copied().unwrap_or(from);
+        m.path = path;
+        m.work = 0;
+        return None;
+    }
     let mut tries: Vec<(Job, Spot)> = Vec::new();
     // Hauling and building go by a route worked out here: (job, plan, path).
     let mut works: Vec<(Job, u32, Spot, Vec<Spot>)> = Vec::new();

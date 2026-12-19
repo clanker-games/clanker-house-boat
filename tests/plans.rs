@@ -275,3 +275,67 @@ fn left_to_themselves_the_crew_mark_out_their_own_pieces_and_build_them() {
     assert!(most <= 4, "{most} pieces marked out at once");
     w.check_invariants().unwrap();
 }
+
+#[test]
+fn stairs_then_the_floor_over_them_go_up_in_turn() {
+    // A new voyage's boat, with nothing above the deck.
+    let mut tuning = Tuning::default();
+    tuning.build.auto = false;
+    tuning.day.start_hour = 9.0;
+    let mut w = World::new(2, tuning);
+    let mut events = Vec::new();
+    w.step(&Input::default(), &mut events);
+    tap(
+        &mut w,
+        Input {
+            start: true,
+            ..Input::default()
+        },
+        &mut events,
+    );
+    w.stores = Stores::new(30, 20, 20, 10, 10);
+    let at = decks(&w)[0];
+    mark(&mut w, Tool::Room(Room::Stairs), at, &mut events);
+    // Up a floor with {b}: the floor tool is picked for the bare floor, and
+    // its place over the stairs is open though the stairs are only marked.
+    w.build.tool = 1;
+    tap(
+        &mut w,
+        Input {
+            b: true,
+            ..Input::default()
+        },
+        &mut events,
+    );
+    assert_eq!(w.build.floor, 1);
+    assert_eq!(w.build.tool(), Tool::Hull);
+    w.build.cursor = at;
+    tap(
+        &mut w,
+        Input {
+            a: true,
+            ..Input::default()
+        },
+        &mut events,
+    );
+    assert_eq!(w.plans.len(), 2, "{:?}", w.build.refused);
+    shut(&mut w, &mut events);
+    for _ in 0..12000 {
+        w.step(&Input::default(), &mut events);
+        if w.plans.is_empty() {
+            break;
+        }
+    }
+    assert!(w.plans.is_empty(), "left: {:?}", w.plans);
+    assert_eq!(w.boat.cell(0, at.0, at.1).unwrap().room, Room::Stairs);
+    assert!(w.boat.has(1, at.0, at.1));
+    let built: Vec<_> = events
+        .iter()
+        .filter_map(|e| match e {
+            Event::Built { floor, .. } => Some(*floor),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(built, vec![0, 1]);
+    w.check_invariants().unwrap();
+}

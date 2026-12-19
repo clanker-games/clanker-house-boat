@@ -71,6 +71,25 @@ fn a_room_needs_open_deck_and_the_stores() {
 }
 
 #[test]
+fn the_top_of_the_stairs_stays_clear_to_walk_on() {
+    let (mut b, river) = setup();
+    let mut s = PLENTY;
+    build::build(&mut b, &mut s, Tool::Room(Room::Stairs), 0, 8, 4);
+    build::build(&mut b, &mut s, Tool::Hull, 1, 8, 4);
+    for room in [Room::Planter, Room::Crate, Room::Sail] {
+        assert_eq!(
+            build::can_build(&b, &river, &s, Tool::Room(room), 1, 8, 4),
+            Err(Refusal::Landing),
+            "{room:?}"
+        );
+    }
+    assert_eq!(
+        build::can_build(&b, &river, &s, Tool::Room(Room::Cabin), 1, 8, 4),
+        Ok(())
+    );
+}
+
+#[test]
 fn a_floor_above_starts_over_stairs() {
     let (mut b, river) = setup();
     let mut s = PLENTY;
@@ -107,7 +126,7 @@ fn build_mode_builds_at_the_cursor_with_the_keys() {
     // The piece is marked out at the cursor; once build mode shuts, the crew
     // carry the goods to it and put it up.
     let script = Script::parse_inline(
-        "wait:10 start:2 wait:5 down:2 wait:5 down:2 wait:5 a:2 wait:10 start:2 wait:1500",
+        "wait:10 start:2 wait:5 down:2 wait:5 down:2 wait:5 a:2 wait:10 start:2 wait:3600",
     )
     .unwrap();
     // The crew's own building off, so the stores tell only of this piece.

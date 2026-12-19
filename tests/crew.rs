@@ -41,6 +41,37 @@ fn a_walk_goes_up_the_stairs_to_the_floor_above() {
 }
 
 #[test]
+fn someone_left_standing_on_a_planter_climbs_down_onto_open_boards() {
+    let tuning = Tuning {
+        start: "homestead".into(),
+        ..Tuning::default()
+    };
+    let mut w = World::new(1, tuning);
+    // Boxed in: a planter with planters all round it.
+    let (c, r) = (8, 4);
+    for (dc, dr) in [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)] {
+        if w.boat.has(0, c + dc, r + dr) {
+            w.boat
+                .set_room(0, c + dc, r + dr, house_boat::boat::Room::Planter);
+        }
+    }
+    let m = &mut w.crew[0];
+    m.floor = 0;
+    m.at = vec2(c as f32 + 0.5, r as f32 + 0.5);
+    m.path.clear();
+    m.job = crew::Job::Free;
+    let mut events = Vec::new();
+    for _ in 0..600 {
+        w.step(&Input::default(), &mut events);
+    }
+    assert!(
+        crew::standable(&w.boat, w.crew[0].cell()),
+        "still on {:?}",
+        w.crew[0].cell()
+    );
+}
+
+#[test]
 fn a_crew_left_alone_for_two_days_on_a_good_boat_stays_fed() {
     let day = Tuning::default().day.length;
     for seed in [1, 5] {

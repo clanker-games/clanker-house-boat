@@ -74,7 +74,7 @@ impl Tool {
     pub fn about(self, floor: u8) -> &'static str {
         match self {
             Tool::Hull if floor == 0 => "more deck: must touch the boat",
-            Tool::Hull => "a floor above: over the boat, reached by stairs",
+            Tool::Hull => "starts over STAIRS, then spreads over the boat below",
             Tool::Remove => "takes a room or bare deck away: half its cost back",
             Tool::Room(r) => match r {
                 Room::Deck => "open deck",
@@ -86,7 +86,7 @@ impl Tool {
                 Room::Stove => "cooks fish into meals, warms the night",
                 Room::Lantern => "light at night; cheers the crew",
                 Room::Workbench => "the crew fix leaks faster",
-                Room::Stairs => "leads to the floor above",
+                Room::Stairs => "the way up: lay FLOOR over them a floor up",
                 Room::Sail => "the boat goes faster",
                 Room::Cabin => "a roof over a floor cell; cosy",
                 Room::Lookout => "top floor: the helm sees further",
@@ -117,6 +117,7 @@ pub enum Refusal {
     Splits,
     KeepHull,
     OnlyStairs,
+    Landing,
 }
 
 impl Refusal {
@@ -127,7 +128,7 @@ impl Refusal {
             Refusal::NotTouching => "must touch the boat",
             Refusal::OnLand => "too near the bank",
             Refusal::NothingBelow => "needs a cell below",
-            Refusal::NoStairs => "a new floor starts over stairs on the floor below",
+            Refusal::NoStairs => "STAIRS first: mark them below, then lay floor over them",
             Refusal::NoCell => "build hull or floor here first",
             Refusal::NotDeck => "clear this cell first: REMOVE, or right click",
             Refusal::CabinUp => "cabins go on a floor above the deck",
@@ -141,6 +142,7 @@ impl Refusal {
             Refusal::Splits => "that would split the boat",
             Refusal::KeepHull => "the boat needs at least 4 cells",
             Refusal::OnlyStairs => "the only way up to the floor above",
+            Refusal::Landing => "the top of the stairs: keep it clear to walk on",
         }
     }
 }
@@ -227,6 +229,16 @@ pub fn place_ok(
                 Room::Stairs if floor + 1 >= FLOORS => Err(Refusal::StairsTop),
                 Room::Stairs if boat.has(floor + 1, col, row) => Err(Refusal::StairsUnder),
                 Room::Fishing if floor > 0 => Err(Refusal::FishingDeck),
+                // Over stairs is where the crew step off them: nothing they
+                // cannot walk on goes there, or the floor is cut off.
+                r if !r.walkable()
+                    && floor > 0
+                    && boat
+                        .cell(floor - 1, col, row)
+                        .is_some_and(|c| c.room == Room::Stairs) =>
+                {
+                    Err(Refusal::Landing)
+                }
                 _ => Ok(()),
             }
         }
@@ -499,6 +511,26 @@ impl BuildMode {
 /// between its moves from then on.
 pub const REPEAT_AFTER: u32 = 18;
 pub const REPEAT_EVERY: u32 = 4;
+
+/// The stairs on the floor under `floor` with nothing over them yet: where a
+/// new piece of `floor` can start.
+pub fn ways_up(boat: &Boat, floor: u8) -> Vec<(i32, i32)> {
+    if floor == 0 {
+        return Vec::new();
+    }
+    boat.cells
+        .iter()
+        .filter(|c| {
+            c.floor == floor - 1 && c.room == Room::Stairs && !boat.has(floor, c.col, c.row)
+        })
+        .map(|c| (c.col, c.row))
+        .collect()
+}
+
+/// Whether `floor` has no cells yet.
+pub fn bare_floor(boat: &Boat, floor: u8) -> bool {
+    !boat.cells.iter().any(|c| c.floor == floor)
+}
 
 /// How many floors build mode shows: those the boat has and the next one up.
 pub fn floors_shown(boat: &Boat) -> u8 {
@@ -866,16 +898,23 @@ pub struct BuildTuning {
     pub work_steps: u32,
     #[serde(default = "work_per_good")]
     pub work_per_good: u32,
+    /// The share of their walking pace the crew keep with goods in their arms.
+    #[serde(default = "laden_walk")]
+    pub laden_walk: f32,
 }
 
 fn carry() -> u32 {
-    2
+    1
 }
 
 fn work_steps() -> u32 {
-    90
+    600
 }
 
 fn work_per_good() -> u32 {
-    20
+    150
+}
+
+fn laden_walk() -> f32 {
+    0.6
 }

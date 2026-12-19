@@ -40,7 +40,47 @@ fn the_first_trip_walks_from_hook_to_leaving_it_be() {
     let wait = w.tuning.camera.idle_helm + 2;
     go(&mut w, wait);
     assert_eq!(shown(&w), None);
-    assert!(w.lessons.finished(&LESSONS[0]));
+    assert!(w.lessons.finished(lesson("first_trip")));
+}
+
+fn lesson(name: &str) -> &'static Lesson<World> {
+    LESSONS.iter().find(|l| l.name == name).unwrap()
+}
+
+#[test]
+fn going_up_starts_with_a_look_up_and_walks_to_the_crew_building() {
+    let mut w = World::new(5, Tuning::default());
+    go(&mut w, 2);
+    assert_eq!(shown(&w), Some("first_hook"));
+    // The first look at the floor above, with nothing up there.
+    w.build.open = true;
+    w.build.floor = 1;
+    go(&mut w, 1);
+    assert_eq!(shown(&w), Some("up_stairs"));
+    // The stairs go on the deck: the next step is the floor over them, as the
+    // floor above is shown already.
+    w.boat.set_room(0, 8, 4, Room::Stairs);
+    go(&mut w, 1);
+    assert_eq!(shown(&w), Some("up_lay_floor"));
+    house_boat::build::put(&mut w.boat, house_boat::build::Tool::Hull, 1, 8, 4);
+    go(&mut w, 1);
+    assert_eq!(shown(&w), Some("up_shut"));
+    w.build.open = false;
+    go(&mut w, 1);
+    assert!(w.lessons.finished(lesson("going_up")));
+    // And the first trip goes on.
+    assert!(shown(&w).is_some_and(|s| s.starts_with("first_")));
+}
+
+#[test]
+fn going_up_never_starts_on_a_boat_already_up_a_floor() {
+    let mut w = World::new(5, Tuning::default());
+    w.boat.set_room(0, 8, 4, Room::Stairs);
+    house_boat::build::put(&mut w.boat, house_boat::build::Tool::Hull, 1, 8, 4);
+    w.build.open = true;
+    w.build.floor = 1;
+    go(&mut w, 2);
+    assert_ne!(shown(&w).map(|s| &s[..3]), Some("up_"));
 }
 
 #[test]

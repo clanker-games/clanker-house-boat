@@ -18,10 +18,15 @@ v0.3, dated today, and commits nothing. -->
 - Much less floats down the river now: the odd log, bundle and basket, and still crates, barrels and scrap. Wood, food and cloth come mostly from the bank.
 - Brushing past a bush or a reed bed no longer picks it.
 - The crew stop fishing or watching the view to eat or drink when they run low.
+- Building is slower: the crew carry one good at a time, walk slower with their arms full, and hammer each piece for longer; left alone, they mark out their own pieces less often.
 
 ## Interface
 
+- Going up a floor is easier to find. A green arrow stands over each stair with no floor over it yet, the next floor's tab blinks once stairs lead to it, going up to a bare floor picks the floor tool, and the first time, a lesson walks through it: stairs on the deck, up a floor, floor over the stairs.
+
 ## Fixes
+
+- The top of a stair is kept clear: no planter, crate or other piece the crew can't walk on goes over stairs, so a floor is never cut off. Anyone left standing on such a piece climbs down onto open boards.
 
 # v0.1 · 2026-12-18
 
