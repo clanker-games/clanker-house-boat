@@ -1,8 +1,8 @@
-//! Right speeds the world up to 2, 4 and 8 steps a frame and left slows it
-//! down again, outside build mode; building goes at the plain pace, and the
-//! keys leave watching be.
+//! The river has one pace: the world takes one step a frame, whatever is
+//! pressed, and there is no fast-forward mark on the screen. Left and right
+//! outside build mode and the book do nothing, and leave watching be.
 use engine::prelude::*;
-use house_boat::{MAX_SPEED, Tuning, World};
+use house_boat::{Tuning, World};
 
 fn tap(w: &mut World, input: Input) {
     let mut events = Vec::new();
@@ -25,63 +25,34 @@ fn left() -> Input {
 }
 
 #[test]
-fn right_speeds_up_and_left_slows_down() {
+fn right_and_left_never_speed_the_river_up() {
     let mut w = World::new(1, Tuning::default());
     let mut events = Vec::new();
-    assert_eq!(w.speed, 1);
-    let t = w.tick;
-    w.step(&Input::default(), &mut events);
-    assert_eq!(w.tick, t + 1);
-    tap(&mut w, right());
-    assert_eq!(w.speed, 2);
-    tap(&mut w, right());
-    assert_eq!(w.speed, 4);
-    let t = w.tick;
-    w.step(&Input::default(), &mut events);
-    assert_eq!(w.tick, t + 4, "four steps a frame");
-    let mut d = DrawList::default();
-    w.draw(&mut d);
-    assert!(
-        d.tagged("speed")
-            .any(|c| matches!(&c.op, Op::Text { text, .. } if text.contains("X4")))
-    );
-    for _ in 0..5 {
+    for _ in 0..8 {
         tap(&mut w, right());
     }
-    assert_eq!(w.speed, MAX_SPEED);
-    for _ in 0..5 {
+    let t = w.tick;
+    w.step(&Input::default(), &mut events);
+    assert_eq!(w.tick, t + 1, "one step a frame");
+    for _ in 0..8 {
         tap(&mut w, left());
     }
-    assert_eq!(w.speed, 1);
+    let t = w.tick;
+    w.step(&right(), &mut events);
+    assert_eq!(w.tick, t + 1, "one step a frame");
     let mut d = DrawList::default();
     w.draw(&mut d);
-    assert_eq!(d.tagged("speed").count(), 0, "no mark at the plain pace");
-}
-
-#[test]
-fn building_goes_at_the_plain_pace() {
-    let mut w = World::new(2, Tuning::default());
-    tap(&mut w, right());
-    tap(&mut w, right());
-    assert_eq!(w.speed, 4);
-    tap(
-        &mut w,
-        Input {
-            start: true,
-            ..Input::default()
-        },
+    assert_eq!(d.tagged("speed").count(), 0, "no pace mark");
+    assert!(
+        !d.commands()
+            .iter()
+            .any(|c| matches!(&c.op, Op::Text { text, .. } if text.starts_with(">>"))),
+        "no fast-forward mark"
     );
-    assert!(w.build.open);
-    let t = w.tick;
-    let mut events = Vec::new();
-    w.step(&Input::default(), &mut events);
-    assert_eq!(w.tick, t + 1);
-    tap(&mut w, right());
-    assert_eq!(w.speed, 4, "right moves the build cursor instead");
 }
 
 #[test]
-fn the_pace_keys_leave_watching_be() {
+fn right_and_left_leave_watching_be() {
     let mut w = World::new(3, Tuning::default());
     let mut events = Vec::new();
     for _ in 0..2000 {
@@ -89,20 +60,5 @@ fn the_pace_keys_leave_watching_be() {
     }
     let idle = w.idle;
     tap(&mut w, right());
-    assert!(w.idle > idle, "still idle after speeding up");
-}
-
-#[test]
-fn a_sped_up_voyage_stays_sound() {
-    let mut w = World::new(4, Tuning::default());
-    for _ in 0..3 {
-        tap(&mut w, right());
-    }
-    let mut events = Vec::new();
-    for _ in 0..3000 {
-        w.step(&Input::default(), &mut events);
-    }
-    assert!(w.tick >= 24000);
-    assert!(w.mile() > 3.0, "mile {}", w.mile());
-    assert!(!w.crew.is_empty());
+    assert!(w.idle > idle, "still idle after a press of right");
 }

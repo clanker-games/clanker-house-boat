@@ -267,14 +267,13 @@ fn the_rod_button_casts_with_a_held_click() {
 }
 
 #[test]
-fn a_fish_on_the_line_holds_the_plain_pace_and_keeps_the_camera_from_watching() {
+fn a_fish_on_the_line_keeps_the_camera_from_watching() {
     let mut w = world();
     let mut events = Vec::new();
-    w.speed = 4;
     hooked(&mut w, Kind::Carp, 6.0);
     let tick = w.tick;
     step(&mut w, a(false), &mut events);
-    assert_eq!(w.tick, tick + 1, "a fight ran at the fast pace");
+    assert_eq!(w.tick, tick + 1, "one step a frame");
     w.rod.phase = Phase::Waiting {
         wait: 100_000,
         nibbles: 0,

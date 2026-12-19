@@ -239,10 +239,9 @@ fn up_and_down_page_through_the_notes_when_they_do_not_all_fit() {
 }
 
 #[test]
-fn left_and_right_turn_to_the_fish_book_and_leave_the_pace_be() {
+fn left_and_right_turn_to_the_fish_book() {
     let mut w = world();
     open_log(&mut w);
-    let speed = w.speed;
     press(
         &mut w,
         Input {
@@ -251,7 +250,6 @@ fn left_and_right_turn_to_the_fish_book_and_leave_the_pace_be() {
         },
     );
     assert_eq!(w.page, house_boat::BookPage::Fish);
-    assert_eq!(w.speed, speed, "turning a page changed the pace");
     let lines = texts(&w);
     assert!(lines.iter().any(|t| t == "FISH"));
     let mut d = DrawList::default();

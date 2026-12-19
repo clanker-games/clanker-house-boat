@@ -53,17 +53,15 @@ fn a_save_from_another_game_is_refused_in_a_sentence() {
 }
 
 #[test]
-fn a_save_keeps_the_dressing_the_notes_and_the_pace() {
+fn a_save_keeps_the_dressing_and_the_notes() {
     let tuning = Tuning::default();
     let mut w = World::new(5, tuning.clone());
     w.dressed = 2;
     w.notes = 7;
-    w.speed = 4;
     let save = w.save().expect("a save");
     let loaded = World::load(5, tuning, &save).expect("it loads");
     assert_eq!(loaded.dressed, 2);
     assert_eq!(loaded.notes, 7);
-    assert_eq!(loaded.speed, 4);
 }
 
 #[test]

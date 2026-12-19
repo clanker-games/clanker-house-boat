@@ -1555,12 +1555,6 @@ pub fn hud(w: &World, d: &mut DrawList) {
         helm_color,
     )
     .tag("hud", 2);
-    if w.speed > 1 {
-        let pace = format!(">>X{}", w.speed);
-        let x = crate::VIEW_W - 8.0 * (helm.len() + pace.len() + 1) as f32 - 4.0;
-        d.text(vec2(x, 2.0), pace, FIRE1)
-            .tag("speed", u32::from(w.speed));
-    }
 
     // While the screen is for watching, the lesson waits for a touch.
     if let Some(hints) = w

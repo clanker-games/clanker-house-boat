@@ -11,6 +11,8 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- The river keeps one easy pace: there is no speeding it up any more, and right and left outside build mode and the book do nothing.
+
 ## Interface
 
 ## Fixes

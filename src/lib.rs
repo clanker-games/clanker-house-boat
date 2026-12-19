@@ -347,10 +347,6 @@ pub struct World {
     /// 2 flower boxes, 3 a painted hull.
     #[serde(default)]
     pub dressed: u8,
-    /// Steps the world takes each frame: 1, or 2, 4 or 8 to watch it go by
-    /// faster. Right speeds up and left slows down, outside build mode.
-    #[serde(default = "one")]
-    pub speed: u8,
     /// Notes found in bottles so far, read in turn.
     #[serde(default)]
     pub notes: u32,
@@ -438,10 +434,6 @@ impl BookPage {
     }
 }
 
-fn one() -> u8 {
-    1
-}
-
 /// How often a regatta may race past, in steps, the chance it does, and the
 /// steps it takes to cross the view.
 pub const REGATTA_EVERY: u64 = 7200;
@@ -453,9 +445,6 @@ pub const FLOOD_CURRENT: f32 = 1.35;
 
 /// How many steps the crew take dressing the boat.
 pub const DRESSINGS: u8 = 6;
-
-/// The most steps a frame the world takes when sped up.
-pub const MAX_SPEED: u8 = 8;
 
 fn first_steamer_mile() -> u32 {
     traffic::FIRST_MILE
@@ -1541,7 +1530,7 @@ impl World {
     fn step_once(&mut self, input: &Input, events: &mut Vec<Event>) {
         self.tick += 1;
         let mut pressed = input.newly_pressed(&self.prev_input);
-        // Left and right outside build mode set the pace and leave watching be.
+        // Left and right outside build mode and the book do nothing, and leave watching be.
         let touched = input.axis_y() != 0.0
             || (self.build.open && input.axis_x() != 0.0)
             || pressed.a
@@ -2238,7 +2227,6 @@ impl Game for World {
             shore: shore::Shore::default(),
             ice: ice::Ice::default(),
             dressed: 0,
-            speed: 1,
             notes: 0,
             gull: None,
             milestones: None,
@@ -2293,22 +2281,9 @@ impl Game for World {
             } else if pressed.left {
                 self.page = self.page.turn(-1);
             }
-        } else if !self.build.open {
-            if pressed.right {
-                self.speed = (self.speed * 2).min(MAX_SPEED);
-            } else if pressed.left {
-                self.speed = (self.speed / 2).max(1);
-            }
         }
-        // Building goes at the plain pace, so the cursor and the stores keep up.
-        let steps = if self.build.open || self.fishing() {
-            1
-        } else {
-            self.speed.max(1)
-        };
-        for _ in 0..steps {
-            self.step_once(input, events);
-        }
+        // One step a frame, always: the river keeps its own easy pace.
+        self.step_once(input, events);
     }
 
     fn draw(&self, d: &mut DrawList) {

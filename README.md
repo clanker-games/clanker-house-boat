@@ -23,7 +23,6 @@ Numbers for the pace, the crew and the boat are in `tuning.toml`.
 ## Controls
 
 - **Up and down** (or W and S): steer across the river. Let go for 10 seconds and the helm goes to auto.
-- **Right and left** (or D and A): speed the river up to two, four or eight times, and slow it down again. Build mode goes at the plain pace.
 - **Click** something floating: throw a hook at it.
 - **Point** at one of the crew: a card shows what they are doing and how fed, watered and rested they are. Point at something afloat to see what it is.
 - **Enter**, or the BUILD button: build mode. Pick a piece from the bar (digit keys, the wheel or a click), click the boat to mark a piece out (or move with the arrows and press **Z**), right click to take a piece off, **X** to change floor. Shut build mode and the crew carry the goods from the crates to each outline and build it up bit by bit.

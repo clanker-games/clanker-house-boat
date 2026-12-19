@@ -42,9 +42,6 @@ pub struct Kept {
     /// Notes found in bottles so far.
     #[serde(default)]
     pub notes: u32,
-    /// The pace the river was going at.
-    #[serde(default = "plain_pace")]
-    pub speed: u8,
     /// The milestones reached; an older save marks them on its first look.
     #[serde(default)]
     pub milestones: Option<u32>,
@@ -80,10 +77,6 @@ pub struct Kept {
     pub plan_ids: u32,
 }
 
-fn plain_pace() -> u8 {
-    1
-}
-
 fn first_steamer_mile() -> u32 {
     crate::traffic::FIRST_MILE
 }
@@ -112,7 +105,6 @@ impl Kept {
             steamer_mile: w.steamer_mile,
             dressed: w.dressed,
             notes: w.notes,
-            speed: w.speed,
             milestones: w.milestones,
             wedding: w.wedding.clone(),
             book: w.book.clone(),
@@ -164,7 +156,6 @@ impl Kept {
         w.purse = self.purse;
         w.plans = self.plans;
         w.plan_ids = self.plan_ids;
-        w.speed = self.speed.clamp(1, crate::MAX_SPEED);
         let x = w.boat.center().x;
         w.flotsam = crate::flotsam::Flotsam::new(x - 300.0);
         w.camera_y = w.boat.center().y - crate::VIEW_H * 0.5;
