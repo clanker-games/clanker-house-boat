@@ -12,6 +12,12 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - The river keeps one easy pace: there is no speeding it up any more, and right and left outside build mode and the book do nothing.
+- Stop at the bank to gather. Steer close beside berry bushes, a stand of trees or a reed bed and press X (the button now reads MOOR): the boat ties up, a plank goes over, and up to three of the crew go ashore to pick berries, chop the trees or cut the reeds, a load at a time, until it is bare. A bar over the patch shows how far along they are. X again (LEAVE) calls them back early, and the boat casts off once everyone is aboard.
+- Left alone, the helm steers along the bank for what the stores are short of and ties up by itself, by day.
+- Stands of trees grow along the banks, most in the hills and the pine woods. Chopped, they leave stumps.
+- Much less floats down the river now: the odd log, bundle and basket, and still crates, barrels and scrap. Wood, food and cloth come mostly from the bank.
+- Brushing past a bush or a reed bed no longer picks it.
+- The crew stop fishing or watching the view to eat or drink when they run low.
 
 ## Interface
 

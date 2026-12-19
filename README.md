@@ -28,9 +28,9 @@ Numbers for the pace, the crew and the boat are in `tuning.toml`.
 - **Enter**, or the BUILD button: build mode. Pick a piece from the bar (digit keys, the wheel or a click), click the boat to mark a piece out (or move with the arrows and press **Z**), right click to take a piece off, **X** to change floor. Shut build mode and the crew carry the goods from the crates to each outline and build it up bit by bit.
 - **Z** outside build mode, or the ROD button: fishing. Hold to wind up the cast and let go; wait through the nibbles for the bite, press to strike, then hold to reel and let go when the line runs tight. The fish book keeps every kind and the biggest of each.
 - **Shift**, or the BOOK button: the voyage book. It opens on the river map, the next eight miles with each fork's two ways; up and down (or a tap on a way) pick the way round the next island. Left and right turn to the log, with the milestones and the notes from bottles, the fish book, and the TOWN page with what the next town pays and what it sells (the chandler's looks, the shipwright's fittings, a supper and fireworks), where up and down pick and Z or a tap buys at the quay; the tabs take a click or a tap. Shift again or a click outside shuts it.
-- **X** outside build mode, or the ANCHOR button: drop the anchor and hold still for up to a minute.
+- **X** outside build mode, or the ANCHOR button: drop the anchor and hold still for up to a minute. Beside berry bushes, a stand of trees or a reed bed the button reads MOOR: X ties up, and the crew go ashore to pick, chop or cut and carry it back; X again (LEAVE) calls them back, and the boat casts off once all are aboard.
 - **On a phone**, the engine draws a controller: the d-pad, A for the rod, B for the anchor, Start for build mode and a Shift button for the book. A tap points and clicks, so it hooks a floating thing or shows a crew card.
-- Leave it for 30 seconds and a panel shows who is aboard and what each is doing; the crew steer, fish, hook and build by their own plan.
+- Leave it for 30 seconds and a panel shows who is aboard and what each is doing; the crew steer, fish, hook, stop at the bank to gather and build by their own plan.
 
 ## Along the river
 

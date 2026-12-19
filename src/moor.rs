@@ -36,8 +36,10 @@ pub const NO_HANDS: u32 = 60 * 12;
 /// Steps after casting off before the helm ties up again by itself.
 pub const AUTO_WAIT: u32 = 60 * 15;
 
-/// The helm ties up by itself for a good below this share of its room.
+/// The helm ties up by itself for a good below this share of its room; for
+/// food, a quick stop at a bush, a little sooner.
 pub const WANT: f32 = 0.7;
+pub const WANT_FOOD: f32 = 0.9;
 
 /// Px a step the crew walk on land: as on the deck.
 fn land_speed(walk: f32) -> f32 {
@@ -101,7 +103,7 @@ impl Mooring {
             Growth::Timber => {
                 let done = self.total - self.left;
                 let k = (done * TREES / self.total.max(1)).min(TREES - 1);
-                self.tree(k) + vec2(side * 7.0, 0.0)
+                self.tree(k) + vec2(side * 10.0, self.inland() * -2.0)
             }
             Growth::Berries => self.pos + vec2(side * 8.0, self.inland() * (2.0 + (id % 3) as f32)),
             Growth::Reeds => {
@@ -114,16 +116,18 @@ impl Mooring {
 /// Tree `k` of a stand at `pos`, a little back from the water's edge.
 pub fn tree_at(pos: Vec2, top: bool, k: u32) -> Vec2 {
     let inland = if top { -1.0 } else { 1.0 };
-    let dx = [-9.0, 2.0, 12.0][(k % TREES) as usize];
-    let back = [6.0, 10.0, 5.0][(k % TREES) as usize];
+    let dx = [-13.0, 2.0, 17.0][(k % TREES) as usize];
+    let back = [9.0, 14.0, 8.0][(k % TREES) as usize];
     vec2(pos.x + dx, pos.y + inland * back)
 }
 
-/// Whether the crew want more of `g`: room for a load and below `WANT` of it.
+/// Whether the crew want more of `g`: room for a load and below `WANT` of it
+/// (`WANT_FOOD` of food).
 pub fn wants(stores: &Stores, caps: &Stores, g: Good) -> bool {
     let have = stores.get(g);
     let cap = caps.get(g);
-    have + LOAD <= cap && (have as f32) < cap as f32 * WANT
+    let want = if g == Good::Food { WANT_FOOD } else { WANT };
+    have + LOAD <= cap && (have as f32) < cap as f32 * want
 }
 
 /// The patch the boat could tie up at now, if any.

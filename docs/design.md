@@ -42,16 +42,16 @@ After mile 13 the landmarks come round again, spaced wider, with small changes.
 ## The loop
 
 1. Drift. The boat moves on with the current. Steer up and down with the arrows, or let the helm steer (the autopilot keeps to the channel and goes for things worth catching).
-2. Gather. Flotsam floats down with you: driftwood (wood), crates (scrap and sometimes food), barrels (water), lost bundles (cloth). Click one, or let a crew member with nothing to do throw the hook. Shore things (berries, reeds) are picked when the boat brushes the bank. Fish are caught by crew at a fishing spot.
+2. Gather. Most goods come from stops at the bank: steer close beside berry bushes, a stand of trees or a reed bed and tie up with `{b}`, and up to three of the crew cross a plank, pick, chop or cut a load each, carry it back and go again until the patch is bare; the boat holds until all are aboard, and `{b}` calls them back early. Left alone, the helm steers along the bank for what the stores are short of and ties up by itself, by day. A little still floats down: crates (scrap and a little food), barrels (water), scrap, now and then a log, a bundle or a basket. Click one, or let a crew member with nothing to do throw the hook. Fish are caught by crew at a fishing spot.
 3. Build. Spend wood, scrap and cloth on hull cells and rooms. A room is one cell.
 4. Live. Crew eat, drink, sleep, cook and repair by themselves. Weather and night change what is needed.
 
 ## Resources
 
-- Wood: hull, most rooms, stove fuel, repairs.
+- Wood: hull, most rooms, stove fuel, repairs. Chopped from stands of trees on the bank (12 a stand), and a log now and then in the river.
 - Scrap: fittings, workbench, paddle wheel.
-- Cloth: beds, sail, awnings.
-- Food: eaten by crew. From fish, gardens, flotsam crates and the market.
+- Cloth: beds, sail, awnings. Cut from reed beds (8 a bed) and from bundles afloat in the marsh and below.
+- Food: eaten by crew. From berry bushes (8 a bush; bare in winter), fish, gardens, flotsam crates and the market.
 - Water: drunk by crew. From rain barrels, flotsam barrels and the market.
 - Storage is limited by crates on the boat; the rest floats away.
 
@@ -83,7 +83,7 @@ After mile 13 the landmarks come round again, spaced wider, with small changes.
 
 - Arrows or WASD: steer when the boat is in view; move the build cursor in build mode.
 - Mouse: click flotsam to hook it, click the build bar, click a cell to mark a piece out, right click to clear a room or let an outline go to clear a room, click a floor's tab to show that floor, click DONE to leave build mode.
-- Outside build mode: `{a}` the rod, `{b}` the anchor, `{shift}` the book (the river map, the voyage log and the fish book), `{start}` build mode, left and right the pace.
+- Outside build mode: `{a}` the rod, `{b}` the anchor, or ties up beside a patch on the bank (the button reads MOOR) and calls the crew back (LEAVE), `{shift}` the book (the river map, the voyage log and the fish book), `{start}` build mode. Left and right do nothing there: the river has one easy pace, and there is no speeding it up.
 - `{a}` (Z / Space) in build mode: build what the bar has selected at the cursor, or clear the cell with REMOVE picked. `{b}` (X): the next floor up, round to the deck. `{b}` held: left and right pick a piece of the bar, up and down a floor, so a controller needs no digits. `{start}` (Enter): open or close build mode. Digits and the wheel pick a piece. An arrow held walks the cursor.
 - The bar dims a piece that has no place on the floor shown, and its line says why before the player tries.
 
@@ -141,7 +141,7 @@ Slots (3). The game saves at each dawn and after each landmark. A save keeps the
 | Pixel art or flat vector art? | Pixel-crisp primitives at 640×360 with small sprites, drawn by code. |
 | Which key is the rod, and where does the log go? (2026-12-18) | `{a}` is the rod, as the one button on every controller. The log moved to `{shift}` (X on a pad, a Shift button on touch) as a book with pages. |
 | Can a cast land on the bank? | No. However hard it is thrown it lands short of the bank, and the float drifts in as the river narrows; a full meter is a long cast that brings up bigger fish. |
-| Does fishing stop the boat? | No. The helm takes over after ten seconds as ever, the pace drops to plain while a line is out, and the camera does not go to watching. |
+| Does fishing stop the boat? | No. The helm takes over after ten seconds as ever, and the camera does not go to watching while a line is out. |
 | Do the crew's catches count in the fish book? | Yes, so a watched voyage fills it too. Only a new kind or a record gets a log line. |
 | How many forks, and where? (2026-12-18) | Five a lap, after every other landmark, each about a mile long. The first is always the timber run or the orchard reach, to learn on; the rest come from the seed. |
 | Which way does the helm take when nobody picks? | The way to the good the stores are shortest of for their room, settled when the log tells of the fork so it does not change its mind on the way in. |
@@ -153,3 +153,7 @@ Slots (3). The game saves at each dawn and after each landmark. A save keeps the
 | Do the crew spend the coins? | Only while watched, one thing a turn at the quay: a look (the cheapest the boat lacks), then a fitting (the cheaper next grade of the shipwright's two), each keeping 20 coins back; then a supper with 150 to spare, then a box of fireworks with twice its price to spare. Each once a town. A second paint is left for the player. |
 | What do the fittings cost, and how much do they do? (2026-12-18) | Rods 150/350/700, hook ropes 120/300/600, copper 200/450/900, rain canvas 100/250/500: 5,120 coins for all twelve grades. Rods and canvas cut the wait to 80%, 65% and 50%; ropes reach 15%, 30% and 45% further; copper stops 30%, 50% and 70% of leaks from knocks, floes and storm waves. |
 | Do the boat's looks do anything? | No, looks only: the bell rings at quays, the lanterns light the deck at night. |
+| Can the player speed time up? (2026-12-19) | No. The owner took the fast-forward out as against the calm of the game: one step a frame, always. |
+| Where do goods come from? (2026-12-19) | Mostly stops at the bank, as the owner asked: berries, trees to chop, reeds. The river still brings scrap, water and a little of the rest, and each fork's way still brings its own good. |
+| How many go ashore, and for how long? | Up to three, a load of 4 each a trip, going again till the patch is bare, the good is full, 90 s have gone, or nobody has been free for 12 s. Those low on food, water or rest come back. |
+| When does the helm stop by itself? | Left alone, between 6:00 and 20:00, for a good under 70% of its room (90% for food), not within 15 s of the last stop, not near a landmark or with a steamer by. `shore.auto = false` in tuning.toml turns it off. |

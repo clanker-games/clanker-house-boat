@@ -115,8 +115,8 @@ const KINDS: [Kind; 6] = [
 fn weights(region: Region) -> [u32; 6] {
     match region {
         Region::Highland => [2, 1, 2, 0, 1, 2],
-        Region::Pines => [2, 2, 2, 1, 1, 2],
-        Region::Farmland => [1, 3, 3, 1, 1, 2],
+        Region::Pines => [2, 2, 2, 0, 1, 2],
+        Region::Farmland => [1, 3, 3, 0, 1, 2],
         Region::Town => [1, 4, 3, 1, 1, 4],
         Region::Marsh => [1, 1, 2, 1, 1, 2],
         Region::Delta => [1, 3, 3, 1, 1, 3],

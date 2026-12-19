@@ -1027,21 +1027,25 @@ fn shore(w: &World, d: &mut DrawList) {
                     let tag = n.wrapping_mul(4).wrapping_add(k);
                     if k < chopped {
                         // A stump, the rings showing, and a few chips about it.
-                        d.circle(t, 2.5, WOOD1).tag("stump", tag);
-                        d.circle(t, 1.5, WOOD3).tag("stump", tag);
-                        d.rect(Rect::new(t.x + 3.0, t.y + 1.0, 1.0, 1.0), WOOD4)
+                        d.circle(t, 3.5, WOOD1).tag("stump", tag);
+                        d.circle(t, 2.5, WOOD3).tag("stump", tag);
+                        d.rect(Rect::new(t.x - 1.0, t.y - 1.0, 1.0, 1.0), WOOD1)
+                            .tag("stump", tag);
+                        d.rect(Rect::new(t.x + 4.0, t.y + 2.0, 1.0, 1.0), WOOD4)
+                            .tag("stump", tag);
+                        d.rect(Rect::new(t.x - 5.0, t.y + 1.0, 1.0, 1.0), WOOD4)
                             .tag("stump", tag);
                         continue;
                     }
-                    let r = if pine { 5.0 } else { 6.5 } + (k % 2) as f32;
+                    let r = if pine { 7.0 } else { 8.0 } + (k % 2) as f32;
                     d.circle(t + vec2(3.0, 3.0), r, INK)
                         .blend(Blend::Darker)
                         .tag("stand_shadow", tag);
                     let (dark, mid, light) = match (season, pine) {
-                        (_, true) => (LEAF0, LEAF1, LEAF2),
+                        (_, true) => (LEAF1, LEAF2, LEAF3),
                         (Season::Winter, false) => (WOOD0, WOOD1, SNOW1),
                         (Season::Autumn, false) => (WOOD1, FIRE0, FIRE2),
-                        _ => (LEAF1, LEAF2, LEAF3),
+                        _ => (LEAF1, LEAF3, LEAF4),
                     };
                     d.circle(t, r, dark).tag("stand", tag);
                     d.circle(t + vec2(-0.5, -0.5), r * 0.7, mid).tag("stand", tag);

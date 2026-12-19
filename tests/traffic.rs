@@ -7,7 +7,10 @@ use house_boat::{Event, Tuning, World, traffic};
 #[test]
 fn steamers_overtake_on_the_far_side_and_go() {
     for seed in [1u64, 3, 6, 8] {
-        let mut w = World::new(seed, Tuning::default());
+        // No stops at the bank, so the miles come and the steamers with them.
+        let mut t = Tuning::default();
+        t.shore.auto = false;
+        let mut w = World::new(seed, t);
         let mut events = Vec::new();
         let mut came = 0;
         let mut passed = 0;

@@ -40,6 +40,10 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
     let n = w.crew.len();
     let a = w.rng.u32() as usize % n;
     let b = (a + 1 + w.rng.u32() as usize % (n - 1)) % n;
+    // Two who share a name read as one: they wait for another evening.
+    if w.crew[a].name() == w.crew[b].name() {
+        return;
+    }
     let names = (w.crew[a].name().to_string(), w.crew[b].name().to_string());
     w.say(format!(
         "{} and {} are wed on deck this evening, under the bunting.",
