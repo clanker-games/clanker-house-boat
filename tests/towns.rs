@@ -1,7 +1,8 @@
 //! Towns along the river: one after every other landmark, between the forks.
 //! Each pays three times the going rate for two goods, one of them brought by
-//! a way round the island before it. The crew sell as the boat drifts by the
-//! quay, and the coins buy looks for the boat at the town's chandler.
+//! a way round the island before it. The boat ties up at the quay and the
+//! crew walk into town with what they can spare; the coins are the player's to
+//! spend on looks for the boat at the town's chandler.
 
 use engine::prelude::*;
 use house_boat::stores::{Good, caps};
@@ -116,7 +117,7 @@ fn a_town_pays_three_times_the_going_rate_for_what_it_wants() {
 }
 
 #[test]
-fn drifting_past_a_quay_the_crew_sell_what_it_wants_for_coins() {
+fn at_a_quay_the_boat_ties_up_and_the_crew_walk_into_town_to_sell() {
     let mut w = at_town(2);
     let t = towns::of(w.river.seed, 2).unwrap();
     let c = caps(&w.boat);
@@ -128,15 +129,54 @@ fn drifting_past_a_quay_the_crew_sell_what_it_wants_for_coins() {
     // The crew fish and pick the planters as they go, so the stores fill
     // again: what tells of a sale of what the town wants is the log.
     let mut dear = false;
-    let events = run(&mut w, 8000, |w| {
+    let mut in_town = 0;
+    let mut tied_x: Option<f32> = None;
+    let mut told = false;
+    let events = run(&mut w, 16_000, |w| {
         dear |= w.log.iter().any(|l| l.text.ends_with("a good price."));
+        told |= w
+            .log
+            .iter()
+            .any(|l| l.text.contains(" sold ") && l.text.contains(t.name));
+        if let Some(m) = &w.moor {
+            assert_eq!(m.town, Some(2));
+            // Held at the quay while tied up.
+            let x = w.boat.center().x;
+            assert!(
+                (x - *tied_x.get_or_insert(x)).abs() < 0.5,
+                "the boat drifted while tied up"
+            );
+            // Someone on the town's ground, past the water's edge.
+            in_town += w
+                .crew
+                .iter()
+                .filter_map(|m| m.land)
+                .filter(|p| {
+                    if t.top {
+                        p.y < w.river.top(p.x) - 4.0
+                    } else {
+                        p.y > w.river.bottom(p.x) + 4.0
+                    }
+                })
+                .count();
+        }
         w.boat.center().x > t.quay().1 + 10.0
     });
     assert!(
         w.boat.center().x > t.quay().1,
-        "the boat drifted past the quay"
+        "the boat cast off and drifted past the quay"
+    );
+    assert!(tied_x.is_some(), "the boat tied up");
+    assert!(
+        in_town > 600,
+        "the crew walked into town ({in_town} steps ashore)"
     );
     assert!(events.iter().any(|e| matches!(e, Event::Town { n: 2, .. })));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Moored { tied: true, .. }))
+    );
     let sold: u32 = events
         .iter()
         .filter_map(|e| match e {
@@ -151,14 +191,28 @@ fn drifting_past_a_quay_the_crew_sell_what_it_wants_for_coins() {
         "the coins are in the purse, less what the crew bought"
     );
     assert!(dear, "what the town wants went ashore");
-    assert!(
-        w.log
-            .iter()
-            .any(|l| l.text.starts_with("Sold ") && l.text.contains(t.name)),
-        "the log says what was sold where"
-    );
-    // The boat came in close on the town's side.
+    assert!(told, "the log says who sold what where");
     assert!(w.purse.seen > 2);
+    w.check_invariants().unwrap();
+}
+
+#[test]
+fn by_night_the_boat_drifts_past_a_town_with_its_stalls_shut() {
+    let mut t = Tuning::default();
+    t.day.weather = "clear".into();
+    t.day.start_hour = 22.0;
+    t.start = "town2".into();
+    t.shore.auto = false;
+    let mut w = World::new(4, t);
+    let town = towns::of(w.river.seed, 2).unwrap();
+    let c = caps(&w.boat);
+    for g in Good::ALL {
+        *w.stores.get_mut(g) = c.get(g);
+    }
+    let events = run(&mut w, 16_000, |w| w.boat.center().x > town.quay().1 + 10.0);
+    assert!(w.boat.center().x > town.quay().1);
+    assert!(!events.iter().any(|e| matches!(e, Event::Sold { .. })));
+    assert!(w.moor.is_none());
 }
 
 #[test]
@@ -170,13 +224,13 @@ fn the_crew_keep_back_what_they_need() {
         *w.stores.get_mut(g) = c.get(g) / 5;
     }
     let low = w.stores;
-    run(&mut w, 8000, |w| w.boat.center().x > t.quay().1 + 10.0);
+    run(&mut w, 16_000, |w| w.boat.center().x > t.quay().1 + 10.0);
     // The stove and the repairs may use some up on the way; none is sold.
     for g in [Good::Wood, Good::Scrap, Good::Cloth] {
         assert!(
             !w.log
                 .iter()
-                .any(|l| l.text.starts_with("Sold ") && l.text.contains(&format!(" {} ", g.name()))),
+                .any(|l| l.text.contains(" sold ") && l.text.contains(&format!(" {} ", g.name()))),
             "{} sold below a fifth (had {})",
             g.name(),
             low.get(g)
@@ -314,30 +368,17 @@ fn on_the_town_page_a_press_of_a_buys_the_look_picked() {
 }
 
 #[test]
-fn while_watched_the_crew_buy_one_look_a_town_and_keep_coins_back() {
+fn the_crew_buy_no_look_however_many_coins_there_are() {
     let mut w = at_town(2);
     let t = towns::of(w.river.seed, 2).unwrap();
-    let cheapest = t.stock.iter().map(|l| l.price()).min().unwrap();
-    w.purse.coins = cheapest + towns::KEEP_BACK + 100;
+    w.purse.coins = 5000;
     w.idle = w.tuning.camera.watch_after;
-    run(&mut w, 8000, |w| w.boat.center().x > t.quay().1 + 10.0);
-    assert_eq!(w.purse.looks.len(), 1, "one look at one town");
-    assert!(w.purse.coins >= towns::KEEP_BACK);
-}
-
-#[test]
-fn the_crew_buy_a_look_even_when_there_is_always_something_to_sell() {
-    let mut w = at_town(2);
-    let t = towns::of(w.river.seed, 2).unwrap();
-    let c = caps(&w.boat);
-    for g in Good::ALL {
-        *w.stores.get_mut(g) = c.get(g);
-    }
-    let dearest = t.stock.iter().map(|l| l.price()).max().unwrap();
-    w.purse.coins = dearest + towns::KEEP_BACK;
-    w.idle = w.tuning.camera.watch_after;
-    run(&mut w, 8000, |w| w.boat.center().x > t.quay().1 + 10.0);
-    assert_eq!(w.purse.looks.len(), 1, "a look was bought with full stores");
+    run(&mut w, 12_000, |w| w.boat.center().x > t.quay().1 + 10.0);
+    assert!(
+        w.purse.looks.is_empty(),
+        "the looks are the player's to buy"
+    );
+    assert_eq!(w.purse.spent, 0);
 }
 
 #[test]
@@ -403,4 +444,26 @@ fn the_purse_and_the_looks_are_kept_in_a_save() {
     assert_eq!(loaded.purse.coins, 77);
     assert_eq!(loaded.purse.looks, vec![Look::Swan, Look::GreenPaint]);
     assert_eq!(loaded.purse.seen, 3);
+}
+
+#[test]
+fn the_crew_keep_back_what_the_pieces_marked_out_wait_for() {
+    let mut w = at_town(2);
+    let t = towns::of(w.river.seed, 2).unwrap();
+    let c = caps(&w.boat);
+    for g in Good::ALL {
+        *w.stores.get_mut(g) = c.get(g);
+    }
+    // A line of pieces that wants more wood than the crates hold.
+    house_boat::scenarios::mark_out_a_line(&mut w);
+    assert!(!w.plans.is_empty());
+    let mut wood_sold = false;
+    run(&mut w, 16_000, |w| {
+        wood_sold |= w
+            .log
+            .iter()
+            .any(|l| l.text.contains(" sold ") && l.text.contains(" wood "));
+        w.boat.center().x > t.quay().1 + 10.0
+    });
+    assert!(!wood_sold, "wood the pieces wait for went to town");
 }

@@ -15,7 +15,6 @@ fn homestead() -> (World, Vec<Event>) {
         start: "homestead".into(),
         ..Tuning::default()
     };
-    tuning.build.auto = false;
     // No stops at the bank either, so the stores tell only of the building.
     tuning.shore.auto = false;
     tuning.day.start_hour = 9.0;
@@ -107,21 +106,49 @@ fn a_piece_placed_is_an_outline_that_holds_its_goods_back() {
     let mut d = DrawList::default();
     w.draw(&mut d);
     assert!(d.tagged("plan_outline").count() > 0, "no outline drawn");
-    // A piece the goods not spoken for cannot pay for is refused.
+    // A piece the goods not spoken for cannot pay for yet goes in line for
+    // them, drawn fainter, and the crew fetch what it lacks.
     w.stores = Stores::new(1, 1, 1, 10, 10);
     events.clear();
     let other = decks(&w)[1];
     mark(&mut w, Tool::Room(Room::Lantern), other, &mut events);
     assert!(
-        events.iter().any(|e| matches!(
-            e,
-            Event::Refused {
-                reason: Refusal::Short
-            }
-        )),
+        !events.iter().any(|e| matches!(e, Event::Refused { .. })),
         "{events:?}"
     );
-    assert_eq!(w.plans.len(), 1);
+    assert_eq!(w.plans.len(), 2);
+    let keep = house_boat::plans::keep(&w.tuning.build);
+    let waiting = house_boat::plans::waiting(&w.plans, &w.stores, &keep);
+    assert_eq!(waiting, vec![w.plans[0].id, w.plans[1].id]);
+}
+
+#[test]
+fn the_line_of_pieces_marked_out_has_an_end() {
+    let (mut w, mut events) = homestead();
+    w.stores = Stores::new(0, 0, 0, 10, 10);
+    let mut n = 0;
+    'out: for col in 0..house_boat::boat::GRID_W {
+        for row in 0..house_boat::boat::GRID_H {
+            if w.plans.len() >= house_boat::plans::MOST {
+                break 'out;
+            }
+            mark(&mut w, Tool::Hull, (col, row), &mut events);
+            n += 1;
+        }
+    }
+    assert_eq!(w.plans.len(), house_boat::plans::MOST, "after {n} tries");
+    events.clear();
+    let spot = (0..house_boat::boat::GRID_W)
+        .flat_map(|c| (0..house_boat::boat::GRID_H).map(move |r| (c, r)))
+        .find(|&(c, r)| {
+            house_boat::plans::place_ok(&w.boat, &w.river, &w.plans, Tool::Hull, (0, c, r)).is_ok()
+        })
+        .expect("room for one more on the plan");
+    mark(&mut w, Tool::Hull, spot, &mut events);
+    assert!(events.contains(&Event::Refused {
+        reason: Refusal::Queue
+    }));
+    assert_eq!(w.plans.len(), house_boat::plans::MOST);
 }
 
 #[test]
@@ -248,31 +275,75 @@ fn a_piece_boxed_in_by_crates_still_goes_up_with_the_crew_climbing_over() {
 }
 
 #[test]
-fn left_to_themselves_the_crew_mark_out_their_own_pieces_and_build_them() {
+fn left_to_themselves_the_crew_mark_out_nothing_and_the_boat_stays_as_it_is() {
+    // Growing the boat is the player's: the crew live on it, gather, fish
+    // and trade, but put up only what the player marked out.
     let tuning = Tuning {
         start: "auto".into(),
         ..Tuning::default()
     };
     let mut w = World::new(3, tuning);
+    let cells = w.boat.cells.clone();
     let mut events = Vec::new();
-    let mut planned = 0;
-    let mut built = 0;
-    let mut most = 0;
     for _ in 0..40_000 {
         w.step(&Input::default(), &mut events);
-        for e in events.drain(..) {
-            match e {
-                Event::Planned { by_crew: true, .. } => planned += 1,
-                Event::Built { by_crew: true, .. } => built += 1,
-                _ => {}
-            }
-        }
-        most = most.max(w.plans.len());
+        assert!(
+            !events
+                .iter()
+                .any(|e| matches!(e, Event::Planned { .. } | Event::Built { .. })),
+            "the crew built of their own accord"
+        );
+        events.clear();
     }
-    assert!(planned >= 6, "only {planned} pieces marked out");
-    assert!(built >= 5, "only {built} pieces put up");
-    // A few at a time, not the whole boat marked out at once.
-    assert!(most <= 4, "{most} pieces marked out at once");
+    assert!(w.plans.is_empty());
+    assert_eq!(
+        w.boat
+            .cells
+            .iter()
+            .map(|c| (c.floor, c.col, c.row, c.room))
+            .collect::<Vec<_>>(),
+        cells
+            .iter()
+            .map(|c| (c.floor, c.col, c.row, c.room))
+            .collect::<Vec<_>>(),
+    );
+    w.check_invariants().unwrap();
+}
+
+#[test]
+fn a_line_of_pieces_short_of_wood_is_built_out_as_the_crew_bring_it_in() {
+    let (mut w, mut events) = homestead();
+    w.tuning.shore.auto = true;
+    // Only the wood kept for leaks, and six pieces that want 21 more.
+    w.stores = Stores::new(4, 10, 10, 20, 16);
+    let spots = decks(&w);
+    for &cell in spots.iter().take(3) {
+        mark(&mut w, Tool::Room(Room::Lantern), cell, &mut events);
+    }
+    let hulls: Vec<(i32, i32)> = (0..house_boat::boat::GRID_W)
+        .flat_map(|c| (0..house_boat::boat::GRID_H).map(move |r| (c, r)))
+        .filter(|&(c, r)| {
+            house_boat::plans::place_ok(&w.boat, &w.river, &w.plans, Tool::Hull, (0, c, r)).is_ok()
+        })
+        .take(3)
+        .collect();
+    for cell in hulls {
+        mark(&mut w, Tool::Hull, cell, &mut events);
+    }
+    assert_eq!(w.plans.len(), 6);
+    shut(&mut w, &mut events);
+    // Left alone: the helm goes for wood at the bank, the crew carry it in.
+    let mut steps = 0;
+    for _ in 0..60_000 {
+        w.step(&Input::default(), &mut events);
+        events.clear();
+        steps += 1;
+        if w.plans.is_empty() {
+            break;
+        }
+    }
+    assert!(w.plans.is_empty(), "{} pieces still waiting", w.plans.len());
+    assert!(steps > 600, "built at once in {steps} steps");
     w.check_invariants().unwrap();
 }
 
@@ -280,7 +351,6 @@ fn left_to_themselves_the_crew_mark_out_their_own_pieces_and_build_them() {
 fn stairs_then_the_floor_over_them_go_up_in_turn() {
     // A new voyage's boat, with nothing above the deck.
     let mut tuning = Tuning::default();
-    tuning.build.auto = false;
     tuning.day.start_hour = 9.0;
     let mut w = World::new(2, tuning);
     let mut events = Vec::new();
@@ -339,4 +409,22 @@ fn stairs_then_the_floor_over_them_go_up_in_turn() {
         .collect();
     assert_eq!(built, vec![0, 1]);
     w.check_invariants().unwrap();
+}
+
+#[test]
+fn the_crew_carry_no_wood_to_a_piece_below_what_is_kept_for_leaks() {
+    let (mut w, mut events) = homestead();
+    w.stores = Stores::new(6, 10, 10, 20, 16);
+    let at = decks(&w)[0];
+    // A bed wants 3 wood; 2 can go to it, and 4 stay for leaks.
+    mark(&mut w, Tool::Room(Room::Bed), at, &mut events);
+    shut(&mut w, &mut events);
+    for _ in 0..4000 {
+        // Nothing comes aboard off the river meanwhile.
+        w.flotsam.items.clear();
+        w.step(&Input::default(), &mut events);
+    }
+    assert_eq!(w.plans.len(), 1, "the bed went up with the leak wood");
+    assert_eq!(w.plans[0].brought.wood, 2);
+    assert_eq!(w.stores.wood, 4);
 }

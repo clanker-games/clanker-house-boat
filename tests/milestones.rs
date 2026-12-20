@@ -109,10 +109,17 @@ fn the_voyage_log_lists_them_and_the_next() {
 
 #[test]
 fn the_first_milestones_come_on_an_idle_voyage() {
-    // An idle start: the bed and ten miles come in the first half hour, stops
-    // at the bank and all.
+    // An idle start: ten miles come in the first half hour, stops at the
+    // bank and all; a bed only once the player has marked one out.
     let mut w = World::new(9, tuning("voyage"));
     let mut events = Vec::new();
+    for _ in 0..(60 * 60 * 30) {
+        w.step(&Input::NONE, &mut events);
+    }
+    let got = milestones::reached(&w);
+    assert!(got.contains(&"Ten miles down"), "{got:?}");
+    assert!(!got.contains(&"A bed aboard"), "{got:?}");
+    let mut w = World::new(9, tuning("queued"));
     for _ in 0..(60 * 60 * 30) {
         w.step(&Input::NONE, &mut events);
     }

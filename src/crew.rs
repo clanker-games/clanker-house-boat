@@ -6,7 +6,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::boat::{Boat, CELL, FLOORS, GRID_H, GRID_W, Room};
-use crate::plans::{Plan, total};
+use crate::plans::{Plan, minus, total};
 use crate::stores::{Good, Stores};
 
 /// Names, picked in turn from the seed.
@@ -292,11 +292,19 @@ pub struct Ship<'a> {
     pub carry: u32,
     /// The share of their pace kept while carrying goods.
     pub laden: f32,
+    /// What the stores keep back from the building, for mending leaks.
+    pub keep: Stores,
+    /// How many are aboard.
+    pub crew: usize,
+    /// The quiet hours after noon, when one may sit at a rod for the fun of it.
+    pub afternoon: bool,
 }
 
 /// What a member did this step that the log would tell.
 pub enum Deed {
     Fished,
+    /// Caught one with the larder full, and let it go back.
+    LetGo,
     Repaired,
     Harvested,
     WentToBed,
@@ -466,11 +474,14 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
             }
         }
         Job::Eat => {
-            let stove = ship.boat.count(Room::Stove) > 0;
+            // A stove cooks for a few: with more aboard than the stoves feed,
+            // a meal fills them less.
+            let stoves = ship.boat.count(Room::Stove) * crate::asks::STOVE_FEEDS;
+            let cooked = (stoves as f32 / ship.crew.max(1) as f32).min(1.0);
             if m.work > 90 {
                 if ship.stores.food > 0 {
                     ship.stores.food -= 1;
-                    m.food = (m.food + if stove { 0.75 } else { 0.55 }).min(1.0);
+                    m.food = (m.food + 0.55 + 0.2 * cooked).min(1.0);
                 }
                 m.job = Job::Free;
             }
@@ -537,13 +548,17 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
             }
         }
         Job::Fish => {
-            if m.work.is_multiple_of(t.fish_every.max(1))
-                && ship.stores.add(Good::Food, 1, &ship.caps) > 0
-            {
-                deed = Some(Deed::Fished);
+            let full = ship.stores.food >= ship.caps.food;
+            if m.work > 0 && m.work.is_multiple_of(t.fish_every.max(1)) {
+                deed = Some(if ship.stores.add(Good::Food, 1, &ship.caps) > 0 {
+                    Deed::Fished
+                } else {
+                    Deed::LetGo
+                });
             }
-            // A break now and then, to see to needs.
-            if m.work > t.fish_every * 4 || ship.stores.food >= ship.caps.food {
+            // A break now and then, to see to needs; with the larder full,
+            // after a fish or two.
+            if m.work > t.fish_every * 4 || (full && m.work > t.fish_every) {
                 m.job = Job::Free;
             }
         }
@@ -693,7 +708,12 @@ fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) ->
                 continue;
             }
             if total(&wanted(p, others, ship.carry)) == 0
-                || total(&take_for(p, others, ship.stores, ship.carry)) == 0
+                || total(&take_for(
+                    p,
+                    others,
+                    &minus(ship.stores, &ship.keep),
+                    ship.carry,
+                )) == 0
             {
                 continue;
             }
@@ -716,7 +736,10 @@ fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) ->
             tries.push((Job::Harvest, s));
         }
     }
-    if ship.stores.food < ship.caps.food && !tune {
+    // With the larder full one of them may still sit at a rod of an
+    // afternoon for the quiet of it, and let what bites go back.
+    let leisure = ship.afternoon && !others.iter().any(|o| o.job == Job::Fish);
+    if (ship.stores.food < ship.caps.food || leisure) && !tune {
         for s in near(Room::Fishing) {
             if !claimed(others, Job::Fish, s) {
                 tries.push((Job::Fish, s));
@@ -917,7 +940,12 @@ fn haul(m: &mut Member, others: &[Member], ship: &mut Ship) -> Option<Deed> {
         if m.work < 30 {
             return None;
         }
-        let load = take_for(&ship.plans[i], others, ship.stores, ship.carry);
+        let load = take_for(
+            &ship.plans[i],
+            others,
+            &minus(ship.stores, &ship.keep),
+            ship.carry,
+        );
         let path = walk_over(ship.boat, m.cell(), crate::plans::access(site));
         let Some(path) = path.filter(|_| total(&load) > 0) else {
             m.job = Job::Free;

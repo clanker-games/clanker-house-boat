@@ -43,8 +43,7 @@ storm_every = 1500        # steps between storm waves that can spring a leak
 weather = ""              # hold one weather all day (clear, cloudy, rain, storm, fog); "" = by day
 
 [build]
-auto = true               # the crew build by their own plan while the boat is left alone
-auto_every = 900          # steps between their builds
+keep_wood = 4             # wood the crew keep back from pieces marked out, for mending leaks
 carry = 1                 # goods a crew member carries to a piece marked out, a trip
 work_steps = 600          # steps to put up a piece once its goods are there
 work_per_good = 150       # and the steps more for each good it costs
@@ -61,3 +60,6 @@ fish_every = 600          # steps between fish while someone fishes
 
 [shore]
 auto = true               # the helm ties up at the bank by itself while the boat is left alone
+
+[trade]
+keep = 0.6                # share of each good's room the crew keep; they sell what is over it at the towns

@@ -278,55 +278,25 @@ fn fireworks_go_up_from_the_deck_on_the_next_fine_night() {
 }
 
 #[test]
-fn while_watched_the_crew_buy_one_of_each_kind_a_town() {
+fn spending_is_the_players_the_crew_buy_no_looks_fittings_suppers_or_fireworks() {
+    // A boat with coins to spare and every reason to stop: the crew go into
+    // town and trade, but what the coins buy is the player's to choose.
     let mut w = at_town(2);
     let t = towns::of(w.river.seed, 2).unwrap();
     w.purse.coins = 3000;
-    w.idle = w.tuning.camera.watch_after;
-    let events = run(&mut w, 8000, |w| w.boat.center().x > t.quay().1 + 10.0);
-    assert!(w.boat.center().x > t.quay().1);
-    assert_eq!(w.purse.looks.len(), 1, "a look");
-    assert_eq!(w.purse.fitted.len(), 1, "a fitting");
-    assert_eq!(w.purse.supper_at, 3, "a supper");
-    assert_eq!(w.purse.boxes, 1, "a box of fireworks");
-    let bought = events.iter().filter(|e| **e == Event::Bought).count();
-    assert_eq!(bought, 4);
-    // The fitting was the cheaper of the shipwright's two.
-    let cheap = t.fits.iter().map(|f| f.price(1)).min().unwrap();
-    assert_eq!(w.purse.fitted[0].price(1), cheap);
-}
-
-#[test]
-fn the_crew_keep_coins_back_before_a_treat() {
-    let mut w = at_town(2);
-    let t = towns::of(w.river.seed, 2).unwrap();
-    // Every look and fitting on board already, and a few coins.
-    w.purse.looks = towns::Look::ALL.to_vec();
-    w.purse.fitted = Fitting::ALL.into_iter().flat_map(|f| [f; 3]).collect();
-    w.purse.coins = towns::TREAT_BACK + 10;
-    // Stores half full, so nothing is sold.
     let c = caps(&w.boat);
     for g in house_boat::stores::Good::ALL {
-        *w.stores.get_mut(g) = c.get(g) / 3;
+        *w.stores.get_mut(g) = c.get(g);
     }
     w.idle = w.tuning.camera.watch_after;
-    let mut events = Vec::new();
-    let mut treats = 0;
-    while w.boat.center().x < t.quay().1 + 10.0 {
-        w.step(&Input::default(), &mut events);
-        for e in events.drain(..) {
-            if e == Event::Bought {
-                treats += 1;
-                assert!(
-                    w.purse.coins >= towns::TREAT_BACK,
-                    "a treat left {} coins",
-                    w.purse.coins
-                );
-            }
-        }
-    }
-    assert_eq!(w.purse.boxes, 0, "fireworks want twice their price spare");
-    assert!(treats <= 1);
+    let events = run(&mut w, 12_000, |w| w.boat.center().x > t.quay().1 + 10.0);
+    assert!(w.purse.docked > 2, "the boat tied up at the town");
+    assert!(w.purse.earned > 0, "the crew sold what was over");
+    assert!(w.purse.looks.is_empty(), "no look");
+    assert!(w.purse.fitted.is_empty(), "no fitting");
+    assert_eq!(w.purse.supper_at, 0, "no supper");
+    assert_eq!(w.purse.boxes, 0, "no fireworks");
+    assert!(!events.contains(&Event::Bought));
 }
 
 #[test]

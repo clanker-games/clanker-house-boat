@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use crate::forks;
 use crate::landmarks;
 use crate::river::hash;
-use crate::stores::{self, Good};
+use crate::stores::{self, Good, Stores};
 use crate::{Event, World};
 
 /// The towns' names, taken in turn from a place the seed picks, so no name
@@ -473,6 +473,9 @@ pub struct Purse {
     /// One past the landmark number of the last fork whose toll was asked.
     #[serde(default)]
     pub way_toll: u32,
+    /// One past the landmark number of the last town the boat tied up at.
+    #[serde(default)]
+    pub docked: u32,
 }
 
 impl Purse {
@@ -677,49 +680,6 @@ pub fn sold_out(w: &World, t: &Town, ware: Ware) -> bool {
     }
 }
 
-/// The fitting the crew would have put in of their own accord: the cheapest
-/// next grade of the shipwright's two, keeping some coins back.
-fn crew_fit(w: &World, t: &Town) -> Option<Fitting> {
-    t.fits
-        .into_iter()
-        .filter_map(|f| {
-            let g = w.purse.grade(f);
-            (g < TOP_GRADE).then(|| (f, f.price(g + 1)))
-        })
-        .filter(|&(_, p)| p + KEEP_BACK <= w.purse.coins)
-        .min_by_key(|&(_, p)| p)
-        .map(|(f, _)| f)
-}
-
-/// What the crew would buy at the quay now, of their own accord while
-/// watched, one thing a turn: a look, then a fitting, then a supper, then a
-/// box of fireworks, each once a town. Never ahead of food or water that
-/// runs low.
-fn crew_wants(w: &World, t: &Town) -> Option<Ware> {
-    if to_buy(w, t).is_some() {
-        return None;
-    }
-    let here = t.n + 1;
-    if w.purse.bought_at < here
-        && let Some(l) = crew_pick(w, t)
-    {
-        return Some(Ware::Look(l));
-    }
-    if w.purse.fitted_at < here
-        && let Some(f) = crew_fit(w, t)
-    {
-        return Some(Ware::Fit(f));
-    }
-    let spare = w.purse.coins.saturating_sub(TREAT_BACK);
-    if w.purse.supper_at < here && !w.crew.is_empty() && supper_price(w.crew.len()) <= spare {
-        return Some(Ware::Supper);
-    }
-    if !sold_out(w, t, Ware::Fireworks) && w.purse.boxes == 0 && FIREWORKS * 2 <= spare {
-        return Some(Ware::Fireworks);
-    }
-    None
-}
-
 /// Sets off a box of fireworks from the deck when one waits and the night is
 /// fine, between nine and eleven; ends the show after an hour of the clock.
 fn step_show(w: &mut World, events: &mut Vec<Event>) {
@@ -743,30 +703,18 @@ fn step_show(w: &mut World, events: &mut Vec<Event>) {
     events.push(Event::Fireworks);
 }
 
-/// The good the crew would sell now at a town, and how many: the one that
-/// brings the most coins, of what they can spare.
+/// The good the crew would take into town to sell now, and how many: of what
+/// is over the share of its room they keep (`trade.keep`) and not set aside for
+/// pieces marked out, the one that brings the most coins.
 pub fn to_sell(w: &World, t: &Town) -> Option<(Good, u32)> {
     let caps = stores::caps(&w.boat);
-    // What is spoken for by pieces marked out stays aboard.
     let free = w.free_stores();
+    let keep = w.tuning.trade.keep.clamp(0.0, 1.0);
     Good::ALL
         .into_iter()
         .filter_map(|g| {
-            let have = free.get(g);
-            let cap = caps.get(g).max(1);
-            let vital = matches!(g, Good::Food | Good::Water);
-            let keep = if t.wants(g) {
-                // What it wants they sell down to half, or 60% of food and water,
-                // so the building and the crew are not left short.
-                cap * if vital { 60 } else { 50 } / 100
-            } else {
-                // The rest only when the stores are nearly full, down to three quarters.
-                if have * 10 < cap * 9 {
-                    return None;
-                }
-                cap * 3 / 4
-            };
-            let n = have.saturating_sub(keep).min(SELL_MOST);
+            let kept = (caps.get(g) as f32 * keep).ceil() as u32;
+            let n = free.get(g).saturating_sub(kept).min(SELL_MOST);
             (n >= 2).then_some((g, n))
         })
         .max_by_key(|&(g, n)| (n * t.pays(g), t.wants(g)))
@@ -774,7 +722,7 @@ pub fn to_sell(w: &World, t: &Town) -> Option<(Good, u32)> {
 
 /// The good the crew would buy at a town because it runs low, if they can
 /// pay: food or water under a fifth of its cap.
-fn to_buy(w: &World, t: &Town) -> Option<(Good, u32, u32)> {
+pub fn to_buy(w: &World, t: &Town) -> Option<(Good, u32, u32)> {
     let caps = stores::caps(&w.boat);
     [Good::Water, Good::Food]
         .into_iter()
@@ -786,20 +734,9 @@ fn to_buy(w: &World, t: &Town) -> Option<(Good, u32, u32)> {
         })
 }
 
-/// The look the crew would buy of their own accord while the boat is being
-/// watched: the cheapest new one they can pay for and keep some coins back.
-/// No second paint.
-fn crew_pick(w: &World, t: &Town) -> Option<Look> {
-    let painted = w.purse.paint().is_some();
-    t.stock
-        .into_iter()
-        .filter(|&l| !w.purse.has(l) && !(painted && l.is_paint()))
-        .filter(|l| l.price() + KEEP_BACK <= w.purse.coins)
-        .min_by_key(|l| l.price())
-}
-
-/// The towns' part of a step: arriving, selling, buying what runs low, and
-/// the coins rising from the boat.
+/// The towns' part of a step: arriving, the fireworks, and the coins rising.
+/// The trading itself is done on foot, with the boat tied up at the quay
+/// (`moor.rs`).
 pub fn step(w: &mut World, events: &mut Vec<Event>) {
     step_show(w, events);
     for p in &mut w.purse.pops {
@@ -808,7 +745,6 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
     }
     w.purse.pops.retain(|p| p.age < 90);
     let Some(t) = here(w) else {
-        w.purse.sell_wait = 0;
         return;
     };
     if w.purse.seen < t.n + 1 {
@@ -824,62 +760,85 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
             n: t.n,
             bell: w.purse.has(Look::Bell),
         });
-        // The first sale comes once the boat is alongside.
-        w.purse.sell_wait = SELL_EVERY / 2;
     }
-    if w.purse.sell_wait > 0 {
-        w.purse.sell_wait -= 1;
-        return;
+}
+
+/// Whether there is trading for the crew to do at town `t`: something to
+/// sell, or food or water to buy.
+pub fn trade_left(w: &World, t: &Town) -> bool {
+    to_sell(w, t).is_some() || to_buy(w, t).is_some()
+}
+
+/// A point on a town's ground: `along` the bank from its place, `away` from
+/// the water's edge onto the land.
+pub fn on_ground(river: &crate::river::River, t: &Town, along: f32, away: f32) -> Vec2 {
+    let x = t.x + along;
+    if t.top {
+        vec2(x, river.top(x) - away)
+    } else {
+        vec2(x, river.bottom(x) + away)
     }
-    w.purse.sell_wait = SELL_EVERY;
-    // While watched the crew buy here, one thing a turn before the selling
-    // goes on: a look, a fitting, a supper and fireworks, each once a town.
-    if w.watching()
-        && let Some(ware) = crew_wants(w, &t)
-    {
-        match ware {
-            Ware::Look(_) => w.purse.bought_at = t.n + 1,
-            Ware::Fit(_) => w.purse.fitted_at = t.n + 1,
-            _ => {}
+}
+
+/// Where the crew take a good to sell: the stall of a good the town wants, or
+/// the chandler's door for the rest and for buying.
+pub fn market(river: &crate::river::River, t: &Town, g: Option<Good>) -> Vec2 {
+    match g.and_then(|g| t.wants.iter().position(|&x| x == g)) {
+        Some(0) => on_ground(river, t, -94.0, 6.0),
+        Some(_) => on_ground(river, t, 72.0, 6.0),
+        None => on_ground(river, t, 0.0, 21.0),
+    }
+}
+
+/// Sells what a crew member carries into town: the coins go in the purse and
+/// rise from where they stand. Says how many coins it brought.
+pub fn sell_load(w: &mut World, i: usize, t: &Town, at: Vec2, events: &mut Vec<Event>) -> u32 {
+    let mut got = 0;
+    let carry = w.crew[i].carry;
+    for g in Good::ALL {
+        let n = carry.get(g);
+        if n == 0 {
+            continue;
         }
-        let _ = buy_ware(w, ware, events);
-    }
-    let at = w.boat.center() + vec2(0.0, -14.0);
-    if let Some((g, n)) = to_sell(w, &t) {
-        let got = n * t.pays(g);
-        *w.stores.get_mut(g) -= n;
-        w.purse.coins += got;
-        w.purse.earned += got;
-        w.purse.pops.push(CoinPop {
-            pos: at,
-            amount: got,
-            age: 0,
-            paid: false,
-        });
+        let coins = n * t.pays(g);
+        got += coins;
         let dear = if t.wants(g) { ", a good price" } else { "" };
+        let name = w.crew[i].name();
         w.say(format!(
-            "Sold {n} {} at {} for {got} coins{dear}.",
+            "{name} sold {n} {} at {} for {coins} coins{dear}.",
             g.name(),
             t.name
         ));
-        events.push(Event::Sold { coins: got });
+    }
+    if got == 0 {
+        return 0;
+    }
+    w.crew[i].carry = Stores::default();
+    w.purse.coins += got;
+    w.purse.earned += got;
+    w.purse.pops.push(CoinPop {
+        pos: at + vec2(0.0, -10.0),
+        amount: got,
+        age: 0,
+        paid: false,
+    });
+    events.push(Event::Sold { coins: got });
+    got
+}
+
+/// Buys food or water that runs low, if the purse can pay, into a crew
+/// member's arms to carry aboard.
+pub fn buy_load(w: &mut World, i: usize, t: &Town, events: &mut Vec<Event>) {
+    let Some((g, n, cost)) = to_buy(w, t) else {
         return;
-    }
-    if let Some((g, n, cost)) = to_buy(w, &t) {
-        let caps = stores::caps(&w.boat);
-        w.purse.spend(cost);
-        let got = w.stores.add(g, n, &caps);
-        w.flotsam.popups.push(crate::flotsam::Popup {
-            pos: at,
-            good: g,
-            amount: got,
-            age: 0,
-        });
-        w.say(format!(
-            "Bought {n} {} at {} for {cost} coins; it was running low.",
-            g.name(),
-            t.name
-        ));
-        events.push(Event::Restocked { good: g, n: got });
-    }
+    };
+    w.purse.spend(cost);
+    *w.crew[i].carry.get_mut(g) += n;
+    let name = w.crew[i].name();
+    w.say(format!(
+        "{name} bought {n} {} at {} for {cost} coins; it was running low.",
+        g.name(),
+        t.name
+    ));
+    events.push(Event::Restocked { good: g, n });
 }

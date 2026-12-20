@@ -145,6 +145,8 @@ impl Boat {
         boat.set_room(0, 7, 4, Room::Crate);
         boat.set_room(0, 6, 3, Room::Barrel);
         boat.set_room(0, 9, 5, Room::Fishing);
+        // A small stove from the first minute, so the crew eat cooked.
+        boat.set_room(0, 10, 3, Room::Stove);
         boat
     }
 

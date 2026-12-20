@@ -82,6 +82,11 @@ pub struct Kept {
     pub moor_wait: u32,
     #[serde(default)]
     pub stops: u32,
+    /// What the crew have asked for.
+    #[serde(default)]
+    pub asks: Vec<crate::asks::Ask>,
+    #[serde(default)]
+    pub asks_past: Vec<(crate::build::Tool, u64)>,
 }
 
 fn first_steamer_mile() -> u32 {
@@ -132,6 +137,8 @@ impl Kept {
             moor: w.moor,
             moor_wait: w.moor_wait,
             stops: w.stops,
+            asks: w.asks.clone(),
+            asks_past: w.asks_past.clone(),
         }
     }
 
@@ -169,6 +176,8 @@ impl Kept {
         w.moor = self.moor;
         w.moor_wait = self.moor_wait;
         w.stops = self.stops;
+        w.asks = self.asks;
+        w.asks_past = self.asks_past;
         let x = w.boat.center().x;
         w.flotsam = crate::flotsam::Flotsam::new(x - 300.0);
         w.camera_y = w.boat.center().y - crate::VIEW_H * 0.5;

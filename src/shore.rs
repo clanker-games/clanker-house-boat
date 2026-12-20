@@ -192,7 +192,8 @@ impl Shore {
         boat: &Boat,
         river: &River,
         season: Season,
-        stores: &Stores,
+        // The stores, and what of them is not set aside for pieces marked out.
+        (stores, free): (&Stores, &Stores),
         caps: &Stores,
         side: Option<i8>,
     ) -> Option<f32> {
@@ -202,7 +203,7 @@ impl Shore {
                 side.is_none_or(|s| (s < 0) == p.top)
                     && !self.is_picked(p.slot)
                     && bears(p.growth, season)
-                    && crate::moor::wants(stores, caps, p.growth.good())
+                    && crate::moor::wants(stores, free, caps, p.growth.good())
             })
             .map(|p| {
                 let half = hull.h * 0.5;

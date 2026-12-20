@@ -188,3 +188,36 @@ fn the_crew_panel_shows_eight_and_counts_the_rest() {
     assert_eq!(rows.len(), 8, "{rows:?}");
     assert_eq!(rows.last().map(String::as_str), Some("and 3 more"));
 }
+
+#[test]
+fn with_the_larder_full_one_sits_at_a_rod_of_an_afternoon_and_lets_the_catch_go() {
+    let mut t = Tuning {
+        start: "homestead".into(),
+        ..Tuning::default()
+    };
+    t.day.start_hour = 14.0;
+    t.day.weather = "clear".into();
+    t.shore.auto = false;
+    let mut w = World::new(3, t);
+    let mut events = Vec::new();
+    let mut fish = 0;
+    let mut most_at_rods = 0;
+    for _ in 0..2400 {
+        let cap = house_boat::stores::caps(&w.boat).food;
+        w.stores.food = cap;
+        w.step(&Input::default(), &mut events);
+        fish += events
+            .drain(..)
+            .filter(|e| matches!(e, Event::Fish { .. }))
+            .count();
+        let at_rods = w
+            .crew
+            .iter()
+            .filter(|m| m.job == house_boat::crew::Job::Fish)
+            .count();
+        most_at_rods = most_at_rods.max(at_rods);
+        assert!(w.stores.food <= cap);
+    }
+    assert!(fish >= 1, "nobody fished for the quiet of it");
+    assert_eq!(most_at_rods, 1, "one at a time");
+}

@@ -1,14 +1,23 @@
-//! A long voyage left alone: an hour of play with no input goes past the
-//! lighthouse twice with a crew of three or more, beds for them and a
-//! floor above, the boat still growing in its second half, and the crew fed.
+//! A long voyage left alone: a line of pieces marked out at the start, then an
+//! hour of play with no input goes past the lighthouse twice; the crew put up
+//! every piece in the line, the beds take a crew of three or more, and the
+//! crew stay fed. Nothing is built beyond the line.
 
 use engine::prelude::*;
 use house_boat::boat::Room;
 use house_boat::{Tuning, World};
 
 #[test]
-fn an_hour_alone_goes_past_two_laps_of_landmarks_with_a_growing_boat_and_a_fed_crew() {
-    let mut w = World::new(7, Tuning::default());
+fn an_hour_alone_goes_past_two_laps_of_landmarks_building_the_line_with_a_fed_crew() {
+    let mut w = World::new(
+        7,
+        Tuning {
+            start: "queued".into(),
+            ..Tuning::default()
+        },
+    );
+    let line = w.plans.len();
+    let cells = w.planned_boat().cells.len();
     let mut events = Vec::new();
     let mut cells_half = 0;
     let mut hungry_steps = 0u32;
@@ -37,8 +46,14 @@ fn an_hour_alone_goes_past_two_laps_of_landmarks_with_a_growing_boat_and_a_fed_c
     );
     assert!(w.boat.cells.iter().any(|c| c.floor > 0), "no floor above");
     assert!(
-        w.boat.cells.len() > cells_half,
-        "the boat stopped growing at {cells_half} cells"
+        w.plans.is_empty(),
+        "{} of {line} pieces still waiting",
+        w.plans.len()
+    );
+    assert_eq!(
+        w.boat.cells.len(),
+        cells,
+        "built beyond the line ({cells_half} at half time)"
     );
     // A moment now and then is fine; a hundredth of the hour is not.
     assert!(

@@ -142,7 +142,14 @@ fn a_stop_picks_a_patch_clean_and_brings_it_all_aboard() {
 
 #[test]
 fn left_alone_the_helm_stops_at_the_bank_for_what_is_short() {
-    let mut w = World::new(1, Tuning::default());
+    // A line of pieces marked out wants more wood than the stores hold.
+    let mut w = World::new(
+        1,
+        Tuning {
+            start: "queued".into(),
+            ..Tuning::default()
+        },
+    );
     let mut events = Vec::new();
     let mut slots = Vec::new();
     let mut picked = [0u32; 3];
@@ -153,7 +160,9 @@ fn left_alone_the_helm_stops_at_the_bank_for_what_is_short() {
                 Event::Moored { tied: true, .. } => {
                     let m = w.moor.expect("tied up");
                     assert!(m.auto);
-                    slots.push(m.slot);
+                    if m.town.is_none() {
+                        slots.push(m.slot);
+                    }
                 }
                 Event::Picked { growth, .. } => {
                     picked[match growth {
@@ -214,11 +223,22 @@ fn the_helm_waits_by_night_and_never_ties_up_twice_in_a_row_at_once() {
     let mut w = World::new(4, Tuning::default());
     let mut events = Vec::new();
     let mut last_off = None;
+    let mut at_town = false;
     for i in 0..60_000u64 {
         idle(&mut w, &mut events);
         for e in &events {
             if let Event::Moored { tied, .. } = e {
                 let (_, hour) = w.clock();
+                // A town's quay is a stop of its own, kept by the town's hours.
+                if *tied {
+                    at_town = w.moor.is_some_and(|m| m.town.is_some());
+                }
+                if at_town {
+                    if *tied {
+                        assert!((6.0..20.0).contains(&hour), "tied up in town at {hour}");
+                    }
+                    continue;
+                }
                 if *tied {
                     assert!((6.0..20.0).contains(&hour), "tied up by itself at {hour}");
                     if let Some(off) = last_off {

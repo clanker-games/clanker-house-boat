@@ -69,7 +69,7 @@ const FIRST_TRIP: Lesson<World> = Lesson::new(
         .marker(bed_slot),
         Step::new(
             "first_leave_it",
-            "Now leave it be: the crew steer, fish and build",
+            "Now leave it be: the crew steer, fish and build it",
             |w| has_bed(w) && !w.build.open && w.idle >= w.tuning.camera.idle_helm,
         ),
     ],

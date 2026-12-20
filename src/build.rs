@@ -113,6 +113,8 @@ pub enum Refusal {
     StairsUnder,
     NoDeck,
     Short,
+    /// The most pieces are marked out already.
+    Queue,
     Holds,
     Splits,
     KeepHull,
@@ -138,6 +140,7 @@ impl Refusal {
             Refusal::StairsUnder => "there is a floor over this cell already",
             Refusal::NoDeck => "no bare deck left on this floor",
             Refusal::Short => "not enough in the stores",
+            Refusal::Queue => "enough marked out: let some go up first",
             Refusal::Holds => "it holds up the floor above",
             Refusal::Splits => "that would split the boat",
             Refusal::KeepHull => "the boat needs at least 4 cells",
@@ -552,205 +555,47 @@ impl Default for BuildMode {
     }
 }
 
-/// The crew the crew's own plan makes room for.
-pub const PLAN_CREW: usize = 8;
-
-/// The crew's own plan for growing the boat while it is left to itself: the
-/// next piece worth building, if the stores have it. Hull first while the boat
-/// is small, then the rooms a boat needs, then wider and taller, and then more
-/// of everything as the crew grows, so a boat left for hours keeps changing.
-pub fn next_by_plan(
-    boat: &Boat,
-    river: &River,
-    stores: &Stores,
-    crew: usize,
-) -> Option<(Tool, u8, i32, i32)> {
-    let hull = boat.hull_count();
-    let want: &[(Room, usize)] = &[
-        (Room::Crate, 2),
-        (Room::Bed, 1),
-        (Room::Barrel, 2),
-        (Room::Planter, 1),
-        (Room::Stove, 1),
-        (Room::Lantern, 1),
-        (Room::Fishing, 2),
-        (Room::Bed, 2),
-        (Room::Sail, 1),
-        (Room::Stairs, 1),
-        (Room::Workbench, 1),
-        (Room::Crate, 3),
-        (Room::Planter, 3),
-        (Room::Lantern, 3),
-        (Room::Barrel, 3),
-        (Room::Bed, 3),
-        (Room::Sail, 2),
-    ];
-    // Past the first list, enough for the crew there is. The crew's own plan
-    // stops at a bed each for eight; more is the player's to build.
-    let grown: [(Room, usize); 6] = [
-        (Room::Bed, crew.min(PLAN_CREW - 1)),
-        (Room::Planter, crew + 1),
-        (Room::Barrel, crew / 2 + 2),
-        (Room::Crate, 3 + hull / 25),
-        (Room::Fishing, 2 + crew / 3),
-        (Room::Lantern, 2 + hull / 15),
-    ];
-    let decks = boat.hull().filter(|c| c.room == Room::Deck).count();
-    // Grow the hull when there is little open deck left.
-    if (hull < 15 || decks < 3)
-        && let Some(spot) = hull_spot(boat, river)
-    {
-        return stores
-            .has(&Tool::Hull.cost())
-            .then_some((Tool::Hull, 0, spot.0, spot.1));
-    }
-    for &(room, n) in want.iter().chain(grown.iter()) {
-        if boat.count(room) >= n {
+/// Where a piece of `tool` would best go on the boat: the hull grows long
+/// and low off open boards; fishing spots and sails go on the edge, the rest on
+/// open deck toward the middle so the edges stay walkable; a floor goes over
+/// the deck toward the middle. For the crew's asks, which point at a place.
+pub fn best_spot(boat: &Boat, river: &River, tool: Tool) -> Option<(u8, i32, i32)> {
+    let room = match tool {
+        Tool::Remove => return None,
+        Tool::Hull => {
+            if let Some((c, r)) = hull_spot(boat, river) {
+                return Some((0, c, r));
+            }
+            return (1..FLOORS).find_map(|f| floor_spot(boat, river, f).map(|(c, r)| (f, c, r)));
+        }
+        Tool::Room(room) => room,
+    };
+    let mut best: Option<(i32, u8, i32, i32)> = None;
+    for c in &boat.cells {
+        if place_ok(boat, river, tool, c.floor, c.col, c.row).is_err()
+            || (!room.walkable() && !keeps_walkway(boat, c.floor, c.col, c.row))
+        {
             continue;
         }
-        let tool = Tool::Room(room);
-        if !stores.has(&tool.cost()) {
-            continue;
-        }
-        // Fishing spots go on the edge; the rest anywhere on open deck, the
-        // middle first so the edges stay walkable.
-        let mut best: Option<(i32, u8, i32, i32)> = None;
-        for c in &boat.cells {
-            if place_ok(boat, river, tool, c.floor, c.col, c.row).is_err()
-                || (!room.walkable() && !keeps_walkway(boat, c.floor, c.col, c.row))
-            {
-                continue;
-            }
-            let edge = Boat::neighbours(c.col, c.row)
-                .iter()
-                .filter(|&&(nc, nr)| !boat.has(c.floor, nc, nr))
-                .count() as i32;
-            let score = if room == Room::Fishing || room == Room::Sail {
-                edge * 10
-            } else {
-                -edge * 10
-            } - c.col;
-            if best.is_none_or(|b| score > b.0) {
-                best = Some((score, c.floor, c.col, c.row));
-            }
-        }
-        if let Some((_, f, col, row)) = best {
-            return Some((tool, f, col, row));
-        }
-        // No open deck: more hull.
-        let spot = hull_spot(boat, river)?;
-        return stores
-            .has(&Tool::Hull.cost())
-            .then_some((Tool::Hull, 0, spot.0, spot.1));
-    }
-    // Up top: a floor over part of the deck once it is roomy, a cabin roof over
-    // half of it, planters in the sun, and a lookout on the highest floor.
-    if hull >= 20 {
-        let on = |f: u8| boat.cells.iter().filter(|c| c.floor == f).count();
-        for f in 1..FLOORS {
-            let below = on(f - 1);
-            let limit = if f == 1 { hull / 2 } else { on(1) / 2 };
-            if on(f) >= limit || below == 0 {
-                continue;
-            }
-            if let Some(spot) = floor_spot(boat, river, f) {
-                return stores
-                    .has(&Tool::Hull.cost())
-                    .then_some((Tool::Hull, f, spot.0, spot.1));
-            }
-        }
-        let up: &[(Room, usize)] = &[
-            (Room::Cabin, 3),
-            (Room::Planter, 4),
-            (Room::Lantern, 4),
-            (Room::Lookout, 1),
-            (Room::Cabin, 8),
-            (Room::Sail, 3),
-            (Room::Planter, 6 + crew),
-            (Room::Cabin, 8 + crew),
-            (Room::Lantern, 6 + hull / 10),
-        ];
-        for &(room, n) in up {
-            if boat.count(room) >= n {
-                continue;
-            }
-            let tool = Tool::Room(room);
-            // Cabins under the floors above; planters, sails and the lookout
-            // as high as they go, in the sun and the wind.
-            let high = !matches!(room, Room::Cabin | Room::Lantern);
-            let spot = boat
-                .cells
-                .iter()
-                .filter(|c| c.floor > 0)
-                .filter(|c| place_ok(boat, river, tool, c.floor, c.col, c.row).is_ok())
-                .max_by_key(|c| if high { c.floor } else { FLOORS - c.floor });
-            if let Some(c) = spot {
-                return stores
-                    .has(&tool.cost())
-                    .then_some((tool, c.floor, c.col, c.row));
-            }
-        }
-        // Stairs up to the next floor, from the floor below it.
-        for f in 1..FLOORS - 1 {
-            if on(f) >= 4
-                && on(f + 1) == 0
-                && !boat
-                    .cells
-                    .iter()
-                    .any(|c| c.floor == f && c.room == Room::Stairs)
-            {
-                let tool = Tool::Room(Room::Stairs);
-                let spot = boat
-                    .cells
-                    .iter()
-                    .filter(|c| c.floor == f)
-                    .find(|c| place_ok(boat, river, tool, f, c.col, c.row).is_ok());
-                if let Some(c) = spot {
-                    return stores.has(&tool.cost()).then_some((tool, f, c.col, c.row));
-                }
-            }
-        }
-        // Last, the roof: a garden with lamps and a lookout on the top floor,
-        // once there is a floor over a floor.
-        let top = boat.top_floor();
-        if top >= 2 {
-            let roof = on(top);
-            let has = |room: Room| {
-                boat.cells
-                    .iter()
-                    .filter(|c| c.floor == top && c.room == room)
-                    .count()
-            };
-            for (room, n) in [
-                (Room::Lookout, 1),
-                (Room::Planter, roof / 3),
-                (Room::Lantern, roof / 7),
-            ] {
-                if has(room) >= n {
-                    continue;
-                }
-                let tool = Tool::Room(room);
-                let spot = boat
-                    .cells
-                    .iter()
-                    .filter(|c| c.floor == top)
-                    .find(|c| place_ok(boat, river, tool, top, c.col, c.row).is_ok());
-                if let Some(c) = spot {
-                    return stores
-                        .has(&tool.cost())
-                        .then_some((tool, top, c.col, c.row));
-                }
-            }
+        let edge = Boat::neighbours(c.col, c.row)
+            .iter()
+            .filter(|&&(nc, nr)| !boat.has(c.floor, nc, nr))
+            .count() as i32;
+        let score = if room == Room::Fishing || room == Room::Sail {
+            edge * 10
+        } else {
+            -edge * 10
+        } - c.col
+            - i32::from(c.floor) * 20;
+        if best.is_none_or(|b| score > b.0) {
+            best = Some((score, c.floor, c.col, c.row));
         }
     }
-    let spot = hull_spot(boat, river)?;
-    // Longer as the crew grows, up to what the river can take.
-    let most = 50 + 8 * crew.min(PLAN_CREW);
-    (stores.has(&Tool::Hull.cost()) && hull < most).then_some((Tool::Hull, 0, spot.0, spot.1))
+    best.map(|(_, f, c, r)| (f, c, r))
 }
 
 /// The next floor cell above: beside the others, toward the middle of the boat.
-fn floor_spot(boat: &Boat, river: &River, f: u8) -> Option<(i32, i32)> {
+pub fn floor_spot(boat: &Boat, river: &River, f: u8) -> Option<(i32, i32)> {
     let (c0, r0, c1, r1) = boat.hull_cells_box();
     let mid = vec2((c0 + c1) as f32 * 0.5, (r0 + r1) as f32 * 0.5);
     let mut best: Option<(f32, i32, i32)> = None;
@@ -885,10 +730,16 @@ pub fn button_rect() -> Rect {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BuildTuning {
-    /// Whether the crew build by their own plan while the helm is on auto.
+    /// No longer used: the crew build only what the player marks out. Kept
+    /// so older snapshots load.
+    #[serde(default, skip_serializing)]
     pub auto: bool,
-    /// Steps between the crew's builds.
+    #[serde(default, skip_serializing)]
     pub auto_every: u32,
+    /// Wood the crew never carry off to a piece marked out: it is kept for
+    /// mending leaks.
+    #[serde(default = "keep_wood")]
+    pub keep_wood: u32,
     /// Goods a crew member carries from the crates to a piece marked out, a trip.
     #[serde(default = "carry")]
     pub carry: u32,
@@ -901,6 +752,10 @@ pub struct BuildTuning {
     /// The share of their walking pace the crew keep with goods in their arms.
     #[serde(default = "laden_walk")]
     pub laden_walk: f32,
+}
+
+fn keep_wood() -> u32 {
+    4
 }
 
 fn carry() -> u32 {

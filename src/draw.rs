@@ -100,6 +100,8 @@ pub fn world(w: &World, d: &mut DrawList) {
     crate::wildlife::glow(w, d);
     crate::boat_draw::fairy_lights(w, d);
     weather(w, d);
+    // The crew's asks over the dark and the rain, so they are seen.
+    crate::asks::draw(w, d);
     d.camera(cam);
     hooks(w, d);
     crate::towns_draw::pops(w, d);
@@ -520,7 +522,7 @@ fn crew_panel(w: &World, d: &mut DrawList) {
         };
         d.rect(Rect::new(left + 4.0, y + 2.0, 4.0, 4.0), dot)
             .tag("crew", 1 + k as u32);
-        let line = format!("{} {}", m.name(), m.job.verb());
+        let line = format!("{} {}", m.name(), crate::moor::verb(w, m));
         d.text(vec2(left + 12.0, y), line, WHITE)
             .tag("crew", 1 + k as u32);
     }
@@ -1710,8 +1712,10 @@ fn build_overlay(w: &World, d: &mut DrawList) {
     } else if tool == Tool::Remove {
         build::can_build(&w.boat, &w.river, &free, tool, f, col, row)
     } else {
-        build::can_build(b, &w.river, &free, tool, f, col, row)
+        // Short of goods it still goes in line: the crew fetch what it lacks.
+        build::place_ok(b, &w.river, tool, f, col, row)
     };
+    let short = !free.has(&tool.cost());
     if ok.is_ok() {
         match tool {
             Tool::Room(room) => {
@@ -1735,6 +1739,7 @@ fn build_overlay(w: &World, d: &mut DrawList) {
     }
     let color = match (ok.is_ok(), tool) {
         (true, Tool::Remove) => FIRE1,
+        (true, _) if short => FIRE2,
         (true, _) => FIELD3,
         (false, _) => ROOF3,
     };
@@ -1808,6 +1813,17 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
         d.rect_outline(r, WOOD3).tag("hud", 7);
         d.text(vec2(r.x + 4.0, r.y + 5.0), "BUILD {start}", WHITE)
             .tag("hud", 7);
+        // The crew have asked for something: a mark on the button.
+        if !w.asks.is_empty() {
+            let blink = (w.tick / 30).is_multiple_of(2);
+            let m = Rect::new(r.right() - 5.0, r.y - 3.0, 6.0, 6.0);
+            d.rect(m, INK).tag("ask_mark", 0);
+            d.rect(
+                Rect::new(m.x + 1.0, m.y + 1.0, 4.0, 4.0),
+                if blink { FIRE2 } else { FIRE1 },
+            )
+            .tag("ask_mark", 0);
+        }
         let r = crate::journal_rect();
         let color = if w.journal { FIRE2 } else { WHITE };
         d.rect(r, PANEL).tag("hud", 9);
@@ -1823,7 +1839,7 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
         let r = crate::anchor_rect();
         let (words, color) = if let Some(m) = &w.moor {
             ("LEAVE  {b}", if m.leaving { STONE2 } else { FIRE2 })
-        } else if crate::moor::spot(w).is_some() {
+        } else if crate::moor::can_tie(w) {
             ("MOOR   {b}", FIELD3)
         } else if w.anchor.down {
             ("WEIGH  {b}", FIRE2)
@@ -1923,6 +1939,11 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
             )
             .tag("slot_off", i as u32);
         }
+        // Asked for by the crew: a mark in its corner.
+        if crate::asks::for_tool(w, tool).is_some() {
+            d.rect(Rect::new(r.right() - 6.0, r.y + 1.0, 5.0, 5.0), FIRE2)
+                .tag("slot_ask", i as u32);
+        }
     }
     // The picked tool: its name, its cost, what it is for, or why it was refused.
     let tool = w.build.tool();
@@ -1962,7 +1983,17 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
                 (String::new(), STONE3)
             }
         }
-        (None, None, None) => (tool.about(f).to_string(), STONE3),
+        (None, None, None) => match crate::asks::for_tool(w, tool) {
+            Some(a) => (
+                a.short(w.member(a.who).map_or("someone", |m| m.name())),
+                FIRE2,
+            ),
+            None if tool != Tool::Remove && !free.has(&tool.cost()) => (
+                "waits in line: the crew fetch what it lacks".to_string(),
+                FIRE1,
+            ),
+            None => (tool.about(f).to_string(), STONE3),
+        },
     };
     d.text(vec2(x + 4.0, y), line, color).tag("hud", 10);
     // The button that shuts build mode, for the mouse.
@@ -2143,7 +2174,7 @@ fn crew_card(w: &World, d: &mut DrawList) {
     let p = fl(m.world(&w.boat) - w.camera);
     d.rect_outline(Rect::new(p.x - 7.0, p.y - 7.0, 15.0, 15.0), WHITE)
         .tag("crew_card", m.id);
-    let title = format!("{} {}", m.name().to_uppercase(), m.job.verb());
+    let title = format!("{} {}", m.name().to_uppercase(), crate::moor::verb(w, m));
     // Who they were wed to on deck, if they were.
     let spouse = w.wedding.as_ref().and_then(|wed| {
         if wed.names.0 == m.name() {

@@ -70,11 +70,85 @@ fn homestead(world: &mut World) {
     }
 }
 
+/// What a player might mark out on a new voyage before leaving the boat to
+/// itself: more hull, beds, crates and the rest, stairs and a floor over them.
+/// `None` is a floor cell over the deck; the rest go where they fit best.
+const A_PLAYERS_LINE: [Option<Tool>; 36] = {
+    use Room::*;
+    let h = Some(Tool::Hull);
+    [
+        h,
+        h,
+        h,
+        Some(Tool::Room(Bed)),
+        Some(Tool::Room(Crate)),
+        h,
+        h,
+        Some(Tool::Room(Planter)),
+        Some(Tool::Room(Bed)),
+        h,
+        h,
+        Some(Tool::Room(Barrel)),
+        Some(Tool::Room(Lantern)),
+        h,
+        h,
+        Some(Tool::Room(Crate)),
+        Some(Tool::Room(Bed)),
+        h,
+        h,
+        Some(Tool::Room(Planter)),
+        Some(Tool::Room(Fishing)),
+        h,
+        h,
+        Some(Tool::Room(Stairs)),
+        None,
+        None,
+        None,
+        None,
+        Some(Tool::Room(Cabin)),
+        Some(Tool::Room(Planter)),
+        h,
+        h,
+        Some(Tool::Room(Bed)),
+        Some(Tool::Room(Crate)),
+        Some(Tool::Room(Sail)),
+        Some(Tool::Room(Lantern)),
+    ]
+};
+
+/// Marks out the player's line of pieces on the boat as it is, each where it
+/// fits best on the boat as planned.
+pub fn mark_out_a_line(world: &mut World) {
+    for item in A_PLAYERS_LINE {
+        let b = world.planned_boat();
+        let spot = match item {
+            Some(tool) => build::best_spot(&b, &world.river, tool).map(|s| (tool, s)),
+            None => (1..crate::boat::FLOORS)
+                .find_map(|f| build::floor_spot(&b, &world.river, f).map(|(c, r)| (f, c, r)))
+                .map(|s| (Tool::Hull, s)),
+        };
+        let Some((tool, s)) = spot else { continue };
+        if crate::plans::place_ok(&world.boat, &world.river, &world.plans, tool, s).is_err()
+            || world.plans.len() >= crate::plans::MOST
+        {
+            continue;
+        }
+        world.plan_ids += 1;
+        let p = crate::plans::Plan::new(world.plan_ids, tool, s, false, &world.tuning.build);
+        world.plans.push(p);
+    }
+}
+
 /// Sets up the scenario `name` on a fresh world. Panics on a name it does not know.
 pub fn build(world: &mut World, name: &str) {
     match name {
         // The autopilot steers from the first frame.
         "auto" => world.idle = world.tuning.camera.idle_helm,
+        // A new voyage with a line of pieces marked out, then left alone.
+        "queued" => {
+            mark_out_a_line(world);
+            world.idle = world.tuning.camera.idle_helm;
+        }
         // A well-built boat with three crew, left alone.
         "homestead" => {
             homestead(world);
@@ -104,7 +178,6 @@ pub fn build(world: &mut World, name: &str) {
             for (col, row) in fishing {
                 world.boat.set_room(0, col, row, Room::Deck);
             }
-            world.tuning.build.auto = false;
             world.idle = world.tuning.camera.idle_helm;
         }
         // The homestead boat a little before the fork after landmark number N:

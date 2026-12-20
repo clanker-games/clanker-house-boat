@@ -78,6 +78,8 @@ pub fn boat(w: &World, d: &mut DrawList) {
 /// one as the work goes on, and a bar of how far along it is.
 fn plans_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
     let b = &w.boat;
+    // Pieces in line for goods the stores do not hold yet show fainter.
+    let waiting = crate::plans::waiting(&w.plans, &w.stores, &crate::plans::keep(&w.tuning.build));
     for p in w.plans.iter().filter(|p| p.floor == f) {
         let cell = b.cell_rect(p.col, p.row);
         let r = Rect::new(cell.x, cell.y - lift(f) + off.y, cell.w, cell.h);
@@ -108,7 +110,7 @@ fn plans_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
                 r.w - 2.0 * inset,
                 r.h - 2.0 * inset,
             ),
-            FOAM,
+            if waiting.contains(&id) { STONE2 } else { FOAM },
             ("plan_outline", id),
         );
         // The goods carried so far, a little stack in the top-left corner.

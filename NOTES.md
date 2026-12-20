@@ -11,7 +11,18 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- Growing the boat is yours now. The crew keep it running (gathering, cooking, mending leaks, fishing, selling what is spare) but build only the pieces you mark out, never of their own accord.
+- Mark out a whole line of pieces, up to 40, even ones the stores cannot pay for yet. They wait, drawn fainter, while the crew gather what they lack, and go up one after another, so you can plan ahead and leave the boat to it. The helm heads for the bank for the wood they wait for, and the crew keep 4 wood back for mending leaks.
+- The crew ask for things: a bed when someone slept on the boards, another stove when one cannot cook for everyone, a crate when the stores are full, a barrel or a planter when water or food runs low, more hull when there is hardly room to stand, a lantern for the evenings. It is your call whether to build it.
+- A new boat starts with a small stove. A stove cooks for four; with more aboard, the meals fill less until there is a second.
+- At a town the boat now ties up at the quay by day, and the crew walk into town with what is spare, sell it at the stalls and walk back. They keep 60% of each good, and anything a piece you marked out is waiting for. By night the stalls are shut and the boat drifts past. Press X at a quay to tie up and shop yourself.
+- The crew no longer spend your coins: looks, fittings, suppers and fireworks are yours to buy on the TOWN page. They still buy food or water when it runs low, and the tolls are paid as before.
+- With the larder full, one of the crew may still sit at a rod of an afternoon and let the catch go back.
+
 ## Interface
+
+- A bubble shows over whoever asks for something, and a mark on BUILD and on the piece in the bar while an ask is open. Opening build mode picks the piece asked for and puts the cursor where it would go.
+- Crew who have gone to trade show as "in town" on the crew panel.
 
 ## Fixes
 

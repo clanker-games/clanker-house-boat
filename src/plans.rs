@@ -10,6 +10,10 @@ use crate::crew::{Member, Spot};
 use crate::river::River;
 use crate::stores::{Good, Stores};
 
+/// The most pieces marked out at once: a long line of them for the crew to
+/// work through while the boat is left alone, but not without end.
+pub const MOST: usize = 40;
+
 /// A piece marked out, waiting for its goods and the crew's work.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Plan {
@@ -183,4 +187,26 @@ pub fn reachable(boat: &Boat, site: Spot) -> bool {
     boat.cells
         .iter()
         .any(|c| c.room.walkable() && near((c.floor, c.col, c.row)))
+}
+
+/// The ids of the pieces still waiting in line for goods the stores do not
+/// hold yet: in the order marked out, each one takes what it is owed from
+/// what the stores spare, and a piece that cannot be paid for in full waits.
+pub fn waiting(plans: &[Plan], stores: &Stores, keep: &Stores) -> Vec<u32> {
+    let mut pool = minus(stores, keep);
+    let mut out = Vec::new();
+    for p in plans {
+        let owed = p.owed();
+        if pool.has(&owed) {
+            pool = minus(&pool, &owed);
+        } else {
+            out.push(p.id);
+        }
+    }
+    out
+}
+
+/// What the stores keep back from the building whatever is marked out.
+pub fn keep(t: &BuildTuning) -> Stores {
+    Stores::new(t.keep_wood, 0, 0, 0, 0)
 }

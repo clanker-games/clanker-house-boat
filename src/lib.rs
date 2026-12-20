@@ -4,6 +4,7 @@
 //! draw, called in a fixed order from `step` and `draw` here.
 
 pub mod angling;
+pub mod asks;
 pub mod birthday;
 
 /// Steps after a haul's sound before another haul makes one.
@@ -73,6 +74,23 @@ pub struct Tuning {
     pub crew: CrewTuning,
     #[serde(default)]
     pub shore: ShoreTuning,
+    #[serde(default)]
+    pub trade: TradeTuning,
+}
+
+/// What the crew sell at the towns.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TradeTuning {
+    /// The share of each good's room the crew keep aboard; what is over it,
+    /// and not set aside for pieces marked out, they take into town to sell.
+    pub keep: f32,
+}
+
+impl Default for TradeTuning {
+    fn default() -> Self {
+        TradeTuning { keep: 0.6 }
+    }
 }
 
 /// Stops at the bank.
@@ -343,7 +361,8 @@ pub struct World {
     pub log: Vec<LogLine>,
     pub day: u32,
     pub build: BuildMode,
-    /// Steps until the crew's next build of their own.
+    /// Kept so older saves load; the crew no longer mark out pieces of their own.
+    #[serde(default)]
     pub plan_wait: u32,
     pub landmarks: landmarks::Landmarks,
     pub anchor: Anchor,
@@ -431,6 +450,12 @@ pub struct World {
     pub plans: Vec<plans::Plan>,
     #[serde(default)]
     pub plan_ids: u32,
+    /// What the crew have asked for and not yet had marked out.
+    #[serde(default)]
+    pub asks: Vec<asks::Ask>,
+    /// Asks that went, and the step they went, so they are not asked again too soon.
+    #[serde(default)]
+    pub asks_past: Vec<(Tool, u64)>,
     /// A stop at the bank, while the boat is tied up.
     #[serde(default)]
     pub moor: Option<moor::Mooring>,
@@ -515,7 +540,7 @@ impl World {
                         &self.boat,
                         &self.river,
                         self.season(),
-                        &self.stores,
+                        (&self.stores, &self.free_stores()),
                         &caps,
                         side,
                     )
@@ -584,15 +609,6 @@ impl World {
         self.build.open || self.idle >= self.tuning.camera.idle_helm
     }
 
-    /// Whether the crew build by their plan now: the boat is left to itself.
-    /// Not while a steamer goes by: the crew stop to watch it.
-    pub fn crew_builds(&self) -> bool {
-        self.tuning.build.auto
-            && !self.build.open
-            && self.idle >= self.tuning.camera.idle_helm
-            && self.steamer.is_none()
-    }
-
     /// The boat as it will be once every piece marked out is up.
     pub fn planned_boat(&self) -> Boat {
         plans::planned(&self.boat, &self.river, &self.plans).0
@@ -603,45 +619,43 @@ impl World {
         plans::minus(&self.stores, &plans::committed(&self.plans, &self.crew))
     }
 
-    /// Marks a piece out to build, if it fits the boat as planned and the
-    /// stores not already spoken for can pay for it. Nothing is taken yet: the
-    /// crew carry its cost from the crates and put it up.
+    /// Marks a piece out to build, if it fits the boat as planned. Nothing is
+    /// taken yet: the crew carry its cost from the crates and put it up. A
+    /// piece the stores cannot pay for yet waits in line for its goods, and the
+    /// crew keep those goods back from the towns and go after them at the bank.
     fn try_build(
         &mut self,
         tool: Tool,
         floor: u8,
         col: i32,
         row: i32,
-        by_crew: bool,
         events: &mut Vec<Event>,
     ) -> bool {
         let spot = (floor, col, row);
-        let ok = plans::place_ok(&self.boat, &self.river, &self.plans, tool, spot).and_then(|()| {
-            if self.free_stores().has(&tool.cost()) {
-                Ok(())
-            } else {
-                Err(Refusal::Short)
-            }
-        });
+        let room = if self.plans.len() < plans::MOST {
+            Ok(())
+        } else {
+            Err(Refusal::Queue)
+        };
+        let ok = plans::place_ok(&self.boat, &self.river, &self.plans, tool, spot).and(room);
         match ok {
             Ok(()) => {
                 self.plan_ids += 1;
-                let plan = plans::Plan::new(self.plan_ids, tool, spot, by_crew, &self.tuning.build);
+                let plan = plans::Plan::new(self.plan_ids, tool, spot, false, &self.tuning.build);
                 self.plans.push(plan);
+                self.asks.retain(|a| a.tool != tool);
                 events.push(Event::Planned {
                     tool,
                     floor,
                     col,
                     row,
-                    by_crew,
+                    by_crew: false,
                 });
                 true
             }
             Err(reason) => {
-                if !by_crew {
-                    self.build.refused = Some((reason, 120));
-                    events.push(Event::Refused { reason });
-                }
+                self.build.refused = Some((reason, 120));
+                events.push(Event::Refused { reason });
                 false
             }
         }
@@ -728,30 +742,11 @@ impl World {
                 // A floor that went since it was last shown is not one to build on.
                 let floors = build::floors_shown(&self.planned_boat());
                 self.build.floor = self.build.floor.min(floors - 1);
+                asks::open_on(self);
             }
             return;
         }
         if !self.build.open {
-            if self.crew_builds() {
-                if self.plan_wait > 0 {
-                    self.plan_wait -= 1;
-                } else {
-                    self.plan_wait = self.tuning.build.auto_every;
-                    // A few of their own pieces in hand at once, one more for
-                    // every three aboard, picked on the boat as planned.
-                    let mine = self.plans.iter().filter(|p| p.by_crew).count();
-                    if mine < 2 + self.crew.len() / 3
-                        && let Some((tool, f, col, row)) = build::next_by_plan(
-                            &self.planned_boat(),
-                            &self.river,
-                            &self.free_stores(),
-                            self.crew.len(),
-                        )
-                    {
-                        self.try_build(tool, f, col, row, true, events);
-                    }
-                }
-            }
             return;
         }
         let was = self.build.floor;
@@ -847,7 +842,7 @@ impl World {
         if pressed.mouse_right || (act && tool == Tool::Remove) {
             self.try_clear(col, row, events);
         } else if act {
-            self.try_build(tool, self.build.floor, col, row, false, events);
+            self.try_build(tool, self.build.floor, col, row, events);
         }
     }
 
@@ -1530,6 +1525,11 @@ impl World {
         self.tuning.river.current * flood
     }
 
+    /// The hours before dark, when the crew gather for a tune.
+    pub fn evening(&self) -> bool {
+        (18.0..20.5).contains(&self.clock().1)
+    }
+
     pub fn night(&self) -> bool {
         weather::is_night(self.clock().1)
     }
@@ -1619,6 +1619,7 @@ impl World {
         self.step_traffic(events);
         self.step_living(events);
         self.step_plans(events);
+        asks::step(self);
         moor::step(self, events);
         for m in &mut self.crew {
             crew::settle(m, &self.boat);
@@ -1782,9 +1783,10 @@ impl World {
         // The crew.
         let caps = stores::caps(&self.boat);
         let night = self.night();
-        let evening = (18.0..20.5).contains(&self.clock().1);
+        let evening = self.evening();
+        let afternoon = (14.0..18.0).contains(&self.clock().1);
         let mut said: Vec<String> = Vec::new();
-        let mut fished: Vec<(u32, String)> = Vec::new();
+        let mut fished: Vec<(u32, String, bool)> = Vec::new();
         // Among the herons and in a fishing hole the fish bite twice as often.
         let mut crew_t = self.tuning.crew.clone();
         if self.fishing_hole() {
@@ -1824,6 +1826,9 @@ impl World {
                 ready: &ready,
                 carry: self.tuning.build.carry,
                 laden: self.tuning.build.laden_walk,
+                keep: plans::keep(&self.tuning.build),
+                crew: self.crew.len(),
+                afternoon,
             };
             let m = &mut self.crew[i];
             let who = m.id;
@@ -1838,7 +1843,11 @@ impl World {
                         amount: 1,
                         age: 0,
                     });
-                    fished.push((who, name.to_string()));
+                    fished.push((who, name.to_string(), false));
+                }
+                Some(Deed::LetGo) => {
+                    events.push(Event::Fish { who });
+                    fished.push((who, name.to_string(), true));
                 }
                 Some(Deed::Repaired) => {
                     events.push(Event::Repaired { who });
@@ -1874,9 +1883,12 @@ impl World {
         // What the crew catch goes in the fish book; a new kind or the biggest
         // yet is worth a line.
         let mut weighed = Vec::new();
-        for (who, name) in fished {
+        for (who, name, let_go) in fished {
             let (kind, lb, line) = fish::crew_catch(self, who, &name);
-            if let Some(line) = line {
+            if let Some(mut line) = line {
+                if let_go {
+                    line.push_str(" It went back: the larder is full.");
+                }
                 events.push(Event::Caught {
                     kind,
                     lb,
@@ -2267,6 +2279,8 @@ impl Game for World {
             purse: towns::Purse::default(),
             plans: Vec::new(),
             plan_ids: 0,
+            asks: Vec::new(),
+            asks_past: Vec::new(),
             moor: None,
             moor_wait: 0,
             stops: 0,

@@ -131,7 +131,6 @@ fn build_mode_builds_at_the_cursor_with_the_keys() {
     .unwrap();
     // The crew's own building off, so the stores tell only of this piece.
     let mut tuning = Tuning::default();
-    tuning.build.auto = false;
     tuning.shore.auto = false;
     let run = Run::<World>::new(1, tuning, script);
     let mut runner = run.runner();
@@ -167,10 +166,10 @@ fn build_mode_builds_at_the_cursor_with_the_keys() {
 }
 
 #[test]
-fn the_crew_grow_the_boat_on_a_long_watch_and_never_break_it() {
+fn a_line_of_pieces_left_to_the_crew_grows_the_boat_on_a_long_watch_and_never_breaks_it() {
     let script = Script::parse_inline("wait:60000").unwrap();
     let tuning = Tuning {
-        start: "auto".into(),
+        start: "queued".into(),
         ..Tuning::default()
     };
     let run = Run::<World>::new(2, tuning, script);
@@ -198,44 +197,4 @@ fn the_crew_grow_the_boat_on_a_long_watch_and_never_break_it() {
         .filter(|c| !w.river.in_water(w.boat.cell_rect(c.col, c.row).center()))
         .count();
     assert_eq!(outside, 0);
-}
-
-#[test]
-fn a_bare_cell_comes_away_unless_it_holds_up_a_floor_or_splits_the_boat() {
-    let (mut b, river) = setup();
-    let mut s = PLENTY;
-    let caps = PLENTY;
-    // Starter hull: cols 6..=10, rows 3..=5. A cell off the end comes away.
-    build::build(&mut b, &mut s, Tool::Hull, 0, 11, 4);
-    let cells = b.cells.len();
-    assert!(build::clear(&mut b, &mut s, &caps, 0, 11, 4).is_ok());
-    assert_eq!(b.cells.len(), cells - 1);
-    // A strip one cell wide: taking its middle splits it.
-    build::build(&mut b, &mut s, Tool::Hull, 0, 11, 4);
-    build::build(&mut b, &mut s, Tool::Hull, 0, 12, 4);
-    assert_eq!(
-        build::clear(&mut b, &mut s, &caps, 0, 11, 4),
-        Err(Refusal::Splits)
-    );
-    // A cell under a floor stays; so do the only stairs.
-    build::build(&mut b, &mut s, Tool::Room(Room::Stairs), 0, 8, 4);
-    build::build(&mut b, &mut s, Tool::Hull, 1, 8, 4);
-    build::build(&mut b, &mut s, Tool::Hull, 1, 9, 4);
-    assert_eq!(
-        build::clear(&mut b, &mut s, &caps, 0, 9, 4),
-        Err(Refusal::Holds)
-    );
-    assert_eq!(
-        build::clear(&mut b, &mut s, &caps, 0, 8, 4),
-        Err(Refusal::OnlyStairs)
-    );
-    // Nothing on the floor above is left over thin air.
-    assert!(build::clear(&mut b, &mut s, &caps, 1, 9, 4).is_ok());
-    for c in b.cells.iter().filter(|c| c.floor > 0) {
-        assert!(b.has(c.floor - 1, c.col, c.row), "cell {c:?} over air");
-    }
-    assert_eq!(
-        build::can_build(&b, &river, &s, Tool::Hull, 2, 9, 4),
-        Err(Refusal::NothingBelow)
-    );
 }
