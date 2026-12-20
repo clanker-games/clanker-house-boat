@@ -15,6 +15,8 @@ v0.3, dated today, and commits nothing. -->
 
 ## Fixes
 
+- The crew walk right up to a piece to carry goods to it and build it, instead of stopping a couple of cells short.
+
 # v0.3 · 2026-12-20
 
 ## Gameplay

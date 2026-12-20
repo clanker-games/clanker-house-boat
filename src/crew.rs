@@ -218,6 +218,19 @@ pub fn walk_over(boat: &Boat, from: Spot, goal: impl Fn(Spot) -> bool) -> Option
         .or_else(|| search(boat, from, &goal, |b, s| b.cell(s.0, s.1, s.2).is_some()))
 }
 
+/// A walk to work on a piece at `site`: right beside it where the boards
+/// allow, else as near as two cells off, reaching over the rail or a crate,
+/// and climbing over crates only when no open boards lead there.
+pub fn walk_to_site(boat: &Boat, from: Spot, site: Spot) -> Option<Vec<Spot>> {
+    let near = crate::plans::access_within(site, 1);
+    let far = crate::plans::access(site);
+    let climb = |b: &Boat, s: Spot| b.cell(s.0, s.1, s.2).is_some();
+    walk_to(boat, from, &near)
+        .or_else(|| walk_to(boat, from, &far))
+        .or_else(|| search(boat, from, &near, climb))
+        .or_else(|| search(boat, from, &far, climb))
+}
+
 fn search(
     boat: &Boat,
     from: Spot,
@@ -700,7 +713,7 @@ fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) ->
                     .filter(|o| o.job == Job::Build && o.site == p.id)
                     .count();
                 if builders < 2
-                    && let Some(path) = walk_over(boat, from, crate::plans::access(p.spot()))
+                    && let Some(path) = walk_to_site(boat, from, p.spot())
                 {
                     let at = path.last().copied().unwrap_or(from);
                     works.push((Job::Build, p.id, at, path));
@@ -946,7 +959,7 @@ fn haul(m: &mut Member, others: &[Member], ship: &mut Ship) -> Option<Deed> {
             &minus(ship.stores, &ship.keep),
             ship.carry,
         );
-        let path = walk_over(ship.boat, m.cell(), crate::plans::access(site));
+        let path = walk_to_site(ship.boat, m.cell(), site);
         let Some(path) = path.filter(|_| total(&load) > 0) else {
             m.job = Job::Free;
             m.site = 0;

@@ -6,6 +6,7 @@
 use engine::prelude::*;
 use house_boat::boat::Room;
 use house_boat::build::{BAR, Refusal, Tool};
+use house_boat::crew::Job;
 use house_boat::stores::Stores;
 use house_boat::{Event, Tuning, World};
 
@@ -427,4 +428,49 @@ fn the_crew_carry_no_wood_to_a_piece_below_what_is_kept_for_leaks() {
     assert_eq!(w.plans.len(), 1, "the bed went up with the leak wood");
     assert_eq!(w.plans[0].brought.wood, 2);
     assert_eq!(w.stores.wood, 4);
+}
+
+#[test]
+fn the_crew_walk_right_up_to_a_piece_to_build_it() {
+    let (mut w, mut events) = homestead();
+    w.stores = Stores::new(20, 20, 20, 10, 10);
+    // Hull off the edge of the deck, with open deck beside it.
+    let deck = decks(&w);
+    let spot = (0..house_boat::boat::GRID_W)
+        .flat_map(|c| (0..house_boat::boat::GRID_H).map(move |r| (c, r)))
+        .find(|&(c, r)| {
+            house_boat::plans::place_ok(&w.boat, &w.river, &w.plans, Tool::Hull, (0, c, r)).is_ok()
+                && deck
+                    .iter()
+                    .any(|&(dc, dr)| (dc - c).abs() <= 1 && (dr - r).abs() <= 1)
+        })
+        .expect("room for hull beside the deck");
+    mark(&mut w, Tool::Hull, spot, &mut events);
+    let id = w.plans[0].id;
+    shut(&mut w, &mut events);
+    let mut worked = 0;
+    for _ in 0..6000 {
+        w.step(&Input::default(), &mut events);
+        for m in &w.crew {
+            let at_work = (m.job == Job::Build
+                || (m.job == Job::Haul && m.carry != Stores::default()))
+                && m.site == id
+                && m.path.is_empty();
+            if at_work {
+                let (f, c, r) = m.cell();
+                assert_eq!(f, 0);
+                assert!(
+                    (c - spot.0).abs() <= 1 && (r - spot.1).abs() <= 1,
+                    "{} works on the piece at {spot:?} from ({c}, {r})",
+                    m.name()
+                );
+                worked += 1;
+            }
+        }
+        if w.plans.is_empty() {
+            break;
+        }
+    }
+    assert!(worked > 0, "nobody worked on it");
+    assert!(w.plans.is_empty(), "the hull never went up");
 }

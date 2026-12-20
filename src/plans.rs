@@ -170,10 +170,16 @@ pub fn committed(plans: &[Plan], crew: &[Member]) -> Stores {
 /// the cell itself or within two of it on the same floor, reaching over the
 /// rail or past a crate, or by it on the floor below (the stairs to a new floor).
 pub fn access(site: Spot) -> impl Fn(Spot) -> bool {
+    access_within(site, 2)
+}
+
+/// Where someone stands within `reach` cells of a piece at `site` on the same
+/// floor, or by it on the floor below. A reach of 1 is right beside it.
+pub fn access_within(site: Spot, reach: i32) -> impl Fn(Spot) -> bool {
     move |s: Spot| {
         let (f, c, r) = site;
         if s.0 == f {
-            (s.1 - c).abs() <= 2 && (s.2 - r).abs() <= 2
+            (s.1 - c).abs() <= reach && (s.2 - r).abs() <= reach
         } else {
             s.0 + 1 == f && (s.1 - c).abs() <= 1 && (s.2 - r).abs() <= 1
         }
