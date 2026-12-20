@@ -11,6 +11,14 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Interface
+
+## Fixes
+
+# v0.3 · 2026-12-20
+
+## Gameplay
+
 - Growing the boat is yours now. The crew keep it running (gathering, cooking, mending leaks, fishing, selling what is spare) but build only the pieces you mark out, never of their own accord.
 - Mark out a whole line of pieces, up to 40, even ones the stores cannot pay for yet. They wait, drawn fainter, while the crew gather what they lack, and go up one after another, so you can plan ahead and leave the boat to it. The helm heads for the bank for the wood they wait for, and the crew keep 4 wood back for mending leaks.
 - The crew ask for things: a bed when someone slept on the boards, another stove when one cannot cook for everyone, a crate when the stores are full, a barrel or a planter when water or food runs low, more hull when there is hardly room to stand, a lantern for the evenings. It is your call whether to build it.
@@ -23,8 +31,6 @@ v0.3, dated today, and commits nothing. -->
 
 - A bubble shows over whoever asks for something, and a mark on BUILD and on the piece in the bar while an ask is open. Opening build mode picks the piece asked for and puts the cursor where it would go.
 - Crew who have gone to trade show as "in town" on the crew panel.
-
-## Fixes
 
 # v0.2 · 2026-12-19
 
