@@ -16,6 +16,8 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+- The country is redrawn: pines and broad trees with real crowns that turn with the seasons, boulders with foam and wakes, banks of earth and sand with grass hanging over them, and ferns, flowers, reeds and stones on the ground. The river shades softly from shallow to deep, floods run brown, and fog drifts by in banks.
+
 ## Fixes
 
 - The crew walk right up to a piece to carry goods to it and build it, instead of stopping a couple of cells short.

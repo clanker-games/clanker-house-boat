@@ -195,7 +195,8 @@ pub fn lights(w: &World, d: &mut DrawList) {
         }
         let shop = plot(w, &t, -18.0, 26.0, 36.0, 22.0);
         d.light(shop.center(), 34.0, Color::rgb(255, 190, 120))
-            .bands(3)
+            .bands(4)
+            .dither()
             .tag("chandler_light", t.n);
     }
 }

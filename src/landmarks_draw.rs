@@ -66,7 +66,8 @@ pub fn lights(w: &World, d: &mut DrawList) {
                 let (_, (r, g, b)) = landmarks::festival_colors(n);
                 for (k, p) in lantern_spots(w, n, lx).into_iter().enumerate() {
                     d.light(p, 20.0, Color::rgb(r, g, b))
-                        .bands(3)
+                        .bands(4)
+                        .dither()
                         .tag("lantern_light", n * 64 + k as u32);
                 }
             }
@@ -77,7 +78,8 @@ pub fn lights(w: &World, d: &mut DrawList) {
                     30.0,
                     Color::rgb(255, 196, 120),
                 )
-                .bands(3)
+                .bands(4)
+                .dither()
                 .tag("mill_light", n);
             }
             Landmark::Landing => {
@@ -87,7 +89,8 @@ pub fn lights(w: &World, d: &mut DrawList) {
                     30.0,
                     Color::rgb(255, 196, 120),
                 )
-                .bands(3)
+                .bands(4)
+                .dither()
                 .tag("hut_light", n);
             }
             _ => {}

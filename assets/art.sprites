@@ -1,0 +1,105 @@
+# Made by tools/art/make.py. Change the art there, not here.
+
+sprite oak_s
+origin 9 9
+png art.png 0 0 19 19 16
+
+sprite oak_m
+origin 11 11
+png art.png 0 19 23 23 16
+
+sprite oak_l
+origin 14 14
+png art.png 0 42 29 29 16
+
+sprite pine_s
+origin 6 6
+png art.png 0 71 13 13 6
+
+sprite pine_m
+origin 8 8
+png art.png 0 84 17 17 6
+
+sprite pine_l
+origin 10 10
+png art.png 0 101 21 21 6
+
+sprite rock_s
+origin 8 8
+png art.png 0 122 17 17 6
+
+sprite rock_s_foam
+origin 12 12
+png art.png 0 139 25 25 6
+
+sprite rock_m
+origin 10 10
+png art.png 0 164 21 21 6
+
+sprite rock_m_foam
+origin 14 14
+png art.png 0 185 29 29 6
+
+sprite rock_l
+origin 12 12
+png art.png 0 214 25 25 6
+
+sprite rock_l_foam
+origin 16 16
+png art.png 0 239 33 33 6
+
+sprite tuft
+origin 3 4
+png art.png 0 272 6 5 9
+
+sprite flowers
+origin 4 4
+png art.png 0 277 9 5 4
+
+sprite fern
+origin 4 4
+png art.png 0 282 9 5 2
+
+sprite mushrooms
+origin 3 4
+png art.png 0 287 7 5
+
+sprite stump
+origin 4 4
+png art.png 0 292 9 8
+
+sprite fallen_log
+origin 8 4
+png art.png 0 300 16 6
+
+sprite pebbles
+origin 4 2
+png art.png 0 306 9 4 2
+
+sprite shrub
+origin 5 5
+png art.png 0 310 10 7 2
+
+sprite reeds
+origin 5 9
+png art.png 0 317 10 10 4
+
+sprite driftwood
+origin 7 3
+png art.png 0 327 14 5
+
+sprite shells
+origin 3 2
+png art.png 0 332 7 4
+
+sprite bed
+origin 5 3
+png art.png 0 336 10 5 2
+
+sprite weed
+origin 4 6
+png art.png 0 341 9 7 2
+
+sprite berry_bush
+origin 7 7
+png art.png 0 348 15 11 3

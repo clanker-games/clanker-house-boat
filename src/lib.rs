@@ -26,6 +26,7 @@ pub mod lessons;
 pub mod map;
 pub mod milestones;
 pub mod moor;
+pub mod nature_draw;
 pub mod pet;
 pub mod plans;
 pub mod river;
@@ -2290,6 +2291,14 @@ impl Game for World {
         AssetFile {
             name: "palette.txt",
             bytes: include_bytes!("../assets/palette.txt"),
+        },
+        AssetFile {
+            name: "art.png",
+            bytes: include_bytes!("../assets/art.png"),
+        },
+        AssetFile {
+            name: "art.sprites",
+            bytes: include_bytes!("../assets/art.sprites"),
         },
         AssetFile {
             name: "sounds.toml",

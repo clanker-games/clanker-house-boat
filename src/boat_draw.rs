@@ -1389,7 +1389,8 @@ pub fn lantern_spots(w: &World) -> Vec<Vec2> {
 pub fn lantern_lights(w: &World, d: &mut DrawList) {
     for (k, p) in lantern_spots(w).into_iter().enumerate() {
         d.light(p + vec2(1.0, 2.0), 22.0, Color::rgb(255, 200, 130))
-            .bands(3)
+            .bands(4)
+            .dither()
             .tag("paper_lantern_light", k as u32);
     }
 }
