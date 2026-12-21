@@ -86,8 +86,11 @@ impl Season {
 
 /// Whether the hour is night: the crew sleep, the lanterns are lit.
 pub fn is_night(hour: f32) -> bool {
-    !(6.0..20.5).contains(&hour)
+    !(DAWN..20.5).contains(&hour)
 }
+
+/// The hour night ends.
+pub const DAWN: f32 = 6.0;
 
 fn mix(a: Color, b: Color, t: f32) -> Color {
     let t = t.clamp(0.0, 1.0);

@@ -13,9 +13,16 @@ use crate::river::{REACH, Region, River, hash, hash3, index_of, unit};
 use crate::stores::Good;
 use crate::{VIEW_H, VIEW_W, World};
 
-/// A point with both parts rounded down to whole pixels.
+/// A point snapped to the pixel the engine draws it on: each part rounded,
+/// a half going up, as the engine rounds a rect's corner. Rounding the same
+/// way as the deck keeps what stands on it from shifting a pixel against it.
 pub fn fl(p: Vec2) -> Vec2 {
-    vec2(p.x.floor(), p.y.floor())
+    vec2(snap(p.x), snap(p.y))
+}
+
+/// A coordinate rounded as the engine rounds it, a half going up.
+pub fn snap(v: f32) -> f32 {
+    (v + 0.5).floor()
 }
 
 /// The width of a strip of water, in pixels.
@@ -1548,7 +1555,7 @@ fn hooks(w: &World, d: &mut DrawList) {
             d.line(fl(from), fl(head), CLOTH2)
                 .tag("hook_line", n as u32);
             d.rect(
-                Rect::new(head.x.floor() - 1.0, head.y.floor() - 1.0, 3.0, 3.0),
+                Rect::new(snap(head.x) - 1.0, snap(head.y) - 1.0, 3.0, 3.0),
                 STONE3,
             )
             .tag("hook", n as u32);
@@ -1575,6 +1582,15 @@ fn hooks(w: &World, d: &mut DrawList) {
 /// and the stores against their caps.
 pub fn hud(w: &World, d: &mut DrawList) {
     d.camera(Vec2::ZERO);
+    // Waking from a night slept through: the dark lifts.
+    if w.woke > 0 {
+        let a = 255.0 * w.woke as f32 / crate::WAKE_STEPS as f32;
+        d.rect(
+            Rect::new(0.0, 0.0, crate::VIEW_W, crate::VIEW_H),
+            Color::rgba(26, 28, 44, a as u8),
+        )
+        .tag("wake", 0);
+    }
     title(w, d);
     let region = w.river.region(w.boat.center().x);
     let mile = format!("MILE {:.1}  {}", w.mile(), region.name().to_uppercase());
@@ -1753,7 +1769,7 @@ fn build_overlay(w: &World, d: &mut DrawList) {
 /// A little arrow pointing up, centred on `c`, with a dark edge so it shows
 /// on the planks.
 fn up_arrow(d: &mut DrawList, c: Vec2, color: Color, n: u32) {
-    let c = vec2(c.x.floor(), c.y.floor());
+    let c = fl(c);
     for (off, col) in [(vec2(1.0, 1.0), INK), (Vec2::ZERO, color)] {
         let p = c + off;
         for i in 0..4 {
@@ -1836,6 +1852,13 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
         d.rect_outline(r, WOOD3).tag("hud", 10);
         d.text(vec2(r.x + 4.0, r.y + 5.0), "ROD    {a}", color)
             .tag("hud", 10);
+        if w.can_sleep() {
+            let r = crate::sleep_rect();
+            d.rect(r, PANEL).tag("sleep_button", 0);
+            d.rect_outline(r, WOOD3).tag("sleep_button", 0);
+            d.text(vec2(r.x + 4.0, r.y + 5.0), "SLEEP  {sleep}", FIRE2)
+                .tag("sleep_button", 0);
+        }
         let r = crate::anchor_rect();
         let (words, color) = if let Some(m) = &w.moor {
             ("LEAVE  {b}", if m.leaving { STONE2 } else { FIRE2 })

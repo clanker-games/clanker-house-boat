@@ -474,3 +474,63 @@ fn the_crew_walk_right_up_to_a_piece_to_build_it() {
     assert!(worked > 0, "nobody worked on it");
     assert!(w.plans.is_empty(), "the hull never went up");
 }
+
+#[test]
+fn a_store_of_one_good_holds_a_lot_more_of_it_and_the_crew_fetch_from_it() {
+    use house_boat::stores::Good;
+    use house_boat::stores::{ONE_GOOD, caps, store_for};
+    let (w, _) = homestead();
+    let before = caps(&w.boat);
+    for g in [Good::Wood, Good::Scrap, Good::Cloth, Good::Food] {
+        let mut b = w.boat.clone();
+        let at = b
+            .cells
+            .iter()
+            .find(|c| c.floor == 0 && c.room == Room::Deck)
+            .map(|c| (c.col, c.row))
+            .unwrap();
+        b.set_room(0, at.0, at.1, store_for(g));
+        let after = caps(&b);
+        for h in Good::ALL {
+            let more = after.get(h) - before.get(h);
+            if h == g {
+                assert_eq!(more, ONE_GOOD.get(g), "{}", g.name());
+                // A good deal more than a crate gives.
+                let mut c = w.boat.clone();
+                c.set_room(0, at.0, at.1, Room::Crate);
+                assert!(more >= 2 * (caps(&c).get(g) - before.get(g)));
+            } else {
+                assert_eq!(more, 0, "a {} store held {}", g.name(), h.name());
+            }
+        }
+        assert!(!store_for(g).walkable());
+        assert!(store_for(g).stows());
+    }
+}
+
+#[test]
+fn a_woodpile_marked_out_goes_up_and_the_wood_cap_grows() {
+    let (mut w, mut events) = homestead();
+    w.stores = Stores::new(20, 20, 20, 10, 10);
+    let before = house_boat::stores::caps(&w.boat);
+    let at = decks(&w)[0];
+    mark(&mut w, Tool::Room(Room::Woodpile), at, &mut events);
+    assert_eq!(w.plans.len(), 1, "{events:?}");
+    shut(&mut w, &mut events);
+    for _ in 0..6000 {
+        w.step(&Input::default(), &mut events);
+        if w.plans.is_empty() {
+            break;
+        }
+    }
+    assert!(w.plans.is_empty(), "the woodpile never went up");
+    assert_eq!(w.boat.cell(0, at.0, at.1).unwrap().room, Room::Woodpile);
+    let after = house_boat::stores::caps(&w.boat);
+    assert_eq!(after.wood, before.wood + 60);
+    assert_eq!(after.scrap, before.scrap);
+    // It was drawn as itself.
+    let mut d = DrawList::default();
+    w.draw(&mut d);
+    assert!(d.tagged("woodpile").count() > 0);
+    w.check_invariants().unwrap();
+}

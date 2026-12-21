@@ -11,11 +11,15 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- Four new stores, each holding a lot of one good and nothing else: a woodpile (60 wood), a scrap bin (60 scrap), a cloth chest (45 cloth) and a pantry (40 food). Build the one you are short of room for. When a good has no room left, the crew ask for its store now, not for a crate.
+- At anchor by night, press Q (Y on a gamepad) or the SLEEP button to sleep till dawn. The boat holds where it is, and the crew wake rested at six.
+
 ## Interface
 
 ## Fixes
 
 - The crew walk right up to a piece to carry goods to it and build it, instead of stopping a couple of cells short.
+- The boat no longer shakes a pixel back and forth as it drifts, and the outlines of pieces marked out, the crew and the dog keep still on the deck.
 
 # v0.3 · 2026-12-20
 

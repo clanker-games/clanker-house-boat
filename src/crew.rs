@@ -874,7 +874,7 @@ fn to_crates(boat: &Boat, from: Spot) -> Option<(Spot, Vec<Spot>)> {
     let crates: Vec<Spot> = boat
         .cells
         .iter()
-        .filter(|c| c.room == Room::Crate)
+        .filter(|c| c.room.stows())
         .map(|c| (c.floor, c.col, c.row))
         .collect();
     if crates.is_empty() {

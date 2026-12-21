@@ -39,11 +39,20 @@ pub enum Room {
     Lookout,
     /// A cabin roof over the deck below: only on the floors above.
     Cabin,
+    /// Stores for one good each: more room for it than a crate gives.
+    Woodpile,
+    ScrapBin,
+    Chest,
+    Pantry,
 }
 
 impl Room {
-    pub const BUILDABLE: [Room; 12] = [
+    pub const BUILDABLE: [Room; 16] = [
         Room::Crate,
+        Room::Woodpile,
+        Room::ScrapBin,
+        Room::Chest,
+        Room::Pantry,
         Room::Barrel,
         Room::Fishing,
         Room::Planter,
@@ -72,6 +81,10 @@ impl Room {
             Room::Stairs => "Stairs",
             Room::Lookout => "Lookout",
             Room::Cabin => "Cabin",
+            Room::Woodpile => "Woodpile",
+            Room::ScrapBin => "Scrap bin",
+            Room::Chest => "Cloth chest",
+            Room::Pantry => "Pantry",
         }
     }
 
@@ -79,7 +92,24 @@ impl Room {
     pub fn walkable(self) -> bool {
         !matches!(
             self,
-            Room::Crate | Room::Barrel | Room::Planter | Room::Stove | Room::Workbench | Room::Sail
+            Room::Crate
+                | Room::Barrel
+                | Room::Planter
+                | Room::Stove
+                | Room::Workbench
+                | Room::Sail
+                | Room::Woodpile
+                | Room::ScrapBin
+                | Room::Chest
+                | Room::Pantry
+        )
+    }
+
+    /// Whether goods are stowed in it, so the crew fetch them from it.
+    pub fn stows(self) -> bool {
+        matches!(
+            self,
+            Room::Crate | Room::Woodpile | Room::ScrapBin | Room::Chest | Room::Pantry
         )
     }
 }

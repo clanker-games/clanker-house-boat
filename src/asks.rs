@@ -70,7 +70,8 @@ impl Ask {
             }
             Why::Stove => format!("{name} asks for another stove: one cannot cook for {crew}."),
             Why::Full(g) => format!(
-                "{name} asks for another crate: there is no more room for {}.",
+                "{name} asks for a {}: there is no more room for {}.",
+                stores::store_for(g).name().to_lowercase(),
                 g.name()
             ),
             Why::Water => format!("{name} asks for another rain barrel: the water runs low."),
@@ -131,7 +132,7 @@ fn wanted(w: &World) -> Option<(Why, Tool)> {
     out.push((Why::Water, Tool::Room(Room::Barrel)));
     out.push((Why::Food, Tool::Room(Room::Planter)));
     for g in [Good::Wood, Good::Food, Good::Scrap, Good::Cloth] {
-        out.push((Why::Full(g), Tool::Room(Room::Crate)));
+        out.push((Why::Full(g), Tool::Room(stores::store_for(g))));
     }
     out.push((Why::Deck, Tool::Hull));
     if w.evening() && crew >= 2 {

@@ -1,5 +1,5 @@
 //! What the boat carries: wood, scrap, cloth, food and water, each with a cap
-//! that grows with the crates and barrels on board.
+//! that grows with the crates, barrels and stores of one good on board.
 
 use serde::{Deserialize, Serialize};
 
@@ -124,17 +124,31 @@ impl Stores {
     }
 }
 
-/// The caps of a boat: a base, more for each crate, water for each barrel.
+/// The caps of a boat: a base, more of each for each crate, water for each
+/// barrel, and a lot more of one good for each store of it alone.
 pub fn caps(boat: &Boat) -> Stores {
-    let crates = boat.count(Room::Crate) as u32;
-    let barrels = boat.count(Room::Barrel) as u32;
-    let cabins = boat.count(Room::Cabin) as u32;
+    let n = |r: Room| boat.count(r) as u32;
+    let crates = n(Room::Crate);
     Stores {
-        wood: 20 + 20 * crates,
-        scrap: 20 + 20 * crates,
-        cloth: 10 + 15 * crates,
-        food: 10 + 10 * crates + 5 * cabins,
-        water: 4 + 12 * barrels,
+        wood: 20 + 20 * crates + ONE_GOOD.wood * n(Room::Woodpile),
+        scrap: 20 + 20 * crates + ONE_GOOD.scrap * n(Room::ScrapBin),
+        cloth: 10 + 15 * crates + ONE_GOOD.cloth * n(Room::Chest),
+        food: 10 + 10 * crates + 5 * n(Room::Cabin) + ONE_GOOD.food * n(Room::Pantry),
+        water: 4 + 12 * n(Room::Barrel),
+    }
+}
+
+/// What a woodpile, scrap bin, cloth chest and pantry each add to their good.
+pub const ONE_GOOD: Stores = Stores::new(60, 60, 45, 40, 0);
+
+/// The store that holds only `g`, if there is one: the rain barrel for water.
+pub fn store_for(g: Good) -> Room {
+    match g {
+        Good::Wood => Room::Woodpile,
+        Good::Scrap => Room::ScrapBin,
+        Good::Cloth => Room::Chest,
+        Good::Food => Room::Pantry,
+        Good::Water => Room::Barrel,
     }
 }
 

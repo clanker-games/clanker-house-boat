@@ -20,9 +20,13 @@ pub enum Tool {
 }
 
 /// The bar, in the order of its digit keys: 1 is the hull.
-pub const BAR: [Tool; 14] = [
+pub const BAR: [Tool; 18] = [
     Tool::Hull,
     Tool::Room(Room::Crate),
+    Tool::Room(Room::Woodpile),
+    Tool::Room(Room::ScrapBin),
+    Tool::Room(Room::Chest),
+    Tool::Room(Room::Pantry),
     Tool::Room(Room::Barrel),
     Tool::Room(Room::Fishing),
     Tool::Room(Room::Planter),
@@ -66,6 +70,10 @@ impl Tool {
                 Room::Sail => Stores::new(3, 0, 4, 0, 0),
                 Room::Cabin => Stores::new(5, 1, 1, 0, 0),
                 Room::Lookout => Stores::new(4, 1, 1, 0, 0),
+                Room::Woodpile => Stores::new(4, 0, 0, 0, 0),
+                Room::ScrapBin => Stores::new(2, 2, 0, 0, 0),
+                Room::Chest => Stores::new(3, 0, 1, 0, 0),
+                Room::Pantry => Stores::new(3, 1, 0, 0, 0),
             },
         }
     }
@@ -90,6 +98,10 @@ impl Tool {
                 Room::Sail => "the boat goes faster",
                 Room::Cabin => "a roof over a floor cell; cosy",
                 Room::Lookout => "top floor: the helm sees further",
+                Room::Woodpile => "holds 60 more wood, and nothing else",
+                Room::ScrapBin => "holds 60 more scrap, and nothing else",
+                Room::Chest => "holds 45 more cloth, and nothing else",
+                Room::Pantry => "holds 40 more food, and nothing else",
             },
         }
     }
@@ -658,7 +670,7 @@ fn hull_spot(boat: &Boat, river: &River) -> Option<(i32, i32)> {
 }
 
 /// The build bar along the bottom of the screen, in canvas pixels.
-pub const SLOT_W: f32 = 44.0;
+pub const SLOT_W: f32 = 35.0;
 pub const BAR_Y: f32 = crate::VIEW_H - 26.0;
 
 /// The panel behind the bar and the picked piece's line over it.

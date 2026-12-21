@@ -225,6 +225,8 @@ pub enum Event {
     Dog,
     /// The anchor went down, or came up.
     Anchor { down: bool },
+    /// Everyone turned in at anchor and slept till dawn.
+    Slept,
     /// The rope ferry crossed and the boat went on.
     FerryCrossed { n: u32 },
     /// The lantern festival cheered the crew.
@@ -392,6 +394,10 @@ pub struct World {
     /// Whether the voyage log is open.
     #[serde(default)]
     pub journal: bool,
+    /// Steps left of the dark the screen wakes from after a night slept
+    /// through; 0 when awake.
+    #[serde(default)]
+    pub woke: u32,
     /// How many of the newest bottle notes the open log has paged past.
     #[serde(default)]
     pub journal_skip: u32,
@@ -971,6 +977,56 @@ impl World {
         })
     }
 
+    /// Whether everyone may turn in and sleep till dawn: at night, at anchor,
+    /// with nothing else in hand.
+    pub fn can_sleep(&self) -> bool {
+        self.night()
+            && self.anchor.down
+            && self.moor.is_none()
+            && !self.build.open
+            && !self.journal
+            && !self.fishing()
+            && !self.watching()
+    }
+
+    /// Sleeps the night through on {sleep} or its button. Returns whether it
+    /// used a click.
+    fn step_sleep(&mut self, input: &Input, pressed: &Input, events: &mut Vec<Event>) -> bool {
+        self.woke = self.woke.saturating_sub(1);
+        if !self.can_sleep() {
+            return false;
+        }
+        let click = pressed.mouse_left
+            && World::screen_pointer(input).is_some_and(|p| sleep_rect().contains(p));
+        if !(click || pressed.held(SLEEP)) {
+            return false;
+        }
+        self.sleep_till_dawn(events);
+        click
+    }
+
+    /// Everyone turns in and the clock goes on to six in the morning. The
+    /// boat holds at anchor all night, and the crew wake rested.
+    pub fn sleep_till_dawn(&mut self, events: &mut Vec<Event>) {
+        let (_, hour) = self.clock();
+        let dawn = weather::DAWN;
+        let hours = if hour < dawn {
+            dawn - hour
+        } else {
+            24.0 - hour + dawn
+        };
+        let len = self.tuning.day.length.max(1) as f32;
+        self.tick += (hours / 24.0 * len).ceil() as u64;
+        // The anchor held all night and holds a while yet, for the morning.
+        self.anchor.held = 0;
+        for m in &mut self.crew {
+            m.rest = 1.0;
+        }
+        self.woke = WAKE_STEPS;
+        events.push(Event::Slept);
+        self.say("Everyone turns in. The boat rocks at anchor till dawn.");
+    }
+
     /// The rod on {a} or its button: hold to wind, let go to cast, and so on.
     /// Returns whether it used a click.
     fn step_rod(&mut self, input: &Input, pressed: &Input, events: &mut Vec<Event>) -> bool {
@@ -1106,7 +1162,11 @@ impl World {
                 a.down = true;
                 a.held = 0;
                 events.push(Event::Anchor { down: true });
-                self.say("Anchor down. The boat holds, for a while.");
+                if self.night() {
+                    self.say("Anchor down for the night. {sleep} to sleep till dawn.");
+                } else {
+                    self.say("Anchor down. The boat holds, for a while.");
+                }
             } else {
                 self.say("The anchor rope is still being coiled.");
             }
@@ -1153,9 +1213,12 @@ impl World {
         let ahead = self.river.center(c.x + 260.0);
         let aim = c.y * 0.65 + ahead * 0.35 - VIEW_H * 0.5;
         self.camera_y += (aim - self.camera_y) * self.tuning.camera.follow;
+        // Rounded as the engine rounds the boat's own corners, so the boat
+        // holds one place on the screen as it drifts and never flips a pixel
+        // back and forth.
         self.camera = vec2(
-            (c.x - self.tuning.camera.boat_at).floor(),
-            self.camera_y.floor(),
+            draw::snap(c.x - self.tuning.camera.boat_at),
+            draw::snap(self.camera_y),
         );
     }
 
@@ -1545,6 +1608,7 @@ impl World {
             || pressed.b
             || pressed.start
             || pressed.shift
+            || pressed.held(SLEEP)
             || pressed.mouse_left
             || pressed.mouse_right;
         self.idle = if touched {
@@ -1597,6 +1661,9 @@ impl World {
         if self.step_journal(input, &pressed, events) {
             pressed.a = false;
             pressed.b = false;
+            pressed.mouse_left = false;
+        }
+        if self.step_sleep(input, &pressed, events) {
             pressed.mouse_left = false;
         }
         if self.step_rod(input, &pressed, events) {
@@ -2215,6 +2282,9 @@ impl Game for World {
     const TOUCH_SHIFT: bool = true;
     const SLOTS: u32 = 3;
     const SAVE_ANYWHERE: bool = true;
+    const ACTIONS: &'static [Action] = &[Action::new("sleep", "Sleep till dawn")
+        .key(Bind::Q)
+        .pad(Bind::PadNorth)];
 
     const ASSETS: &'static [AssetFile<'static>] = &[
         AssetFile {
@@ -2285,6 +2355,7 @@ impl Game for World {
             moor_wait: 0,
             stops: 0,
             journal: false,
+            woke: 0,
             journal_skip: 0,
             steamer: None,
             steamer_mile: traffic::FIRST_MILE,
@@ -2375,6 +2446,7 @@ impl Game for World {
             Event::Gull { .. } => "gull",
             Event::Anchor { down: true } => "anchor_down",
             Event::Anchor { down: false } => "anchor_up",
+            Event::Slept => "dawn",
             Event::Cast => "cast",
             Event::Plop { .. } => "plop",
             Event::Bite { .. } => "bite",
@@ -2529,6 +2601,18 @@ pub fn rod_rect() -> Rect {
     let a = journal_rect();
     Rect::new(a.x, a.y - a.h - 3.0, a.w, a.h)
 }
+
+/// The button that sleeps the night through at anchor, over the rod's.
+pub fn sleep_rect() -> Rect {
+    let a = rod_rect();
+    Rect::new(a.x, a.y - a.h - 3.0, a.w, a.h)
+}
+
+/// Sleeps the night through, at anchor.
+pub const SLEEP: Act = Act::of(World::ACTIONS, "sleep");
+
+/// How long the screen takes to come out of the dark after a night slept.
+pub const WAKE_STEPS: u32 = 90;
 
 /// The button that drops and weighs the anchor, over the build button.
 pub fn anchor_rect() -> Rect {

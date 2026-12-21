@@ -8,7 +8,7 @@ use engine::prelude::*;
 use house_boat::asks::Why;
 use house_boat::boat::Room;
 use house_boat::build::{BAR, Tool};
-use house_boat::stores::Stores;
+use house_boat::stores::{Good, Stores};
 use house_boat::{Event, Tuning, World};
 
 fn night_start() -> World {
@@ -133,4 +133,33 @@ fn a_save_keeps_the_asks() {
     let save = w.save().expect("a save");
     let loaded = World::load(3, w.tuning.clone(), &save).expect("it loads");
     assert_eq!(loaded.asks, w.asks);
+}
+
+#[test]
+fn with_no_room_for_more_wood_someone_asks_for_a_woodpile() {
+    let mut t = Tuning::default();
+    t.day.start_hour = 9.0;
+    t.shore.auto = false;
+    let mut w = World::new(2, t);
+    let caps = house_boat::stores::caps(&w.boat);
+    let mut events = Vec::new();
+    for _ in 0..2000 {
+        // Keep the wood at its cap, and everything else well short of it.
+        w.stores = Stores::new(caps.wood, 0, 0, caps.food / 2, caps.water / 2);
+        w.step(&Input::default(), &mut events);
+        if w.asks.iter().any(|a| a.why == Why::Full(Good::Wood)) {
+            break;
+        }
+    }
+    let ask = w
+        .asks
+        .iter()
+        .find(|a| a.why == Why::Full(Good::Wood))
+        .expect("a store for wood asked for");
+    assert_eq!(ask.tool, Tool::Room(Room::Woodpile));
+    assert!(
+        ask.words("Ada", 2).contains("a woodpile"),
+        "{}",
+        ask.words("Ada", 2)
+    );
 }

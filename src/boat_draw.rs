@@ -667,7 +667,7 @@ fn laundry(w: &World, d: &mut DrawList, r: Rect, c: &BoatCell) {
         let x = r.x + 2.5 + k as f32 * 4.0;
         let (cw, ch) = if flap { (3.0, 3.0) } else { (3.0, 4.0) };
         d.rect(
-            Rect::new(x.floor(), y + 1.0, cw, ch),
+            Rect::new(crate::draw::snap(x), y + 1.0, cw, ch),
             Color::rgb(cr, cg, cb),
         )
         .tag("laundry", f);
@@ -695,6 +695,56 @@ pub fn room(w: &World, d: &mut DrawList, r: Rect, c: &BoatCell) {
             d.rect(at(8.0, 1.0, 7.0, 7.0), WOOD1).tag("crate", f);
             d.rect(at(9.0, 2.0, 5.0, 5.0), WOOD4).tag("crate", f);
             d.rect(at(9.0, 4.0, 5.0, 1.0), WOOD2).tag("crate", f);
+        }
+        Room::Woodpile => {
+            // Three logs stacked across the cell, their cut ends to the right.
+            for k in 0..3 {
+                let y = 2.0 + k as f32 * 4.0;
+                let x = if k == 1 { 1.0 } else { 2.0 };
+                d.rect(at(x, y, 11.0, 4.0), WOOD1).tag("woodpile", f);
+                d.rect(at(x, y + 1.0, 11.0, 1.0), WOOD2).tag("woodpile", f);
+                d.circle(vec2(r.x + x + 11.0, r.y + y + 2.0), 2.0, WOOD0)
+                    .tag("woodpile", f);
+                d.circle(vec2(r.x + x + 11.0, r.y + y + 2.0), 1.3, WOOD4)
+                    .tag("woodpile", f);
+            }
+        }
+        Room::ScrapBin => {
+            d.rect(at(2.0, 2.0, 12.0, 12.0), STONE0).tag("scrap_bin", f);
+            d.rect(at(3.0, 3.0, 10.0, 10.0), STONE1).tag("scrap_bin", f);
+            // Odds and ends of metal inside, some of it rusty.
+            d.rect(at(4.0, 5.0, 4.0, 2.0), STONE3).tag("scrap_bin", f);
+            d.rect(at(9.0, 4.0, 2.0, 4.0), ROOF0).tag("scrap_bin", f);
+            d.rect(at(5.0, 9.0, 2.0, 3.0), ROOF1).tag("scrap_bin", f);
+            d.rect(at(8.0, 10.0, 4.0, 1.0), STONE2).tag("scrap_bin", f);
+            d.rect(at(2.0, 7.0, 1.0, 2.0), STONE3).tag("scrap_bin", f);
+            d.rect(at(13.0, 7.0, 1.0, 2.0), STONE3).tag("scrap_bin", f);
+        }
+        Room::Chest => {
+            d.rect(at(1.0, 3.0, 14.0, 11.0), WOOD0).tag("chest", f);
+            d.rect(at(2.0, 4.0, 12.0, 9.0), WOOD2).tag("chest", f);
+            // Folded cloth under the lid, and the lid's iron bands.
+            d.rect(at(3.0, 5.0, 10.0, 3.0), CLOTH2).tag("chest", f);
+            d.rect(at(3.0, 8.0, 10.0, 2.0), ROOF2).tag("chest", f);
+            d.rect(at(5.0, 3.0, 1.0, 11.0), STONE1).tag("chest", f);
+            d.rect(at(10.0, 3.0, 1.0, 11.0), STONE1).tag("chest", f);
+            d.rect(at(7.0, 12.0, 2.0, 2.0), FIRE2).tag("chest", f);
+        }
+        Room::Pantry => {
+            d.rect(at(1.0, 1.0, 14.0, 14.0), WOOD0).tag("pantry", f);
+            d.rect(at(2.0, 2.0, 12.0, 12.0), WOOD1).tag("pantry", f);
+            d.rect(at(2.0, 7.0, 12.0, 1.0), WOOD3).tag("pantry", f);
+            // Sacks on the bottom shelf, jars on the top.
+            d.circle(vec2(r.x + 5.0, r.y + 11.0), 2.5, CLOTH1)
+                .tag("pantry", f);
+            d.circle(vec2(r.x + 10.5, r.y + 11.0), 2.5, CLOTH0)
+                .tag("pantry", f);
+            for k in 0..3 {
+                let x = 3.0 + k as f32 * 4.0;
+                d.rect(at(x, 3.0, 3.0, 4.0), if k == 1 { ROOF2 } else { FIELD2 })
+                    .tag("pantry", f);
+                d.rect(at(x, 3.0, 3.0, 1.0), WOOD4).tag("pantry", f);
+            }
         }
         Room::Barrel => {
             d.circle(center, 6.5, WOOD0).tag("barrel", f);
@@ -1274,7 +1324,12 @@ fn looks(w: &World, d: &mut DrawList, off: Vec2) {
         let tail = top - dir * 5.0;
         d.line(fl(tail), fl(head), STONE0).tag("vane", 0);
         d.rect(
-            Rect::new(head.x.floor() - 1.0, head.y.floor() - 1.0, 3.0, 2.0),
+            Rect::new(
+                crate::draw::snap(head.x) - 1.0,
+                crate::draw::snap(head.y) - 1.0,
+                3.0,
+                2.0,
+            ),
             FIELD2,
         )
         .tag("vane", 0);
