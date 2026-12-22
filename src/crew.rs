@@ -6,6 +6,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::boat::{Boat, CELL, FLOORS, GRID_H, GRID_W, Room};
+use crate::chores::{self, Chore, Pastime, Today};
 use crate::plans::{Plan, minus, total};
 use crate::stores::{Good, Stores};
 
@@ -44,6 +45,10 @@ pub enum Job {
     /// Off the boat at a stop: over the plank, picking or chopping on the bank,
     /// and back with a load (see `moor.rs`).
     Ashore,
+    /// Keeping the boat clean and in order (see `chores.rs`).
+    Chore(Chore),
+    /// Passing the time with nothing else to do.
+    Pastime(Pastime),
 }
 
 /// Where someone going ashore has got to.
@@ -65,6 +70,11 @@ pub enum Trip {
 }
 
 impl Job {
+    /// Idle work, that gives way to anything that matters more.
+    pub fn idle(self) -> bool {
+        matches!(self, Job::Wander | Job::Chore(_) | Job::Pastime(_))
+    }
+
     pub fn verb(self) -> &'static str {
         match self {
             Job::Free => "looking around",
@@ -79,6 +89,8 @@ impl Job {
             Job::Haul => "carrying supplies",
             Job::Build => "building",
             Job::Ashore => "ashore",
+            Job::Chore(c) => c.verb(),
+            Job::Pastime(p) => chores::pastime_verb(p),
         }
     }
 }
@@ -119,6 +131,13 @@ pub struct Member {
     /// How far along a trip ashore they are.
     #[serde(default)]
     pub trip: Trip,
+    /// How many boards cleaned in this go, or how many steps the pastime in
+    /// hand lasts.
+    #[serde(default)]
+    pub spell: u32,
+    /// What they last passed the time with, so the next is something else.
+    #[serde(default)]
+    pub last: Option<Pastime>,
 }
 
 impl Member {
@@ -311,6 +330,8 @@ pub struct Ship<'a> {
     pub crew: usize,
     /// The quiet hours after noon, when one may sit at a rod for the fun of it.
     pub afternoon: bool,
+    /// The day, the hour and the weather, for the chores and pastimes.
+    pub today: Today,
 }
 
 /// What a member did this step that the log would tell.
@@ -333,6 +354,12 @@ pub enum Deed {
     Delivered,
     /// A blow of the hammer on a piece going up.
     Hammered,
+    /// A stroke of the mop or the broom.
+    Rubbed(Chore),
+    /// Finished a chore; for boards, one of them.
+    Did(Chore),
+    /// Began a pastime.
+    SatDown(Pastime),
 }
 
 /// Steps one member.
@@ -347,16 +374,22 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
     m.food = (m.food - 1.0 / (slow * t.food_days * day)).max(0.0);
     m.water = (m.water - 1.0 / (slow * t.water_days * day)).max(0.0);
     if m.job == Job::Sleep && m.arrived() {
-        let in_bed = ship
-            .boat
-            .cell(m.floor, m.at.x.floor() as i32, m.at.y.floor() as i32)
-            .map(|c| c.room);
+        let (f, c, r) = m.cell();
+        let in_bed = ship.boat.cell(f, c, r).map(|c| c.room);
+        // It wants making in the morning.
+        if in_bed == Some(Room::Bed)
+            && let Some(bed) = ship.boat.cell_mut(f, c, r)
+        {
+            bed.dirt = 1;
+        }
         let gain = match in_bed {
             Some(Room::Bed) => 1.0,
             Some(Room::Cabin) => 0.8,
             _ => 0.5,
         };
         m.rest = (m.rest + gain / (t.sleep_days * day)).min(1.0);
+    } else if m.job == Job::Pastime(Pastime::Nap) && m.arrived() {
+        m.rest = (m.rest + 0.25 / (t.sleep_days * day)).min(1.0);
     } else {
         // A tune by the lantern is nearly as good as a sit down.
         let ease = if m.job == Job::Gather && m.arrived() {
@@ -382,12 +415,12 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
         put_back(m, ship);
     }
     // At nightfall, idle work stops so they can turn in.
-    if ship.night && matches!(m.job, Job::Wander | Job::Fish | Job::Gather) && m.rest < 0.99 {
+    if ship.night && (m.job.idle() || matches!(m.job, Job::Fish | Job::Gather)) && m.rest < 0.99 {
         m.job = Job::Free;
         m.path.clear();
     }
     // Hungry or thirsty with something aboard to eat or drink: idle work waits.
-    if matches!(m.job, Job::Wander | Job::Fish | Job::Gather)
+    if (m.job.idle() || matches!(m.job, Job::Fish | Job::Gather))
         && (m.food < 0.15 && ship.stores.food > 0 || m.water < 0.15 && ship.stores.water > 0)
     {
         m.job = Job::Free;
@@ -395,7 +428,7 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
     }
     // Of an evening, idle work stops for a tune where there is a lantern.
     if ship.evening
-        && matches!(m.job, Job::Wander | Job::Fish)
+        && (m.job.idle() || m.job == Job::Fish)
         && !others.is_empty()
         && !gathering_spots(ship.boat).is_empty()
     {
@@ -405,7 +438,7 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
     // A piece marked out that nobody is on calls them off the rail after a
     // little while, and off the rods once a fish is in, while there is food.
     let called = match m.job {
-        Job::Wander => m.work >= 120,
+        Job::Wander | Job::Pastime(_) => m.work >= 120,
         // With three or more aboard, the last one at the rods stays there.
         Job::Fish => {
             m.work >= t.fish_every
@@ -456,6 +489,7 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
             if len <= speed {
                 m.at = goal;
                 m.path.remove(0);
+                chores::soil(ship.boat, next, 1);
             } else {
                 m.at += d * (speed / len);
             }
@@ -544,6 +578,8 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
         }
         Job::Haul => deed = haul(m, others, ship),
         Job::Ashore => {}
+        Job::Chore(c) => deed = chores::work(m, others, ship, c),
+        Job::Pastime(p) => deed = chores::pass_time(m, p),
         Job::Build => {
             if let Some(p) = ship.plans.iter_mut().find(|p| p.id == m.site) {
                 p.work += 1;
@@ -563,6 +599,7 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
         Job::Fish => {
             let full = ship.stores.food >= ship.caps.food;
             if m.work > 0 && m.work.is_multiple_of(t.fish_every.max(1)) {
+                chores::soil(ship.boat, m.cell(), chores::SCALES);
                 deed = Some(if ship.stores.add(Good::Food, 1, &ship.caps) > 0 {
                     Deed::Fished
                 } else {
@@ -589,6 +626,7 @@ fn job_still_there(boat: &Boat, m: &Member) -> bool {
         Job::Repair => cell.leak > 0,
         Job::Harvest => cell.room == Room::Planter,
         Job::Fish => cell.room == Room::Fishing,
+        Job::Chore(_) | Job::Pastime(_) => chores::still_there(cell, m.job),
         _ => true,
     }
 }
@@ -791,7 +829,22 @@ fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) ->
         m.work = 0;
         return None;
     }
-    if let Some(deed) = take_first(m, boat, from, rest) {
+    let (rods, planters): (Vec<_>, Vec<_>) = rest.into_iter().partition(|(j, _)| *j == Job::Fish);
+    if let Some(deed) = take_first(m, boat, from, planters) {
+        return deed;
+    }
+    // Chores come before the rods, but one keeps at them while there is room for
+    // food, or of an afternoon; alone aboard, only till it is three quarters full.
+    let first_rod = !others.iter().any(|o| o.job == Job::Fish)
+        && (leisure || !others.is_empty() || ship.stores.food * 4 < ship.caps.food * 3);
+    if first_rod && let Some(deed) = take_first(m, boat, from, rods.clone()) {
+        return deed;
+    }
+    if !tune && !ship.night && chores::take_chore(m, others, ship) {
+        return None;
+    }
+    let boat = &*ship.boat;
+    if let Some(deed) = take_first(m, boat, from, rods) {
         return deed;
     }
     // Of an evening, with others aboard, they sit by a lantern or the stove.
@@ -813,7 +866,12 @@ fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) ->
             return first.then_some(Deed::StruckUp);
         }
     }
-    // Nothing to do: walk somewhere and look at the river.
+    // Nothing to do: something to pass the time.
+    if !ship.night && chores::take_pastime(m, others, ship) {
+        return None;
+    }
+    let boat = &*ship.boat;
+    // Or walk somewhere and look at the river.
     let open: Vec<Spot> = boat
         .cells
         .iter()
@@ -1027,6 +1085,8 @@ pub fn new_member(id: u32, name: u8, look: u32, boat: &Boat) -> Member {
         site: 0,
         land: None,
         trip: Trip::Off,
+        spell: 0,
+        last: None,
     }
 }
 

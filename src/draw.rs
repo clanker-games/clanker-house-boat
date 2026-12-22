@@ -1736,12 +1736,8 @@ fn build_overlay(w: &World, d: &mut DrawList) {
         match tool {
             Tool::Room(room) => {
                 let cell = crate::boat::BoatCell {
-                    floor: f,
-                    col,
-                    row,
-                    room,
-                    leak: 0,
                     fill: 1200,
+                    ..crate::boat::BoatCell::new(f, col, row, room)
                 };
                 crate::boat_draw::room(w, d, r, &cell);
             }
@@ -1923,12 +1919,8 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
             }
             Tool::Room(room) => {
                 let cell = crate::boat::BoatCell {
-                    floor: f,
-                    col: 0,
-                    row: 0,
-                    room,
-                    leak: 0,
                     fill: 1200,
+                    ..crate::boat::BoatCell::new(f, 0, 0, room)
                 };
                 if room == crate::boat::Room::Cabin {
                     d.rect(cell_r, ROOF2).tag("slot", i as u32);

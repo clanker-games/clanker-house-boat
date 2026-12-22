@@ -12,6 +12,8 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - Four new stores, each holding a lot of one good and nothing else: a woodpile (60 wood), a scrap bin (60 scrap), a cloth chest (45 cloth) and a pantry (40 food). Build the one you are short of room for. When a good has no room left, the crew ask for its store now, not for a crate.
+- The crew keep the boat clean and in order when nothing presses. Boots, mud and fish dirty the deck, leaves and snow fall on it, and someone fetches the mop or the broom. They also make the beds, water the planters, wipe the lanterns, rake out the stove, mend the net, tidy the stores, and hang the washing out of a morning and take it in before the evening.
+- With the chores done they pass the time: a book, whittling, cards for one or two, feet in the river, the spyglass, a nap in the sun, or a fuss of the dog. In the rain they put up a canvas to sit under. Everyone has a favorite.
 - At anchor by night, press Q (Y on a gamepad) or the SLEEP button to sleep till dawn. The boat holds where it is, and the crew wake rested at six.
 
 ## Interface

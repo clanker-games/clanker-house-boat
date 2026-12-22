@@ -47,6 +47,7 @@ pub fn boat(w: &World, d: &mut DrawList) {
             under_shade(b, d, top, off);
         }
         floor(w, d, f, off);
+        crate::chores_draw::marks(w, d, f, off);
         frost(w, d, f, off);
         if f == 0 {
             snowman(w, d, off);
@@ -630,19 +631,13 @@ fn roof(d: &mut DrawList, b: &Boat, c: &BoatCell, r: Rect) {
             .tag("roof", c.floor as u32);
     }
 }
-/// Washing hung out to dry on a line across the odd deck cell, on fine days
-/// outside winter, flapping in the breeze.
+/// Washing the crew hung out to dry on a line across the odd deck cell, on
+/// fine days outside winter, flapping in the breeze.
 fn laundry(w: &World, d: &mut DrawList, r: Rect, c: &BoatCell) {
-    use crate::weather::{Season, Weather};
-    let h = crate::river::hash3(c.col as u32, c.row as u32, 0x1A0D + c.floor as u32);
-    let hour = w.clock().1;
-    if !h.is_multiple_of(17)
-        || w.season() == Season::Winter
-        || !matches!(w.weather(), Weather::Clear | Weather::Cloudy)
-        || !(9.0..16.0).contains(&hour)
-    {
+    if c.tended == 0 || !crate::chores::washing_out(c, &crate::chores::Today::of(w)) {
         return;
     }
+    let h = crate::river::hash3(c.col as u32, c.row as u32, 0x1A0D + c.floor as u32);
     const CLOTH: [(u8, u8, u8); 5] = [
         (236, 232, 220),
         (200, 80, 70),
@@ -970,13 +965,18 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
         };
         let p = match m.land {
             Some(at) => crate::draw::fl(at),
-            None => crate::draw::fl(m.world(&w.boat) + off) + vec2(sway, 0.0),
+            None => {
+                crate::draw::fl(m.world(&w.boat) + off)
+                    + vec2(sway, 0.0)
+                    + crate::chores_draw::seat(m)
+            }
         };
         let skin = SKIN[(m.look % 4) as usize];
         let hair = HAIR[((m.look / 4) % 5) as usize];
         let shirt = SHIRT[((m.look / 20) % 6) as usize];
         let id = m.id;
-        let asleep = m.job == crate::crew::Job::Sleep && m.path.is_empty();
+        let asleep = (m.job == crate::crew::Job::Sleep || crate::chores_draw::dozing(m))
+            && m.path.is_empty();
         if asleep {
             // Lying down, head toward the pillow end, a blanket over them.
             d.rect(Rect::new(p.x - 4.0, p.y - 3.0, 10.0, 6.0), shirt)
@@ -1104,6 +1104,7 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
             d.rect(Rect::new(tip.x + 1.0, tip.y + 4.0, 1.0, 1.0), ROOF3)
                 .tag("bobber", id);
         }
+        crate::chores_draw::props(w, d, m, p);
         // An armful of goods for a piece marked out, held up over the head.
         if let Some(g) = crate::stores::Good::ALL
             .into_iter()
