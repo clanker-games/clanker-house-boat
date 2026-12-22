@@ -10,7 +10,7 @@ A casual survival game about a houseboat that only ever drifts downstream. You s
 
 ## The view
 
-- Top-down, 640×360 canvas, pixel-crisp primitives (rects, circles, noise, gradients) and small sprites for people. The window shows it ×2 at 1280×720.
+- Top-down and a little from the south, 640×360 canvas, pixel art in one palette with the light from the top left: walls, banks and the hull show their near side. The window shows it ×2 at 1280×720.
 - The river flows left to right. The camera keeps the boat about a third of the way in from the left, so most of the screen is what is coming.
 - The boat is a grid of cells. Floors above the deck are drawn a few pixels higher with a shadow under them, so a tall boat reads as tall. In build mode `{b}` or a floor's tab shows one floor, with the floors above it lifted away and the floors under it shaded.
 
@@ -141,7 +141,7 @@ Slots (3). The game saves at each dawn and after each landmark. A save keeps the
 | Is there a way to stop? | An anchor ({b} or its button): holds the boat still for up to a minute, to finish building or wait out a storm. |
 | What happens at the low bridge if the boat is too tall? | The top floors fold down to pass and unfold after. No loss. |
 | Does time pass while the game is closed? | No. The engine has no clock, so watching happens only while the window is open. |
-| Pixel art or flat vector art? | Pixel-crisp primitives at 640×360 with small sprites, drawn by code. |
+| Pixel art or flat vector art? | Pixel art at 640×360: sprites for trees, rocks, plants and the boat's rooms, made by a script from rows of keys and noise, and the rest drawn by code in the same palette. |
 | Which key is the rod, and where does the log go? (2026-12-18) | `{a}` is the rod, as the one button on every controller. The log moved to `{shift}` (X on a pad, a Shift button on touch) as a book with pages. |
 | Can a cast land on the bank? | No. However hard it is thrown it lands short of the bank, and the float drifts in as the river narrows; a full meter is a long cast that brings up bigger fish. |
 | Does fishing stop the boat? | No. The helm takes over after ten seconds as ever, and the camera does not go to watching while a line is out. |

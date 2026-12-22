@@ -1367,8 +1367,9 @@ pub fn lights(w: &World, d: &mut DrawList) {
     }
     for (p, lit, id) in fireflies(w) {
         if lit {
-            d.light(p, 7.0, Color::rgb(200, 255, 120))
-                .bands(2)
+            d.light(p, 7.0, Color::rgb(150, 200, 90))
+                .bands(3)
+                .dither()
                 .tag("firefly_light", id);
         }
     }
@@ -1498,38 +1499,22 @@ pub(crate) fn person(
     p: Vec2,
     look: u32,
     wave: Option<bool>,
-    water: f32,
+    _water: f32,
     tag: &'static str,
     id: u32,
 ) {
+    use crate::figure_draw::{Pose, figure, shadow};
     let skin = crate::boat_draw::SKIN[(look % 4) as usize];
-    let hair = crate::boat_draw::HAIR[((look / 4) % 5) as usize];
-    let shirt = crate::boat_draw::SHIRT[((look / 20) % 6) as usize];
-    d.circle(p + vec2(1.0, 2.0), 4.0, INK)
-        .blend(Blend::Darker)
-        .tag(tag, id);
-    d.rect(Rect::new(p.x - 5.0, p.y - 1.0, 2.0, 3.0), skin)
-        .tag(tag, id);
-    match wave {
-        Some(up) => {
-            let tip = if up { vec2(7.0, -7.0) } else { vec2(8.0, -4.0) };
-            d.line(
-                p + vec2(4.0, -1.0),
-                p + vec2(tip.x, tip.y * -water.signum()),
-                skin,
-            )
-            .tag(tag, id);
-        }
-        None => {
-            d.rect(Rect::new(p.x + 3.0, p.y - 1.0, 2.0, 3.0), skin)
-                .tag(tag, id);
-        }
+    shadow(d, p, tag, id);
+    let pose = Pose {
+        right: wave.is_none(),
+        ..Pose::STAND
+    };
+    figure(d, p, look, pose, tag, id);
+    if let Some(up) = wave {
+        let tip = if up { vec2(7.0, -5.0) } else { vec2(8.0, -2.0) };
+        d.line(p + vec2(4.0, 1.0), p + tip, skin).tag(tag, id);
     }
-    d.rect(Rect::new(p.x - 4.0, p.y - 2.0, 8.0, 5.0), shirt)
-        .tag(tag, id);
-    d.circle(p + vec2(0.0, -1.0), 2.5, skin).tag(tag, id);
-    d.rect(Rect::new(p.x - 2.0, p.y - 4.0, 5.0, 2.0), hair)
-        .tag(tag, id);
 }
 
 /// Folk on the banks by day: anglers sitting with a line in the water, people

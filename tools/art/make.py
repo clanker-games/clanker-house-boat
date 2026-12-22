@@ -49,6 +49,7 @@ SPRITES = []  # (name, origin, frames)
 
 
 def sprite(name, origin, frames):
+    assert all(n != name for n, _, _ in SPRITES), f"two sprites called {name}"
     w, h = frames[0].w, frames[0].h
     assert all(f.w == w and f.h == h for f in frames), name
     SPRITES.append((name, origin, frames))

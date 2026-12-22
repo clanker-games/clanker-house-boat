@@ -63,10 +63,21 @@ fn shade_of(radius: f32) -> Vec2 {
 }
 
 /// The trees on screen, those further down the screen over those behind.
-pub fn trees(w: &World, d: &mut DrawList) {
+pub fn trees(w: &World, d: &mut DrawList, houses: &[(Rect, u32)]) {
     let cam = w.camera;
     let area = Rect::new(cam.x - 24.0, cam.y - 24.0, VIEW_W + 48.0, VIEW_H + 48.0);
     let mut trees = trees_in(&w.river, area);
+    // None over a house of the old town or a landmark's.
+    let clear = crate::landmarks_draw::clearings(w);
+    trees.retain(|t| {
+        !houses.iter().map(|(r, _)| r).chain(&clear).any(|r| {
+            let near = t.radius + 2.0;
+            t.pos.x > r.x - near
+                && t.pos.x < r.right() + near
+                && t.pos.y > r.y - near
+                && t.pos.y < r.bottom() + near
+        })
+    });
     trees.sort_by(|a, b| {
         a.pos
             .y
@@ -248,7 +259,7 @@ pub fn ground(w: &World, d: &mut DrawList, islands: bool) {
                 index_of(cy as f32 * size, 48.0) as u32,
             ));
             let roll = unit(hash(h, 1)) / (0.35 + 1.1 * patch);
-            if roll >= 0.36 {
+            if roll >= 0.30 {
                 continue;
             }
             let x = (cx as f32 * size + unit(hash(h, 2)) * size).floor();
@@ -295,11 +306,11 @@ pub fn bed(w: &World, d: &mut DrawList) {
             let name = if hash(h, 3).is_multiple_of(5) && w.season() != Season::Winter {
                 "weed"
             } else {
-                "bed"
+                "riverbed"
             };
             d.sprite(name, vec2(x, y.floor()))
                 .frame(hash(h, 4) % 2)
-                .tag("bed", h);
+                .tag("riverbed", h);
         }
     }
 }
@@ -329,7 +340,7 @@ pub fn bank_look(region: Region, season: Season) -> Bank {
     };
     let lip = match season {
         Season::Winter => SNOW2,
-        Season::Autumn if region != Region::Delta => FIELD2,
+        Season::Autumn if region != Region::Delta => FIELD1,
         _ => lip,
     };
     // The delta's sand slopes into the water; elsewhere the river has cut in.

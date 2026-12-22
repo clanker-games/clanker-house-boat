@@ -16,6 +16,10 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+- The boat is redrawn: a rounded bow and a hull that stands out of the water, softer deck boards, a rail, windows that light up at night, and every room drawn anew, from quilts on the beds to vegetables you can watch ripen.
+- The crew and the folk on the banks have faces, hair and clothes of their own.
+- Towns have houses with tiled and thatched roofs, doors, and windows lit in the evening. Farms grow wheat, cabbages and hay behind their hedges. The bridge and the lighthouse are redrawn, and the lighthouse stands where the whole tower shows.
+- The coins no longer run into the name of the next landmark at the top of the screen.
 - The country is redrawn: pines and broad trees with real crowns that turn with the seasons, boulders with foam and wakes, banks of earth and sand with grass hanging over them, and ferns, flowers, reeds and stones on the ground. The river shades softly from shallow to deep, floods run brown, and fog drifts by in banks.
 
 ## Fixes

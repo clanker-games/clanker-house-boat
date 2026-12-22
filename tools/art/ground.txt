@@ -218,7 +218,7 @@ WIW.888
 ....8.8
 
 # Stones and weed on the bed, seen through the shallows.
-sprite bed 5 3
+sprite riverbed 5 3
 ..ccc.....
 .cbbbc.cc.
 cbbbbc.cbc
@@ -286,3 +286,12 @@ BBCCDCBCCDCCCBB
 .BBBCCBBBCCBBBB
 ..BBBBBBBBBBBB.
 ....BBBBBBBB...
+
+# A round bale of hay.
+sprite bale 4 3
+..nnnn..
+.nooonm.
+noonnonm
+nonmnnml
+.nnnnml.
+..mlll..
