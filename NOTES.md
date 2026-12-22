@@ -13,6 +13,7 @@ v0.3, dated today, and commits nothing. -->
 
 - Four new stores, each holding a lot of one good and nothing else: a woodpile (60 wood), a scrap bin (60 scrap), a cloth chest (45 cloth) and a pantry (40 food). Build the one you are short of room for. When a good has no room left, the crew ask for its store now, not for a crate.
 - At anchor by night, press Q (Y on a gamepad) or the SLEEP button to sleep till dawn. The boat holds where it is, and the crew wake rested at six.
+- New sounds: the gull, the rain and the bells at dawn and coming into a town are recordings of the real things, the reel clicks as a fish runs, and a gift or a feast has a flourish on the fiddle. The river is a little quieter.
 
 ## Interface
 

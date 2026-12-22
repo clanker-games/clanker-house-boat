@@ -1,0 +1,10 @@
+# Credits
+
+Sounds of this game that are other people's recordings, each cut from the
+original and converted to one channel. The game's own code, art and sounds are
+not listed here.
+
+assets/gull.wav: "Solo Seagull Sound Effects / Seagull Ambient 1.wav" by Rango Mango, CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/. https://opengameart.org/content/solo-seagull-sound-effects
+assets/rain.wav: "Rain Under an Umbrella" by Joseph Sardin, BigSoundBank, CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/. https://bigsoundbank.com/rain-under-an-umbrella-s2679.html
+assets/dawn.wav: "Bell 1 O'clock" by Joseph Sardin, BigSoundBank, CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/. https://bigsoundbank.com/bell-1-o-clock-s3446.html
+assets/ship_bell.wav: "Bell #4" by Joseph Sardin, BigSoundBank, CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/. https://bigsoundbank.com/bell-4-s2116.html Slowed to seven tenths, so that it sounds bigger.

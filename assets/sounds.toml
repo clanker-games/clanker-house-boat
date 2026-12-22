@@ -1,5 +1,7 @@
 # Sounds of House Boat. Event sounds are presets named for the thing;
-# the two voices, the river and the rain, are steady noise that goes round.
+# the river is steady noise that goes round. Recordings, with their credits in
+# CREDITS.txt: gull.wav, rain.wav, dawn.wav, a tower's bell at first light, and
+# ship_bell.wav, the boat's own bell struck twice coming into a town.
 
 landed = { preset = "thud", pitch = 0.85, energy = -33, vary = 1.0 }     # a wet crate dropped on the deck
 hook = { preset = "whoosh", pitch = 1.4, stretch = 0.6, energy = -40, vary = 1.0 }  # a line thrown
@@ -12,10 +14,8 @@ knocked = { preset = "thud", pitch = 0.55, stretch = 1.3, energy = -26, vary = 0
 fish = { preset = "splat", pitch = 1.3, energy = -36, vary = 1.0 }       # a fish flapping on boards
 refused = { preset = "knock", pitch = 0.6, stretch = 0.7, energy = -30 }
 cleared = { preset = "drag", energy = -34, vary = 0.8 }
-dawn = { preset = "hand_bell", pitch = 0.9, energy = -33 }               # the ship's bell at first light
 joined = { preset = "pluck", energy = -30 }
 traded = { preset = "bar", energy = -30 }
-gift = { preset = "bar", pitch = 1.25, energy = -28 }
 landmark = { preset = "bell", pitch = 0.7, stretch = 1.4, energy = -28 }  # a big bell: something new ahead
 picked = { preset = "drag", pitch = 1.7, stretch = 0.5, energy = -38, vary = 1.0 }  # leaves rustling as hands pull at a bush
 chop = { preset = "knock", pitch = 0.75, stretch = 0.8, energy = -36, vary = 1.0 }  # an axe biting into a trunk on the bank
@@ -26,21 +26,19 @@ thunder_near = { preset = "thunder_close", energy = -26, vary = 1.0 }  # lightni
 thunder_far = { preset = "thunder_far", energy = -26, vary = 1.0 }     # a far storm rumbling
 
 anchor_down = { preset = "splat", pitch = 0.5, stretch = 1.6, energy = -32.5, vary = 0.6 }  # the anchor into the water
-gull = { preset = "pipe", pitch = 2.3, stretch = 0.45, energy = -38, vary = 1.0 }  # a gull's cry as it lands on the rail
+gull = { vary = 1.0 }                                             # a gull's cry as it lands on the rail: gull.wav, a recording
 anchor_up = { preset = "drag", pitch = 0.8, stretch = 1.2, energy = -33, vary = 0.6 }  # the rope hauled in
 cast = { preset = "whoosh", pitch = 1.1, stretch = 0.8, energy = -38, vary = 1.0 }  # the rod swung and the line paying out
 plop = { preset = "splat", pitch = 1.9, stretch = 0.5, energy = -42, vary = 1.0 }  # the float dropping on the water
 bite = { preset = "pluck", pitch = 1.6, stretch = 0.6, energy = -33, vary = 0.5 }  # the float pulled under: strike now
-reel_run = { preset = "drag", pitch = 1.9, stretch = 0.9, energy = -37, vary = 0.8 }  # the reel paying out as a fish runs
 snapped = { preset = "knock", pitch = 1.8, stretch = 0.4, energy = -33, vary = 0.6 }  # the line parting
 caught_new = { preset = "bar", pitch = 1.5, energy = -30 }               # a kind of fish never caught before
 coins = { preset = "glass_ring", pitch = 1.7, stretch = 0.45, energy = -38, vary = 0.6 }  # coins counted into a hand at the quay
 bought = { preset = "hand_bell", pitch = 1.4, stretch = 0.7, energy = -34 }  # the chandler's shop bell as something is bought
-ship_bell = { preset = "hand_bell", pitch = 0.8, stretch = 1.2, energy = -30 }  # the boat's own brass bell rung coming into a town
 [river]           # water along the hull: low, soft, steady
 loop = 4.0
 blend = 1.0
-energy = -24
+energy = -27
 
 [[river.layer]]
 kind = "noise"
@@ -48,19 +46,6 @@ filter = "low"
 hz = 360
 decay = 10.0
 hold = 5.2
-
-[rain]            # rain on the deck and the water: bright, steady
-loop = 3.0
-blend = 1.0
-energy = -24
-
-[[rain.layer]]
-kind = "noise"
-filter = "band"
-hz = 4200
-q = 0.6
-decay = 10.0
-hold = 4.2
 
 [fiddle]          # a fiddle tune by the lantern of an evening: eight seconds that go round
 loop = 8.0
@@ -75,3 +60,53 @@ hold = 0.3
 release = 0.15
 seconds = 0.8
 notes = [[0.0, 440.0], [0.5, 369.99], [1.0, 440.0], [1.5, 587.33], [2.25, 554.37, 0.8], [2.5, 493.88], [3.0, 440.0], [3.5, 369.99], [4.0, 392.0], [4.5, 493.88], [5.0, 440.0], [5.5, 369.99], [6.0, 329.63], [6.5, 369.99], [7.0, 293.66, 0.9]]
+
+# a quick flourish on the crew's fiddle: a gift, a feast, a milestone
+[gift]
+energy = -24.5
+[[gift.layer]]
+kind = "modes"
+hz = 440
+modes = [[1, 1.0, 0.5], [2, 0.5, 0.35], [3, 0.3, 0.25], [4, 0.15, 0.2]]
+attack = 0.03
+hold = 0.05
+release = 0.08
+seconds = 0.3
+notes = [[0.0, 293.66, 0.8], [0.12, 369.99, 0.8], [0.24, 440.0, 0.9]]
+[[gift.layer]]
+kind = "modes"
+hz = 440
+modes = [[1, 1.0, 0.6], [2, 0.5, 0.4], [3, 0.3, 0.28], [4, 0.15, 0.2]]
+attack = 0.04
+hold = 0.35
+release = 0.25
+seconds = 1.0
+notes = [[0.36, 587.33, 1.0], [0.36, 440.0, 0.5]]
+
+# the reel's ratchet clicking as a fish pulls out line, slower as it tires
+[reel_run]
+energy = -32.5
+vary = 0.8
+[[reel_run.layer]]
+kind = "modes"
+hz = 2150
+modes = [[1.0, 0.7, 0.007], [1.47, 0.6, 0.005], [2.09, 0.5, 0.004], [2.71, 0.3, 0.003]]
+attack = 0.0003
+seconds = 0.05
+notes = [[0.0, 2150, 0.65], [0.0319, 2150, 0.91], [0.0599, 2150, 0.8], [0.0898, 2150, 0.86], [0.1225, 2150, 0.64], [0.15, 2150, 0.93], [0.181, 2150, 0.9], [0.2091, 2150, 0.78], [0.2431, 2150, 0.69], [0.2795, 2150, 0.96], [0.3092, 2150, 0.61], [0.3435, 2150, 0.98], [0.3771, 2150, 0.69], [0.4116, 2150, 0.61], [0.445, 2150, 0.78], [0.4814, 2150, 0.69], [0.5162, 2150, 0.69], [0.5537, 2150, 0.72], [0.588, 2150, 0.94], [0.628, 2150, 0.86], [0.6653, 2150, 1.0], [0.7102, 2150, 0.65], [0.751, 2150, 0.89], [0.7968, 2150, 0.97], [0.8409, 2150, 0.93], [0.8891, 2150, 0.72], [0.938, 2150, 0.95]]
+[[reel_run.layer]]
+kind = "noise"
+filter = "band"
+hz = 4200
+q = 0.8
+decay = 0.0012
+level = 1.2
+seconds = 0.012
+notes = [[0.0, 4200, 0.65], [0.0319, 4200, 0.91], [0.0599, 4200, 0.8], [0.0898, 4200, 0.86], [0.1225, 4200, 0.64], [0.15, 4200, 0.93], [0.181, 4200, 0.9], [0.2091, 4200, 0.78], [0.2431, 4200, 0.69], [0.2795, 4200, 0.96], [0.3092, 4200, 0.61], [0.3435, 4200, 0.98], [0.3771, 4200, 0.69], [0.4116, 4200, 0.61], [0.445, 4200, 0.78], [0.4814, 4200, 0.69], [0.5162, 4200, 0.69], [0.5537, 4200, 0.72], [0.588, 4200, 0.94], [0.628, 4200, 0.86], [0.6653, 4200, 1.0], [0.7102, 4200, 0.65], [0.751, 4200, 0.89], [0.7968, 4200, 0.97], [0.8409, 4200, 0.93], [0.8891, 4200, 0.72], [0.938, 4200, 0.95]]
+[[reel_run.layer]]
+kind = "modes"
+hz = 620
+modes = [[1.0, 0.6, 0.009], [1.63, 0.4, 0.006]]
+seconds = 0.05
+level = 0.5
+notes = [[0.0, 620, 0.65], [0.0319, 620, 0.91], [0.0599, 620, 0.8], [0.0898, 620, 0.86], [0.1225, 620, 0.64], [0.15, 620, 0.93], [0.181, 620, 0.9], [0.2091, 620, 0.78], [0.2431, 620, 0.69], [0.2795, 620, 0.96], [0.3092, 620, 0.61], [0.3435, 620, 0.98], [0.3771, 620, 0.69], [0.4116, 620, 0.61], [0.445, 620, 0.78], [0.4814, 620, 0.69], [0.5162, 620, 0.69], [0.5537, 620, 0.72], [0.588, 620, 0.94], [0.628, 620, 0.86], [0.6653, 620, 1.0], [0.7102, 620, 0.65], [0.751, 620, 0.89], [0.7968, 620, 0.97], [0.8409, 620, 0.93], [0.8891, 620, 0.72], [0.938, 620, 0.95]]
