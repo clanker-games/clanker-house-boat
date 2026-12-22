@@ -29,6 +29,7 @@ v0.3, dated today, and commits nothing. -->
 
 - The crew walk right up to a piece to carry goods to it and build it, instead of stopping a couple of cells short.
 - The boat no longer shakes a pixel back and forth as it drifts, and the outlines of pieces marked out, the crew and the dog keep still on the deck.
+- Bells and the whistle fade away at the end instead of stopping with a click.
 
 # v0.3 · 2026-12-20
 
