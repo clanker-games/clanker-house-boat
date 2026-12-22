@@ -12,10 +12,18 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - Four new stores, each holding a lot of one good and nothing else: a woodpile (60 wood), a scrap bin (60 scrap), a cloth chest (45 cloth) and a pantry (40 food). Build the one you are short of room for. When a good has no room left, the crew ask for its store now, not for a crate.
+- The crew keep the boat clean and in order when nothing presses. Boots, mud and fish dirty the deck, leaves and snow fall on it, and someone fetches the mop or the broom. They also make the beds, water the planters, wipe the lanterns, rake out the stove, mend the net, tidy the stores, and hang the washing out of a morning and take it in before the evening.
+- With the chores done they pass the time: a book, whittling, cards for one or two, feet in the river, the spyglass, a nap in the sun, or a fuss of the dog. In the rain they put up a canvas to sit under. Everyone has a favorite.
 - At anchor by night, press Q (Y on a gamepad) or the SLEEP button to sleep till dawn. The boat holds where it is, and the crew wake rested at six.
 - New sounds: the gull, the rain and the bells at dawn and coming into a town are recordings of the real things, the reel clicks as a fish runs, and a gift or a feast has a flourish on the fiddle. The river is a little quieter.
 
 ## Interface
+
+- The boat is redrawn: a rounded bow and a hull that stands out of the water, softer deck boards, a rail, windows that light up at night, and every room drawn anew, from quilts on the beds to vegetables you can watch ripen.
+- The crew and the folk on the banks have faces, hair and clothes of their own.
+- Towns have houses with tiled and thatched roofs, doors, and windows lit in the evening. Farms grow wheat, cabbages and hay behind their hedges. The bridge and the lighthouse are redrawn, and the lighthouse stands where the whole tower shows.
+- The coins no longer run into the name of the next landmark at the top of the screen.
+- The country is redrawn: pines and broad trees with real crowns that turn with the seasons, boulders with foam and wakes, banks of earth and sand with grass hanging over them, and ferns, flowers, reeds and stones on the ground. The river shades softly from shallow to deep, floods run brown, and fog drifts by in banks.
 
 ## Fixes
 

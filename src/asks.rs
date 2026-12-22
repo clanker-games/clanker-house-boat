@@ -232,12 +232,8 @@ pub fn draw(w: &World, d: &mut engine::prelude::DrawList) {
         match a.tool {
             Tool::Room(room) => {
                 let cell = crate::boat::BoatCell {
-                    floor: 0,
-                    col: 0,
-                    row: 0,
-                    room,
-                    leak: 0,
                     fill: 1200,
+                    ..crate::boat::BoatCell::new(0, 0, 0, room)
                 };
                 d.rect(cell_r, WOOD2).tag("ask_bubble", id);
                 crate::boat_draw::room(w, d, cell_r, &cell);

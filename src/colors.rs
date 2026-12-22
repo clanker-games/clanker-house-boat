@@ -53,3 +53,10 @@ pub const SNOW2: Color = Color::hex(0xdee9f2);
 pub const FIRE0: Color = Color::hex(0xc8521e);
 pub const FIRE1: Color = Color::hex(0xf09a3a);
 pub const FIRE2: Color = Color::hex(0xffd77a);
+// Blossom, of the trees in spring and the flowers on the banks.
+pub const BLOOM0: Color = Color::hex(0xd98a9c);
+pub const BLOOM1: Color = Color::hex(0xf6c9cf);
+// The seams between the boat's planks, half a step darker than the boards of
+// the deck and of the floors over it.
+pub const SEAM0: Color = Color::hex(0x7c4923);
+pub const SEAM1: Color = Color::hex(0xa66a2f);

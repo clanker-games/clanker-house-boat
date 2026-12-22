@@ -7,6 +7,7 @@ use crate::World;
 use crate::boat::{Boat, BoatCell, CELL, FLOOR_LIFT, Room};
 use crate::colors::*;
 use crate::draw::fl;
+use crate::figure_draw::{self, Pose};
 use crate::towns::Look;
 
 /// How far up floor `f` is drawn.
@@ -33,10 +34,14 @@ pub fn boat(w: &World, d: &mut DrawList) {
             .iter()
             .filter(|o| o.col == c.col && o.row == c.row)
             .count() as f32;
-        d.rect(Rect::new(r.x + 3.0, r.y + 3.0, r.w + tall, r.h + tall), INK)
-            .blend(Blend::Darker)
-            .tag("boat_shadow", 0);
+        d.rect(
+            Rect::new(r.x + 3.0, r.y + 3.0, r.w + tall, r.h + tall + FREEBOARD),
+            INK,
+        )
+        .blend(Blend::Darker)
+        .tag("boat_shadow", 0);
     }
+    hull_side(w, d, off);
     let top = w.shown_floor();
     for f in 0..=b.top_floor() {
         if f > top {
@@ -47,6 +52,7 @@ pub fn boat(w: &World, d: &mut DrawList) {
             under_shade(b, d, top, off);
         }
         floor(w, d, f, off);
+        crate::chores_draw::marks(w, d, f, off);
         frost(w, d, f, off);
         if f == 0 {
             snowman(w, d, off);
@@ -215,29 +221,198 @@ fn frost(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
     }
 }
 
-/// Foam trailing behind the stern.
+/// How much the bow bulges downstream on each two-pixel row of the hull's
+/// front edge: `(x, y, bulge)`, the edge's own x and the row's top. Each run of
+/// cells with open water before it is one rounded front.
+fn bow(b: &Boat) -> Vec<(f32, f32, f32)> {
+    let mut out = Vec::new();
+    for c in b.hull() {
+        let open = |row: i32| is(b, 0, c.col, row) && !is(b, 0, c.col + 1, row);
+        // The top cell of a run stands for the whole of it.
+        if !open(c.row) || open(c.row - 1) {
+            continue;
+        }
+        let mut n = 1;
+        while open(c.row + n) {
+            n += 1;
+        }
+        let r = b.cell_rect(c.col, c.row);
+        let tall = r.h * n as f32;
+        let most = (3.0 + 1.5 * n as f32).min(9.0);
+        let mut y = 0.0;
+        while y < tall {
+            let t = ((y + 1.0) / tall) * 2.0 - 1.0;
+            let round = (1.0 - t * t * t * t).max(0.0).sqrt();
+            out.push((r.right(), r.y + y, (most * round).round().max(1.0)));
+            y += 2.0;
+        }
+    }
+    out
+}
+
+/// How far the bow stands out at its middle, for what is fixed to it.
+pub fn bow_most(b: &Boat) -> f32 {
+    let right = b.hull_rect().right();
+    bow(b)
+        .into_iter()
+        .filter(|(x, _, _)| *x >= right)
+        .fold(0.0, |m, (_, _, k)| m.max(k))
+}
+
+/// The water round the hull: streaks trailing off each edge of the stern,
+/// foam curling round the bow, and a broken line of it along the sides.
 fn wake(w: &World, d: &mut DrawList) {
     let b = &w.boat;
-    let hull = b.hull_rect();
     let t = w.tick as f32;
-    let rows = (hull.h / 4.0) as i32;
-    for i in 0..rows {
-        let y = hull.y + 2.0 + i as f32 * 4.0;
-        let wave = ((t * 0.7 + i as f32 * 13.0) % 30.0).floor();
-        let len = 6.0 + ((i * 7) % 11) as f32 + wave * 0.4;
-        let start = hull.x - 2.0 - wave;
-        d.rect(Rect::new(start - len, y, len, 1.0), WATER4)
-            .tag("wake", i as u32);
+    // Held still, the river still slips by, but slower than the boat drives.
+    let held = w.moor.is_some() || w.anchor.down;
+    let long = if held { 0.35 } else { 1.0 };
+    for c in b.hull() {
+        let r = b.cell_rect(c.col, c.row);
+        if !is(b, 0, c.col - 1, c.row) {
+            for i in 0..4 {
+                let n = c.row * 4 + i;
+                let y = r.y + 2.0 + i as f32 * 4.0;
+                let wave = ((t * 0.5 + n as f32 * 13.0) % 34.0).floor();
+                let len = ((5.0 + ((n * 7).rem_euclid(11)) as f32 + wave * 0.35) * long).floor();
+                let start = r.x - 2.0 - (wave * long).floor();
+                let color = if wave < 10.0 { FOAM } else { WATER4 };
+                d.rect(Rect::new(start - len, y, len, 1.0), color)
+                    .tag("wake", n as u32);
+            }
+        }
+        for (open, y) in [
+            (!is(b, 0, c.col, c.row - 1), r.y - 1.0),
+            (!is(b, 0, c.col, c.row + 1), r.bottom() + FREEBOARD),
+        ] {
+            if !open {
+                continue;
+            }
+            // Flecks that slide back along the side.
+            for i in 0..2 {
+                let n = c.col * 2 + i;
+                let slip = (t * 0.25 * long + (n * 5) as f32) % 8.0;
+                let x = (r.right() - i as f32 * 8.0 - slip).floor();
+                let len = 2.0 + (n % 3) as f32;
+                d.rect(
+                    Rect::new(x - len, y, len, 1.0),
+                    if n % 2 == 0 { FOAM } else { WATER4 },
+                )
+                .tag("wake", n as u32);
+            }
+        }
     }
-    d.rect(
-        Rect::new(hull.right(), hull.y - 1.0, 3.0, hull.h + 2.0),
-        FOAM,
-    )
-    .tag("bow_wave", 0);
+    let beat = f32::from((w.tick / 18 % 2) as u8);
+    for (i, (x, y, k)) in bow(b).into_iter().enumerate() {
+        let gap = (i as u64 + w.tick / 18).is_multiple_of(7);
+        if !gap {
+            let wide = if held { 1.0 } else { 1.0 + beat };
+            d.rect(Rect::new(x + k + 1.0, y + 1.0, wide, 2.0), FOAM)
+                .tag("bow_wave", 0);
+        }
+    }
+}
+
+/// How much of the hull's side shows over the water along its near edge.
+const FREEBOARD: f32 = 4.0;
+
+/// The hull's near side, down to the water, and its rounded bow, in the paint
+/// it was given.
+fn hull_side(w: &World, d: &mut DrawList, off: Vec2) {
+    let b = &w.boat;
+    let (dark, light) = w.purse.paint().map_or((WOOD0, WOOD1), paint_colors);
+    for c in b.hull().filter(|c| !is(b, 0, c.col, c.row + 1)) {
+        let r = b.cell_rect(c.col, c.row);
+        let y = r.bottom() + off.y;
+        d.rect(Rect::new(r.x, y, r.w, FREEBOARD), light)
+            .tag("hull_side", 0);
+        d.rect(Rect::new(r.x, y + FREEBOARD - 1.0, r.w, 1.0), dark)
+            .tag("hull_side", 0);
+        d.rect(Rect::new(r.x + 7.0, y, 1.0, FREEBOARD), dark)
+            .tag("hull_side", 0);
+    }
+    let rows = bow(b);
+    for (i, &(x, y, k)) in rows.iter().enumerate() {
+        let y = y + off.y;
+        let last = rows.get(i + 1).is_none_or(|n| n.1 != rows[i].1 + 2.0);
+        // Boards running to the front, a pale rail round the edge.
+        d.rect(Rect::new(x, y, k, 2.0), WOOD2).tag("prow", 0);
+        if i % 2 == 1 {
+            d.rect(Rect::new(x, y + 1.0, k, 1.0), SEAM0).tag("prow", 0);
+        }
+        d.rect(Rect::new(x + k - 2.0, y, 2.0, 2.0), light)
+            .tag("prow", 0);
+        d.rect(Rect::new(x + k, y, 1.0, 2.0), dark).tag("prow", 0);
+        if last {
+            // The bow's own side, under its near corner.
+            d.rect(Rect::new(x, y + 2.0, k + 1.0, FREEBOARD - 1.0), light)
+                .tag("prow", 0);
+            d.rect(Rect::new(x, y + 1.0 + FREEBOARD, k, 1.0), dark)
+                .tag("prow", 0);
+        }
+    }
+    // The curve of the bow hides the near side of the rows under it.
+    let mut n = 0;
+    while n < rows.len() {
+        let (x, y, k) = rows[n];
+        let next = rows.get(n + 1).copied();
+        if let Some((nx, ny, nk)) = next
+            && nx == x
+            && ny == y + 2.0
+            && nk < k
+        {
+            d.rect(
+                Rect::new(x + nk + 1.0, y + 2.0 + off.y, k - nk, FREEBOARD - 1.0),
+                dark,
+            )
+            .tag("prow", 0);
+        }
+        n += 1;
+    }
 }
 
 fn is(b: &Boat, f: u8, col: i32, row: i32) -> bool {
     b.has(f, col, row)
+}
+
+/// The top left of the glass of the window in the wall under a cell.
+fn window_at(b: &Boat, c: &BoatCell) -> Vec2 {
+    let r = b.cell_rect(c.col, c.row);
+    vec2(r.x + 4.0, r.bottom() - lift(c.floor) + 2.0)
+}
+
+/// The boat's windows lit from inside after dark, over the night's shade,
+/// where nobody on the deck stands before them.
+pub fn lit_windows(w: &World, d: &mut DrawList) {
+    if !w.night() {
+        return;
+    }
+    let b = &w.boat;
+    let top = w.shown_floor();
+    for c in b.cells.iter().filter(|c| {
+        c.floor > 0
+            && c.floor <= top
+            && (c.col + c.row) % 2 == 0
+            && !is(b, c.floor, c.col, c.row + 1)
+    }) {
+        let at = window_at(b, c);
+        let hidden = w.crew.iter().any(|m| {
+            let p = m.world(b);
+            m.floor + 1 == c.floor && (p.x - at.x - 3.0).abs() < 9.0 && (p.y - at.y).abs() < 10.0
+        });
+        if hidden {
+            continue;
+        }
+        for (x, y, wide, tall, color) in [
+            (0.0, 0.0, 3.0, 4.0, FIRE2),
+            (4.0, 0.0, 3.0, 4.0, FIRE2),
+            (0.0, 3.0, 3.0, 1.0, FIRE1),
+            (4.0, 3.0, 3.0, 1.0, FIRE1),
+        ] {
+            d.rect(Rect::new(at.x + x, at.y + y, wide, tall), color)
+                .tag("lit_window", c.floor as u32);
+        }
+    }
 }
 
 /// One floor: the deck or roof of each cell, its rim, its walls and its rooms.
@@ -266,12 +441,32 @@ fn floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
             let r = b.cell_rect(c.col, c.row);
             let wall = Rect::new(r.x, r.bottom() - lift(f) + off.y, r.w, FLOOR_LIFT);
             d.rect(wall, WOOD1).tag("wall", f as u32);
+            // Upright boards under a beam, in the shade of the floor's edge.
+            for k in 0..4 {
+                d.rect(
+                    Rect::new(
+                        wall.x + 3.0 + k as f32 * 4.0,
+                        wall.y + 1.0,
+                        1.0,
+                        wall.h - 1.0,
+                    ),
+                    WOOD0,
+                )
+                .tag("wall", f as u32);
+            }
             d.rect(Rect::new(wall.x, wall.y, wall.w, 1.0), WOOD0)
                 .tag("wall", f as u32);
+            d.rect(Rect::new(wall.x, wall.bottom() - 1.0, wall.w, 1.0), WOOD0)
+                .tag("wall", f as u32);
             if (c.col + c.row) % 2 == 0 {
-                d.rect(Rect::new(wall.x + 5.0, wall.y + 2.0, 6.0, 4.0), WOOD0)
+                let at = window_at(b, c) + off;
+                d.rect(Rect::new(at.x - 1.0, at.y - 1.0, 9.0, 6.0), WOOD3)
                     .tag("window", f as u32);
-                d.rect(Rect::new(wall.x + 6.0, wall.y + 3.0, 4.0, 2.0), FIRE2)
+                d.rect(Rect::new(at.x, at.y, 7.0, 4.0), WATER2)
+                    .tag("window", f as u32);
+                d.rect(Rect::new(at.x, at.y, 3.0, 2.0), WATER4)
+                    .tag("window", f as u32);
+                d.rect(Rect::new(at.x + 3.0, at.y, 1.0, 4.0), WOOD3)
                     .tag("window", f as u32);
             }
         }
@@ -320,19 +515,14 @@ fn floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
                 .tag("rim", f as u32);
         }
         if !is(b, f, c.col + 1, c.row) {
-            if f == 0 {
-                // The prow: a thicker rounded edge facing downstream.
-                let (edge, face) = paint.unwrap_or((WOOD0, WOOD1));
-                d.rect(Rect::new(r.right() - 1.0, r.y, 3.0, r.h), face)
-                    .tag("prow", 0);
-                d.rect(Rect::new(r.right() + 2.0, r.y + 1.0, 1.0, r.h - 2.0), edge)
-                    .tag("prow", 0);
-            } else {
+            // The hull's front is its rounded bow.
+            if f > 0 {
                 d.rect(Rect::new(r.right() - 2.0, r.y, 2.0, r.h), rim)
                     .tag("rim", f as u32);
             }
         }
     }
+    posts(b, d, f, &cells, up);
     dress(w, d, f, &cells, up);
     for c in &cells {
         let r = b.cell_rect(c.col, c.row);
@@ -340,6 +530,39 @@ fn floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
         room(w, d, r, c);
         if c.leak > 0 {
             leak(w, d, r, c);
+        }
+    }
+}
+
+/// The posts of the rail along a floor's open edges.
+fn posts(b: &Boat, d: &mut DrawList, f: u8, cells: &[&BoatCell], up: Vec2) {
+    let (top, foot) = if f == 0 {
+        (WOOD3, WOOD1)
+    } else {
+        (WOOD4, WOOD2)
+    };
+    let mut post = |x: f32, y: f32| {
+        d.rect(Rect::new(x, y, 2.0, 2.0), top).tag("post", f as u32);
+        d.rect(Rect::new(x, y + 1.0, 2.0, 1.0), foot)
+            .tag("post", f as u32);
+    };
+    for c in cells {
+        let r = b.cell_rect(c.col, c.row);
+        let r = Rect::new(r.x + up.x, r.y + up.y, r.w, r.h);
+        for k in 0..2 {
+            let far = k as f32 * 8.0;
+            if !is(b, f, c.col, c.row - 1) {
+                post(r.x + far, r.y);
+            }
+            if !is(b, f, c.col, c.row + 1) {
+                post(r.x + far, r.bottom() - 2.0);
+            }
+            if !is(b, f, c.col - 1, c.row) {
+                post(r.x, r.y + far);
+            }
+            if f > 0 && !is(b, f, c.col + 1, c.row) {
+                post(r.right() - 2.0, r.y + far);
+            }
         }
     }
 }
@@ -411,13 +634,13 @@ fn dress(w: &World, d: &mut DrawList, f: u8, cells: &[&BoatCell], up: Vec2) {
             }
             if w.dressed >= 2 && c.col % 2 == 0 && !is(b, 1, c.col, c.row) {
                 d.rect(
-                    Rect::new(r.x + 2.0, r.bottom() - 1.0, r.w - 4.0, 3.0),
+                    Rect::new(r.x + 2.0, r.bottom() + 1.0, r.w - 4.0, 3.0),
                     WOOD1,
                 )
                 .tag("flower_box", 0);
                 for i in 0..4 {
                     let x = r.x + 3.0 + i as f32 * 3.0;
-                    d.rect(Rect::new(x, r.bottom() - 2.0, 2.0, 2.0), LEAF3)
+                    d.rect(Rect::new(x, r.bottom(), 2.0, 2.0), LEAF3)
                         .tag("flower_box", 0);
                     // Bare of flowers in winter, with a cap of snow.
                     let bloom = if winter {
@@ -425,15 +648,14 @@ fn dress(w: &World, d: &mut DrawList, f: u8, cells: &[&BoatCell], up: Vec2) {
                     } else {
                         [ROOF3, CLOTH2, FIRE1][(c.col as usize + i) % 3]
                     };
-                    d.rect(Rect::new(x, r.bottom() - 3.0, 1.0, 1.0), bloom)
+                    d.rect(Rect::new(x, r.bottom() - 1.0, 1.0, 1.0), bloom)
                         .tag("flower_box", 0);
                 }
             }
         }
         if w.dressed >= 3 {
-            for c in cells.iter().filter(|c| !is(b, 0, c.col + 1, c.row)) {
-                let r = edge(c);
-                d.rect(Rect::new(r.right() + 2.0, r.y + 1.0, 1.0, r.h - 2.0), ROOF2)
+            for (x, y, k) in bow(b) {
+                d.rect(Rect::new(x + k - 1.0, y + up.y, 1.0, 2.0), ROOF2)
                     .tag("paint", 0);
             }
         }
@@ -594,55 +816,71 @@ pub fn fairy_lights(w: &World, d: &mut DrawList) {
     }
 }
 
-/// A plank deck.
-fn deck(d: &mut DrawList, r: Rect, c: &BoatCell, f: u8) {
-    let (base, line) = if f == 0 {
-        (WOOD2, WOOD1)
+/// A plank deck: boards running along the boat, four pixels wide, their ends
+/// meeting here and there at a pair of nails.
+pub fn deck(d: &mut DrawList, r: Rect, c: &BoatCell, f: u8) {
+    let (base, seam, nail) = if f == 0 {
+        (WOOD2, SEAM0, WOOD1)
     } else {
-        (WOOD3, WOOD2)
+        (WOOD3, SEAM1, WOOD2)
     };
     d.rect(r, base).tag("deck", f as u32);
-    let mut y = r.y + 3.0;
-    while y < r.bottom() {
-        d.rect(Rect::new(r.x, y, r.w, 1.0), line)
+    for k in 0..4 {
+        let y = r.y + k as f32 * 4.0;
+        d.rect(Rect::new(r.x, y + 3.0, r.w, 1.0), seam)
             .tag("deck", f as u32);
-        y += 4.0;
+        // One board in three ends on this cell.
+        let h = crate::river::hash3(c.col as u32, (c.row * 4 + k) as u32, u32::from(f));
+        if h.is_multiple_of(3) {
+            let x = r.x + 2.0 + ((h >> 4) % 12) as f32;
+            d.rect(Rect::new(x, y, 1.0, 3.0), nail)
+                .tag("deck", f as u32);
+            d.rect(Rect::new(x - 2.0, y + 1.0, 1.0, 1.0), nail)
+                .tag("deck", f as u32);
+        }
     }
-    // Plank ends, staggered.
-    let seam = if (c.row + c.col) % 2 == 0 { 5.0 } else { 12.0 };
-    d.rect(Rect::new(r.x + seam, r.y, 1.0, 3.0), line)
-        .tag("deck", f as u32);
 }
 
-/// A cabin roof: two slopes meeting along the boat.
-fn roof(d: &mut DrawList, b: &Boat, c: &BoatCell, r: Rect) {
-    d.rect(r, ROOF2).tag("roof", c.floor as u32);
-    d.rect(Rect::new(r.x, r.y + r.h * 0.5, r.w, r.h * 0.5), ROOF1)
-        .tag("roof", c.floor as u32);
-    let mut x = r.x + 2.0;
-    while x < r.right() {
-        d.rect(Rect::new(x, r.y, 1.0, r.h), ROOF1)
-            .tag("roof", c.floor as u32);
-        x += 4.0;
+/// A cabin roof: two slopes of tiles meeting along the boat, one roof over
+/// cabins side by side.
+pub fn roof(d: &mut DrawList, b: &Boat, c: &BoatCell, r: Rect) {
+    let f = c.floor as u32;
+    let up = 7.0;
+    d.rect(r, ROOF1).tag("roof", f);
+    d.rect(Rect::new(r.x, r.y, r.w, up), ROOF2).tag("roof", f);
+    for k in 0..5u32 {
+        let y = 2.0 + 3.0 * k as f32;
+        let row = if y < up { ROOF1 } else { ROOF0 };
+        let mut x = if k % 2 == 0 { 0.0 } else { 2.0 };
+        while x < r.w {
+            d.rect(Rect::new(r.x + x, r.y + y, 3.0f32.min(r.w - x), 1.0), row)
+                .tag("roof", f);
+            x += 4.0;
+        }
     }
-    if !b.has(c.floor, c.col, c.row - 1) || !b.has(c.floor, c.col, c.row + 1) {
-        d.rect(Rect::new(r.x, r.y + r.h * 0.5 - 1.0, r.w, 1.0), ROOF0)
-            .tag("roof", c.floor as u32);
+    d.rect(Rect::new(r.x, r.y + up - 1.0, r.w, 1.0), ROOF3)
+        .tag("roof", f);
+    let cabin = |col: i32| {
+        b.cell(c.floor, col, c.row)
+            .is_some_and(|o| o.room == Room::Cabin)
+    };
+    if !cabin(c.col - 1) {
+        d.rect(Rect::new(r.x + 2.0, r.y, 1.0, r.h), ROOF3)
+            .tag("roof", f);
+    }
+    if !cabin(c.col + 1) {
+        d.rect(Rect::new(r.right() - 1.0, r.y, 1.0, r.h), ROOF0)
+            .tag("roof", f);
     }
 }
-/// Washing hung out to dry on a line across the odd deck cell, on fine days
-/// outside winter, flapping in the breeze.
+
+/// Washing the crew hung out to dry on a line across the odd deck cell, on
+/// fine days outside winter, flapping in the breeze.
 fn laundry(w: &World, d: &mut DrawList, r: Rect, c: &BoatCell) {
-    use crate::weather::{Season, Weather};
-    let h = crate::river::hash3(c.col as u32, c.row as u32, 0x1A0D + c.floor as u32);
-    let hour = w.clock().1;
-    if !h.is_multiple_of(17)
-        || w.season() == Season::Winter
-        || !matches!(w.weather(), Weather::Clear | Weather::Cloudy)
-        || !(9.0..16.0).contains(&hour)
-    {
+    if c.tended == 0 || !crate::chores::washing_out(c, &crate::chores::Today::of(w)) {
         return;
     }
+    let h = crate::river::hash3(c.col as u32, c.row as u32, 0x1A0D + c.floor as u32);
     const CLOTH: [(u8, u8, u8); 5] = [
         (236, 232, 220),
         (200, 80, 70),
@@ -674,95 +912,34 @@ fn laundry(w: &World, d: &mut DrawList, r: Rect, c: &BoatCell) {
     }
 }
 
-/// A room on its cell.
+/// A room on its cell: its sprite with a shadow on the boards, and what moves.
 pub fn room(w: &World, d: &mut DrawList, r: Rect, c: &BoatCell) {
     let center = r.center();
     let f = c.floor as u32;
-    let at = |x: f32, y: f32, w: f32, h: f32| Rect::new(r.x + x, r.y + y, w, h);
+    let mut stand = |name: &'static str, frame: u32| {
+        d.sprite(name, vec2(r.x + 1.0, r.y + 1.0))
+            .frame(frame)
+            .blend(Blend::Darker)
+            .tag("room_shadow", f);
+        d.sprite(name, vec2(r.x, r.y)).frame(frame).tag(name, f);
+    };
     match c.room {
         Room::Deck => laundry(w, d, r, c),
         Room::Cabin => {}
-        Room::Crate => {
-            // Two crates, one on the other's corner.
-            d.rect(at(2.0, 4.0, 10.0, 10.0), WOOD1).tag("crate", f);
-            d.rect(at(3.0, 5.0, 8.0, 8.0), WOOD3).tag("crate", f);
-            d.line(
-                vec2(r.x + 3.0, r.y + 5.0),
-                vec2(r.x + 10.0, r.y + 12.0),
-                WOOD1,
-            )
-            .tag("crate", f);
-            d.rect(at(8.0, 1.0, 7.0, 7.0), WOOD1).tag("crate", f);
-            d.rect(at(9.0, 2.0, 5.0, 5.0), WOOD4).tag("crate", f);
-            d.rect(at(9.0, 4.0, 5.0, 1.0), WOOD2).tag("crate", f);
-        }
-        Room::Woodpile => {
-            // Three logs stacked across the cell, their cut ends to the right.
-            for k in 0..3 {
-                let y = 2.0 + k as f32 * 4.0;
-                let x = if k == 1 { 1.0 } else { 2.0 };
-                d.rect(at(x, y, 11.0, 4.0), WOOD1).tag("woodpile", f);
-                d.rect(at(x, y + 1.0, 11.0, 1.0), WOOD2).tag("woodpile", f);
-                d.circle(vec2(r.x + x + 11.0, r.y + y + 2.0), 2.0, WOOD0)
-                    .tag("woodpile", f);
-                d.circle(vec2(r.x + x + 11.0, r.y + y + 2.0), 1.3, WOOD4)
-                    .tag("woodpile", f);
-            }
-        }
-        Room::ScrapBin => {
-            d.rect(at(2.0, 2.0, 12.0, 12.0), STONE0).tag("scrap_bin", f);
-            d.rect(at(3.0, 3.0, 10.0, 10.0), STONE1).tag("scrap_bin", f);
-            // Odds and ends of metal inside, some of it rusty.
-            d.rect(at(4.0, 5.0, 4.0, 2.0), STONE3).tag("scrap_bin", f);
-            d.rect(at(9.0, 4.0, 2.0, 4.0), ROOF0).tag("scrap_bin", f);
-            d.rect(at(5.0, 9.0, 2.0, 3.0), ROOF1).tag("scrap_bin", f);
-            d.rect(at(8.0, 10.0, 4.0, 1.0), STONE2).tag("scrap_bin", f);
-            d.rect(at(2.0, 7.0, 1.0, 2.0), STONE3).tag("scrap_bin", f);
-            d.rect(at(13.0, 7.0, 1.0, 2.0), STONE3).tag("scrap_bin", f);
-        }
-        Room::Chest => {
-            d.rect(at(1.0, 3.0, 14.0, 11.0), WOOD0).tag("chest", f);
-            d.rect(at(2.0, 4.0, 12.0, 9.0), WOOD2).tag("chest", f);
-            // Folded cloth under the lid, and the lid's iron bands.
-            d.rect(at(3.0, 5.0, 10.0, 3.0), CLOTH2).tag("chest", f);
-            d.rect(at(3.0, 8.0, 10.0, 2.0), ROOF2).tag("chest", f);
-            d.rect(at(5.0, 3.0, 1.0, 11.0), STONE1).tag("chest", f);
-            d.rect(at(10.0, 3.0, 1.0, 11.0), STONE1).tag("chest", f);
-            d.rect(at(7.0, 12.0, 2.0, 2.0), FIRE2).tag("chest", f);
-        }
-        Room::Pantry => {
-            d.rect(at(1.0, 1.0, 14.0, 14.0), WOOD0).tag("pantry", f);
-            d.rect(at(2.0, 2.0, 12.0, 12.0), WOOD1).tag("pantry", f);
-            d.rect(at(2.0, 7.0, 12.0, 1.0), WOOD3).tag("pantry", f);
-            // Sacks on the bottom shelf, jars on the top.
-            d.circle(vec2(r.x + 5.0, r.y + 11.0), 2.5, CLOTH1)
-                .tag("pantry", f);
-            d.circle(vec2(r.x + 10.5, r.y + 11.0), 2.5, CLOTH0)
-                .tag("pantry", f);
-            for k in 0..3 {
-                let x = 3.0 + k as f32 * 4.0;
-                d.rect(at(x, 3.0, 3.0, 4.0), if k == 1 { ROOF2 } else { FIELD2 })
-                    .tag("pantry", f);
-                d.rect(at(x, 3.0, 3.0, 1.0), WOOD4).tag("pantry", f);
-            }
-        }
-        Room::Barrel => {
-            d.circle(center, 6.5, WOOD0).tag("barrel", f);
-            d.circle(center, 5.5, WOOD3).tag("barrel", f);
-            d.circle(center, 4.0, WOOD1).tag("barrel", f);
-            let full = c.fill > 0;
-            d.circle(center, 3.0, if full { WATER3 } else { WOOD0 })
-                .tag("barrel", f);
-            if full {
-                d.rect(Rect::new(center.x - 1.0, center.y - 2.0, 2.0, 1.0), FOAM)
-                    .tag("barrel", f);
-            }
-        }
+        Room::Crate => stand("crate", 0),
+        Room::Woodpile => stand("woodpile", 0),
+        Room::ScrapBin => stand("scrap_bin", 0),
+        Room::Chest => stand("chest", 0),
+        Room::Pantry => stand("pantry", 0),
+        Room::Barrel => stand("barrel", u32::from(c.fill > 0)),
+        Room::Planter => stand("planter", (c.fill / 600).min(3)),
+        Room::Workbench => stand("workbench", 0),
+        Room::Lantern => stand("lantern", 0),
+        Room::Stairs => stand("stairs", 0),
+        // Neighbors' quilts differ.
+        Room::Bed => stand("bed", (c.col * 2 + c.row).rem_euclid(3) as u32),
         Room::Fishing => {
-            d.rect(at(3.0, 5.0, 6.0, 6.0), WOOD1).tag("fishing", f);
-            d.rect(at(4.0, 6.0, 4.0, 4.0), WOOD3).tag("fishing", f);
-            d.circle(vec2(r.x + 11.0, r.y + 11.0), 2.0, WOOD0)
-                .tag("reel", f);
+            stand("fishing", 0);
             let t = w.tick as f32 / 60.0;
             let tip = vec2(
                 r.right() + 9.0,
@@ -773,57 +950,15 @@ pub fn room(w: &World, d: &mut DrawList, r: Rect, c: &BoatCell) {
             d.rect(Rect::new(tip.x, tip.y + 5.0, 1.0, 1.0), ROOF3)
                 .tag("bobber", f);
         }
-        Room::Planter => {
-            d.rect(at(1.0, 1.0, 14.0, 14.0), WOOD1).tag("planter", f);
-            d.rect(at(2.0, 2.0, 12.0, 12.0), SAND0).tag("planter", f);
-            let grown = (c.fill / 600).min(3);
-            for i in 0..4 {
-                let p = vec2(
-                    r.x + 5.0 + (i % 2) as f32 * 6.0,
-                    r.y + 5.0 + (i / 2) as f32 * 6.0,
-                );
-                if grown > 0 {
-                    d.circle(
-                        p,
-                        grown as f32 * 0.9,
-                        if grown >= 3 { LEAF4 } else { LEAF3 },
-                    )
-                    .tag("planter", f);
-                } else {
-                    d.rect(Rect::new(p.x - 1.0, p.y, 2.0, 1.0), SAND1)
-                        .tag("planter", f);
-                }
-                if grown >= 3 {
-                    d.rect(Rect::new(p.x, p.y - 1.0, 1.0, 1.0), ROOF3)
-                        .tag("planter", f);
-                }
-            }
-        }
-        Room::Bed => {
-            d.rect(at(1.0, 2.0, 14.0, 12.0), WOOD1).tag("bed", f);
-            d.rect(at(2.0, 3.0, 12.0, 10.0), CLOTH1).tag("bed", f);
-            d.rect(at(6.0, 3.0, 8.0, 10.0), CLOTH0).tag("bed", f);
-            d.rect(at(6.0, 3.0, 1.0, 10.0), CLOTH1).tag("bed", f);
-            d.rect(at(2.0, 5.0, 3.0, 6.0), CLOTH2).tag("pillow", f);
-        }
         Room::Stove => {
-            d.rect(at(2.0, 2.0, 12.0, 12.0), STONE0).tag("stove", f);
-            d.rect(at(3.0, 3.0, 10.0, 10.0), STONE1).tag("stove", f);
-            d.rect(at(4.0, 4.0, 8.0, 8.0), STONE0).tag("stove", f);
-            d.rect(at(11.0, 1.0, 3.0, 3.0), STONE2).tag("chimney", f);
-            if w.stove_lit() {
-                let flick = if (w.tick / 6).is_multiple_of(2) {
-                    FIRE1
-                } else {
-                    FIRE2
-                };
-                d.rect(at(5.0, 6.0, 6.0, 5.0), FIRE0).tag("stove", f);
-                d.rect(at(6.0, 7.0, 4.0, 3.0), flick).tag("stove", f);
+            let lit = w.stove_lit();
+            stand("stove", if lit { 1 + (w.tick / 8 % 2) as u32 } else { 0 });
+            if lit {
                 // Smoke drifting off downstream.
                 let t = (w.tick % 120) as f32 / 120.0;
                 for k in 0..3 {
                     let s = (t + k as f32 / 3.0) % 1.0;
-                    let p = vec2(r.x + 12.0 + s * 14.0, r.y + 1.0 - s * 10.0);
+                    let p = vec2(r.x + 12.0 + s * 14.0, r.y - s * 11.0);
                     d.circle(
                         fl(p),
                         1.0 + s * 2.0,
@@ -833,69 +968,53 @@ pub fn room(w: &World, d: &mut DrawList, r: Rect, c: &BoatCell) {
                 }
             }
         }
-        Room::Workbench => {
-            d.rect(at(1.0, 4.0, 14.0, 8.0), WOOD1).tag("workbench", f);
-            d.rect(at(2.0, 5.0, 12.0, 6.0), WOOD3).tag("workbench", f);
-            d.rect(at(3.0, 6.0, 4.0, 2.0), STONE2).tag("workbench", f);
-            d.rect(at(9.0, 6.0, 1.0, 4.0), WOOD0).tag("workbench", f);
-            d.rect(at(8.0, 6.0, 3.0, 1.0), STONE1).tag("workbench", f);
-            d.rect(at(12.0, 8.0, 2.0, 2.0), STONE3).tag("workbench", f);
-        }
         Room::Sail => {
+            // A striped sail bellying out from its yard, seen from above.
+            let puff = 5.0 + trig::sin(w.tick as f32 * 0.03 + r.x) * 1.2;
+            let tall = r.h + 16.0;
+            let top = r.y - 8.0;
+            d.rect(Rect::new(r.x + 10.0, top + 5.0, 6.0, tall - 6.0), INK)
+                .blend(Blend::Darker)
+                .tag("sail_shadow", f);
             d.circle(center, 2.5, WOOD0).tag("mast", f);
-            let billow = if (w.tick / 50).is_multiple_of(2) {
-                0.0
-            } else {
-                1.0
-            };
-            d.rect(
-                Rect::new(r.x + 7.0 + billow, r.y - 8.0, 4.0, r.h + 16.0),
-                CLOTH2,
-            )
-            .tag("sail", f);
-            d.rect(
-                Rect::new(r.x + 10.0 + billow, r.y - 8.0, 1.0, r.h + 16.0),
-                CLOTH1,
-            )
-            .tag("sail", f);
-            d.rect(Rect::new(r.x + 6.0, r.y - 9.0, 2.0, r.h + 18.0), WOOD0)
+            for i in 0..(tall / 2.0) as i32 {
+                let t = (i as f32 * 2.0 + 1.0) / tall * 2.0 - 1.0;
+                let out = (2.0 + puff * (1.0 - t * t)).round();
+                let y = top + i as f32 * 2.0;
+                let (cloth, fold) = if (i / 2) % 4 == 1 {
+                    (ROOF2, ROOF1)
+                } else {
+                    (CLOTH2, CLOTH1)
+                };
+                d.rect(Rect::new(r.x + 8.0, y, out, 2.0), cloth)
+                    .tag("sail", f);
+                d.rect(Rect::new(r.x + 8.0 + out - 2.0, y, 2.0, 2.0), fold)
+                    .tag("sail", f);
+            }
+            d.rect(Rect::new(r.x + 6.0, top - 1.0, 2.0, tall + 2.0), WOOD0)
+                .tag("boom", f);
+            d.rect(Rect::new(r.x + 6.0, top - 1.0, 1.0, tall + 2.0), WOOD2)
                 .tag("boom", f);
         }
-        Room::Lantern => {
-            d.rect(Rect::new(center.x - 0.5, center.y - 6.0, 1.0, 6.0), WOOD0)
-                .tag("lantern", f);
-            d.circle(center, 3.5, WOOD0).tag("lantern", f);
-            d.circle(center, 2.5, FIRE1).tag("lantern", f);
-            d.circle(center, 1.5, FIRE2).tag("lantern", f);
-        }
-        Room::Stairs => {
-            for i in 0..5 {
-                let y = r.y + 1.0 + i as f32 * 3.0;
-                d.rect(
-                    Rect::new(r.x + 2.0, y, 12.0, 2.0),
-                    if i % 2 == 0 { WOOD3 } else { WOOD4 },
-                )
-                .tag("stairs", f);
-            }
-            d.rect(at(1.0, 0.0, 1.0, 16.0), WOOD0).tag("rail", f);
-            d.rect(at(14.0, 0.0, 1.0, 16.0), WOOD0).tag("rail", f);
-        }
         Room::Lookout => {
-            d.circle(center, 7.0, WOOD0).tag("lookout", f);
-            d.circle(center, 6.0, WOOD3).tag("lookout", f);
-            d.circle(center, 4.0, WOOD2).tag("lookout", f);
-            d.rect(Rect::new(center.x - 0.5, center.y - 12.0, 1.0, 9.0), WOOD0)
+            stand("lookout", 0);
+            d.rect(Rect::new(center.x - 0.5, center.y - 14.0, 1.0, 11.0), WOOD0)
                 .tag("lookout", f);
             let wave = if (w.tick / 20).is_multiple_of(2) {
                 0.0
             } else {
                 1.0
             };
-            d.rect(
-                Rect::new(center.x + 0.5, center.y - 12.0 + wave, 6.0, 3.0),
-                ROOF2,
-            )
-            .tag("flag", f);
+            for (k, (x, y)) in [(0.5, 0.0), (3.5, wave), (6.5, 1.0 - wave)]
+                .into_iter()
+                .enumerate()
+            {
+                d.rect(
+                    Rect::new(center.x + x, center.y - 14.0 + y, 3.0, 4.0 - k as f32 * 0.5),
+                    if k == 1 { ROOF1 } else { ROOF2 },
+                )
+                .tag("flag", f);
+            }
         }
     }
 }
@@ -970,21 +1089,35 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
         };
         let p = match m.land {
             Some(at) => crate::draw::fl(at),
-            None => crate::draw::fl(m.world(&w.boat) + off) + vec2(sway, 0.0),
+            None => {
+                crate::draw::fl(m.world(&w.boat) + off)
+                    + vec2(sway, 0.0)
+                    + crate::chores_draw::seat(m)
+            }
         };
         let skin = SKIN[(m.look % 4) as usize];
         let hair = HAIR[((m.look / 4) % 5) as usize];
         let shirt = SHIRT[((m.look / 20) % 6) as usize];
         let id = m.id;
-        let asleep = m.job == crate::crew::Job::Sleep && m.path.is_empty();
+        let asleep = (m.job == crate::crew::Job::Sleep || crate::chores_draw::dozing(m))
+            && m.path.is_empty();
         if asleep {
-            // Lying down, head toward the pillow end, a blanket over them.
-            d.rect(Rect::new(p.x - 4.0, p.y - 3.0, 10.0, 6.0), shirt)
+            // Lying down, head on the pillow, a blanket over them.
+            d.rect(Rect::new(p.x - 4.0, p.y - 3.0, 4.0, 7.0), shirt)
                 .tag("crew", id);
-            d.rect(Rect::new(p.x - 1.0, p.y - 3.0, 8.0, 6.0), CLOTH1)
+            d.rect(Rect::new(p.x - 2.0, p.y - 4.0, 9.0, 8.0), CLOTH1)
                 .tag("crew", id);
-            d.circle(p + vec2(-4.0, 0.0), 2.5, skin).tag("crew", id);
-            d.rect(Rect::new(p.x - 7.0, p.y - 2.0, 2.0, 4.0), hair)
+            d.rect(Rect::new(p.x - 2.0, p.y + 2.0, 9.0, 2.0), CLOTH0)
+                .tag("crew", id);
+            d.rect(Rect::new(p.x - 2.0, p.y - 4.0, 1.0, 8.0), CLOTH2)
+                .tag("crew", id);
+            d.rect(Rect::new(p.x + 1.0, p.y - 1.0, 5.0, 1.0), CLOTH2)
+                .tag("crew", id);
+            d.rect(Rect::new(p.x - 6.0, p.y - 2.0, 4.0, 5.0), skin)
+                .tag("crew", id);
+            d.rect(Rect::new(p.x - 7.0, p.y - 3.0, 2.0, 6.0), hair)
+                .tag("crew", id);
+            d.rect(Rect::new(p.x - 5.0, p.y - 3.0, 2.0, 1.0), hair)
                 .tag("crew", id);
             if (w.tick / 40).is_multiple_of(3) {
                 d.text(p + vec2(2.0, -12.0), "z", WHITE).tag("zzz", id);
@@ -997,32 +1130,21 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
         } else {
             0.0
         };
-        d.circle(p + vec2(1.0, 2.0), 4.0, INK)
-            .blend(Blend::Darker)
-            .tag("crew_shadow", id);
-        // Arms and shoulders, then the head with its hair, seen from above.
-        d.rect(Rect::new(p.x - 5.0, p.y - 1.0 + step, 2.0, 3.0), skin)
-            .tag("crew", id);
-        if alongside && !walking {
+        figure_draw::shadow(d, p, "crew_shadow", id);
+        let waving = alongside && !walking;
+        let pose = Pose {
+            step: if walking { 1 + step as u32 } else { 0 },
+            right: !waving,
+            ..Pose::STAND
+        };
+        figure_draw::figure(d, p, m.look, pose, "crew", id);
+        if waving {
             // Waving to the steamer going by, the arm up and down.
             let up = (w.tick / 12 + u64::from(id)).is_multiple_of(2);
-            let tip = if up { vec2(7.0, -7.0) } else { vec2(8.0, -4.0) };
-            d.line(p + vec2(4.0, -1.0), p + tip, skin)
+            let tip = if up { vec2(7.0, -5.0) } else { vec2(8.0, -2.0) };
+            d.line(p + vec2(4.0, 1.0), p + tip, skin)
                 .tag("crew_wave", id);
-        } else {
-            d.rect(Rect::new(p.x + 3.0, p.y - 1.0 - step, 2.0, 3.0), skin)
-                .tag("crew", id);
         }
-        d.rect(Rect::new(p.x - 4.0, p.y - 2.0, 8.0, 5.0), shirt)
-            .tag("crew", id);
-        d.rect(Rect::new(p.x - 4.0, p.y + 2.0, 8.0, 1.0), INK)
-            .blend(Blend::Darker)
-            .tag("crew", id);
-        d.circle(p + vec2(0.0, -1.0), 2.5, skin).tag("crew", id);
-        d.rect(Rect::new(p.x - 2.0, p.y - 4.0, 5.0, 2.0), hair)
-            .tag("crew", id);
-        d.rect(Rect::new(p.x - 3.0, p.y - 3.0, 1.0, 2.0), hair)
-            .tag("crew", id);
         if winter {
             // A knitted scarf and woolly hat, each in its own colors.
             const WOOL: [Color; 5] = [
@@ -1034,13 +1156,15 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
             ];
             let scarf = WOOL[(m.look % 5) as usize];
             let cap = WOOL[((m.look / 5 + 2) % 5) as usize];
-            d.rect(Rect::new(p.x - 4.0, p.y - 2.0, 8.0, 1.0), scarf)
+            d.rect(Rect::new(p.x - 3.0, p.y + 1.0, 7.0, 1.0), scarf)
                 .tag("scarf", id);
-            d.rect(Rect::new(p.x + 2.0, p.y - 2.0, 1.0, 4.0), scarf)
+            d.rect(Rect::new(p.x + 1.0, p.y + 2.0, 1.0, 3.0), scarf)
                 .tag("scarf", id);
-            d.rect(Rect::new(p.x - 2.0, p.y - 4.0, 5.0, 2.0), cap)
+            d.rect(Rect::new(p.x - 3.0, p.y - 4.0, 7.0, 2.0), cap)
                 .tag("scarf", id);
-            d.rect(Rect::new(p.x, p.y - 5.0, 1.0, 1.0), WHITE)
+            d.rect(Rect::new(p.x - 2.0, p.y - 5.0, 5.0, 1.0), cap)
+                .tag("scarf", id);
+            d.rect(Rect::new(p.x, p.y - 6.0, 1.0, 1.0), WHITE)
                 .tag("scarf", id);
         }
         if wet && !winter {
@@ -1054,6 +1178,13 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
             d.rect(Rect::new(p.x - 3.0, p.y - 5.0, 6.0, 1.0), OIL1)
                 .tag("rain_hat", id);
             d.rect(Rect::new(p.x - 4.0, p.y - 2.0, 8.0, 1.0), OIL0)
+                .tag("rain_hat", id);
+            // And the coat that goes with it.
+            d.rect(Rect::new(p.x - 3.0, p.y + 2.0, 7.0, 3.0), OIL1)
+                .tag("rain_hat", id);
+            d.rect(Rect::new(p.x + 3.0, p.y + 2.0, 1.0, 3.0), OIL0)
+                .tag("rain_hat", id);
+            d.rect(Rect::new(p.x, p.y + 2.0, 1.0, 3.0), OIL0)
                 .tag("rain_hat", id);
             d.rect(Rect::new(p.x - 2.0, p.y - 6.0, 4.0, 3.0), OIL1)
                 .tag("rain_hat", id);
@@ -1104,6 +1235,7 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
             d.rect(Rect::new(tip.x + 1.0, tip.y + 4.0, 1.0, 1.0), ROOF3)
                 .tag("bobber", id);
         }
+        crate::chores_draw::props(w, d, m, p);
         // An armful of goods for a piece marked out, held up over the head.
         if let Some(g) = crate::stores::Good::ALL
             .into_iter()
@@ -1230,7 +1362,7 @@ fn looks(w: &World, d: &mut DrawList, off: Vec2) {
     let t = w.tick as f32;
     copper(w, d, off);
     if w.purse.has(Look::Swan) {
-        let p = fl(vec2(hull.right() + 6.0, hull.center().y));
+        let p = fl(vec2(hull.right() + 5.0 + bow_most(b), hull.center().y));
         let bob = (trig::sin(t * 0.05) * 0.6).round();
         let p = p + vec2(0.0, bob);
         d.ellipse(p + vec2(2.0, 3.0), 6.0, 3.0, INK)
@@ -1347,17 +1479,18 @@ fn copper(w: &World, d: &mut DrawList, off: Vec2) {
         return;
     }
     let b = &w.boat;
+    for (x, y, k) in bow(b) {
+        d.rect(Rect::new(x + k - 1.0, y + off.y, 2.0, 2.0), FIRE0)
+            .tag("copper", 0);
+    }
     for c in b.cells.iter().filter(|c| c.floor == 0) {
         let r = b.cell_rect(c.col, c.row);
         let r = Rect::new(r.x + off.x, r.y + off.y, r.w, r.h);
         let mut edge = |e: Rect| {
             d.rect(e, FIRE0).tag("copper", 0);
         };
-        if !is(b, 0, c.col + 1, c.row) {
-            edge(Rect::new(r.right() - 1.0, r.y, 2.0, r.h));
-        }
         if g >= 2 && !is(b, 0, c.col, c.row + 1) {
-            edge(Rect::new(r.x, r.bottom() - 1.0, r.w, 2.0));
+            edge(Rect::new(r.x, r.bottom() + FREEBOARD - 2.0, r.w, 1.0));
         }
         if g >= 3 && !is(b, 0, c.col, c.row - 1) {
             edge(Rect::new(r.x, r.y - 1.0, r.w, 2.0));
@@ -1389,7 +1522,8 @@ pub fn lantern_spots(w: &World) -> Vec<Vec2> {
 pub fn lantern_lights(w: &World, d: &mut DrawList) {
     for (k, p) in lantern_spots(w).into_iter().enumerate() {
         d.light(p + vec2(1.0, 2.0), 22.0, Color::rgb(255, 200, 130))
-            .bands(3)
+            .bands(4)
+            .dither()
             .tag("paper_lantern_light", k as u32);
     }
 }

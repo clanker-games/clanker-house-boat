@@ -80,7 +80,7 @@ fn children_run_along_the_bank_beside_the_boat() {
             let xs: Vec<f32> = d
                 .tagged("child")
                 .filter_map(|c| match c.op {
-                    Op::Circle { center, .. } => Some(center.x),
+                    Op::Rect { rect, .. } => Some(rect.x),
                     _ => None,
                 })
                 .collect();

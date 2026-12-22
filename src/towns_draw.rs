@@ -5,7 +5,9 @@
 use engine::prelude::*;
 
 use crate::colors::*;
-use crate::draw::{BOOK, fl, good_color, good_icon, house};
+use crate::country_draw::{house, house_glow, house_light};
+use crate::draw::{BOOK, fl, good_color, good_icon};
+use crate::nature_draw::wander;
 use crate::river::hash;
 use crate::stores::Good;
 use crate::towns::{self, Fitting, Look, Town, Ware};
@@ -51,25 +53,32 @@ pub fn town(w: &World, d: &mut DrawList) {
     for t in near(w) {
         let id = t.n;
         let (_, dir) = bank(w, &t, t.x);
-        // Houses, two rows back from the quay, and the chandler's in the middle.
-        for row in 0..2u32 {
-            let mut along = -QUAY + 4.0;
-            let mut k = 0u32;
-            while along < QUAY - 16.0 {
-                let h = hash(hash(w.river.seed ^ 0x707, t.n), row * 32 + k);
-                let wide = 18.0 + (h % 14) as f32;
-                let deep = 14.0 + ((h >> 8) % 8) as f32;
-                let mid = along + wide * 0.5;
-                if !(row == 0 && mid.abs() < 22.0) {
-                    let away = 26.0 + row as f32 * 30.0 + ((h >> 12) % 5) as f32;
-                    house(d, plot(w, &t, along, away, wide, deep), h);
-                }
-                along += wide + 4.0 + ((h >> 16) % 6) as f32;
-                k += 1;
+        // Trodden earth behind the quay, where the town does its business.
+        let mut x = t.x - QUAY - 6.0;
+        while x < t.x + QUAY + 6.0 {
+            let (b, _) = bank(w, &t, x);
+            let end = ((x - t.x).abs() - QUAY + 14.0).max(0.0) * 0.5;
+            let deep = (8.0 + 9.0 * wander(id ^ 0xEA, x, 17.0) - end).floor();
+            if deep > 0.0 {
+                let y = if dir < 0.0 { b - 9.0 - deep } else { b + 9.0 };
+                d.noise(
+                    Rect::new(x, y, 2.0, deep),
+                    &[SAND0, SAND1, SAND1, SAND1, SAND2],
+                    6,
+                    id,
+                )
+                .octaves(2)
+                .tag("town_yard", id);
             }
+            x += 2.0;
+        }
+        // Those further up the screen first, so each stands before the next.
+        let mut built = houses(w, &t);
+        built.sort_by(|a, b| a.0.bottom().total_cmp(&b.0.bottom()));
+        for (r, h) in built {
+            house(w, d, r, h);
         }
         let shop = plot(w, &t, -18.0, 26.0, 36.0, 22.0);
-        house(d, shop, 1);
         // The chandler's striped awning, on the water side.
         let awn_y = if dir < 0.0 {
             shop.bottom()
@@ -179,6 +188,39 @@ pub fn town(w: &World, d: &mut DrawList) {
     }
 }
 
+/// The town's houses, two rows back from the quay, and the chandler's in the
+/// middle, each with its number.
+fn houses(w: &World, t: &Town) -> Vec<(Rect, u32)> {
+    let mut out = Vec::new();
+    for row in 0..2u32 {
+        let mut along = -QUAY + 4.0;
+        let mut k = 0u32;
+        while along < QUAY - 16.0 {
+            let h = hash(hash(w.river.seed ^ 0x707, t.n), row * 32 + k);
+            let wide = 18.0 + (h % 14) as f32;
+            let deep = 17.0 + ((h >> 8) % 7) as f32;
+            let mid = along + wide * 0.5;
+            if !(row == 0 && mid.abs() < 22.0) {
+                let away = 26.0 + row as f32 * 32.0 + ((h >> 12) % 5) as f32;
+                out.push((plot(w, t, along, away, wide, deep), h));
+            }
+            along += wide + 4.0 + ((h >> 16) % 6) as f32;
+            k += 1;
+        }
+    }
+    out.push((plot(w, t, -18.0, 26.0, 36.0, 22.0), 33));
+    out
+}
+
+/// The lit windows of the towns, over the dark.
+pub fn glow(w: &World, d: &mut DrawList) {
+    for t in near(w) {
+        for (r, h) in houses(w, &t) {
+            house_glow(w, d, r, h);
+        }
+    }
+}
+
 fn lamp_spots() -> [f32; 3] {
     [-62.0, 56.0, 108.0]
 }
@@ -193,9 +235,13 @@ pub fn lights(w: &World, d: &mut DrawList) {
                 .dither()
                 .tag("town_lamp_light", t.n * 4 + k as u32);
         }
+        for (r, h) in houses(w, &t) {
+            house_light(w, d, r, h);
+        }
         let shop = plot(w, &t, -18.0, 26.0, 36.0, 22.0);
         d.light(shop.center(), 34.0, Color::rgb(255, 190, 120))
-            .bands(3)
+            .bands(4)
+            .dither()
             .tag("chandler_light", t.n);
     }
 }

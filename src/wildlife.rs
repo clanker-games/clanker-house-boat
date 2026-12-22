@@ -647,27 +647,37 @@ fn cloud_shadows(w: &World, d: &mut DrawList) {
         let c = vec2(cx, w.river.center(cx) + (unit(hash(h, 2)) - 0.5) * 260.0);
         let rx = 50.0 + unit(hash(h, 3)) * 50.0;
         let ry = 20.0 + unit(hash(h, 4)) * 16.0;
-        let shade = Color::rgba(128, 140, 170, 120);
-        let mut y = -ry;
-        while y <= ry {
-            let k = 1.0 - (y / ry) * (y / ry);
-            let lump = 0.8 + 0.2 * trig::sin(y * 0.35 + unit(h) * 6.0);
-            let half = rx * k.max(0.0).sqrt() * lump;
-            let skew = trig::sin(y * 0.12 + unit(hash(h, 5)) * 6.0) * 8.0;
-            if half >= 1.0 {
+        let shade = Color::rgba(150, 162, 190, 130);
+        // A heap of round lobes, wide and flat; each row is their whole span.
+        let lobes: Vec<(Vec2, f32)> = (0..6u32)
+            .map(|k| {
+                let across = (k as f32 / 5.0 - 0.5) * 2.0;
+                let r = (1.0 - 0.45 * across.abs()) * (0.75 + 0.35 * unit(hash(h, 10 + k)));
+                let up = (unit(hash(h, 20 + k)) - 0.5) * ry * 0.9;
+                (vec2(across * rx, up), r * ry)
+            })
+            .collect();
+        let mut y = -ry * 1.6;
+        while y <= ry * 1.6 {
+            let spans = lobes.iter().filter_map(|(at, r)| {
+                let q = 1.0 - ((y - at.y) / r) * ((y - at.y) / r);
+                (q > 0.0).then(|| (at.x - q.sqrt() * r * 1.9, at.x + q.sqrt() * r * 1.9))
+            });
+            let (a, b) = spans.fold((f32::MAX, f32::MIN), |s, e| (s.0.min(e.0), s.1.max(e.1)));
+            if b > a {
                 d.rect(
                     Rect::new(
-                        (c.x - half + skew).floor(),
-                        (c.y + y).floor(),
-                        (half * 2.0).floor(),
-                        2.0,
+                        (c.x + a).floor(),
+                        c.y.floor() + y.floor(),
+                        (b - a).floor(),
+                        1.0,
                     ),
                     shade,
                 )
                 .blend(Blend::Multiply)
                 .tag("cloud_shadow", h);
             }
-            y += 2.0;
+            y += 1.0;
         }
     }
 }
@@ -1351,13 +1361,15 @@ pub fn lights(w: &World, d: &mut DrawList) {
     }
     for (p, _, id) in anglers(w) {
         d.light(p + vec2(-8.0, 0.0), 20.0, Color::rgb(255, 190, 100))
-            .bands(3)
+            .bands(4)
+            .dither()
             .tag("night_angler_light", id);
     }
     for (p, lit, id) in fireflies(w) {
         if lit {
-            d.light(p, 7.0, Color::rgb(200, 255, 120))
-                .bands(2)
+            d.light(p, 7.0, Color::rgb(150, 200, 90))
+                .bands(3)
+                .dither()
                 .tag("firefly_light", id);
         }
     }
@@ -1487,38 +1499,22 @@ pub(crate) fn person(
     p: Vec2,
     look: u32,
     wave: Option<bool>,
-    water: f32,
+    _water: f32,
     tag: &'static str,
     id: u32,
 ) {
+    use crate::figure_draw::{Pose, figure, shadow};
     let skin = crate::boat_draw::SKIN[(look % 4) as usize];
-    let hair = crate::boat_draw::HAIR[((look / 4) % 5) as usize];
-    let shirt = crate::boat_draw::SHIRT[((look / 20) % 6) as usize];
-    d.circle(p + vec2(1.0, 2.0), 4.0, INK)
-        .blend(Blend::Darker)
-        .tag(tag, id);
-    d.rect(Rect::new(p.x - 5.0, p.y - 1.0, 2.0, 3.0), skin)
-        .tag(tag, id);
-    match wave {
-        Some(up) => {
-            let tip = if up { vec2(7.0, -7.0) } else { vec2(8.0, -4.0) };
-            d.line(
-                p + vec2(4.0, -1.0),
-                p + vec2(tip.x, tip.y * -water.signum()),
-                skin,
-            )
-            .tag(tag, id);
-        }
-        None => {
-            d.rect(Rect::new(p.x + 3.0, p.y - 1.0, 2.0, 3.0), skin)
-                .tag(tag, id);
-        }
+    shadow(d, p, tag, id);
+    let pose = Pose {
+        right: wave.is_none(),
+        ..Pose::STAND
+    };
+    figure(d, p, look, pose, tag, id);
+    if let Some(up) = wave {
+        let tip = if up { vec2(7.0, -5.0) } else { vec2(8.0, -2.0) };
+        d.line(p + vec2(4.0, 1.0), p + tip, skin).tag(tag, id);
     }
-    d.rect(Rect::new(p.x - 4.0, p.y - 2.0, 8.0, 5.0), shirt)
-        .tag(tag, id);
-    d.circle(p + vec2(0.0, -1.0), 2.5, skin).tag(tag, id);
-    d.rect(Rect::new(p.x - 2.0, p.y - 4.0, 5.0, 2.0), hair)
-        .tag(tag, id);
 }
 
 /// Folk on the banks by day: anglers sitting with a line in the water, people

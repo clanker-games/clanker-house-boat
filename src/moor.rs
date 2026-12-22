@@ -422,7 +422,8 @@ fn send_ashore(w: &mut World, m: &Mooring) {
     let fishers = w.crew.iter().filter(|c| c.job == Job::Fish).count();
     let spare_rod = !m.auto || fishers > 1 || w.crew.len() < 3;
     let free = |c: &Member| {
-        (matches!(c.job, Job::Free | Job::Wander)
+        (c.job == Job::Free
+            || c.job.idle()
             || (c.job == Job::Fish && spare_rod)
             || (c.job == Job::Gather && !m.auto))
             && c.land.is_none()
@@ -490,7 +491,7 @@ fn send_to_town(w: &mut World, m: &Mooring, t: &Town) {
         return;
     }
     let free = |c: &Member| {
-        matches!(c.job, Job::Free | Job::Wander | Job::Fish | Job::Gather)
+        (c.job.idle() || matches!(c.job, Job::Free | Job::Fish | Job::Gather))
             && c.land.is_none()
             && crate::plans::total(&c.carry) == 0
             && c.food > 0.35
@@ -733,6 +734,7 @@ fn board(w: &mut World, i: usize, pop_at: Option<Vec2>) {
         c.at = vec2(m.gangway.0 as f32 + 0.5, m.gangway.1 as f32 + 0.5);
     }
     crate::crew::settle(c, &w.boat);
+    crate::chores::soil(&mut w.boat, c.cell(), crate::chores::MUD);
     if let Some(m) = &mut w.moor {
         m.got += brought;
     }
@@ -880,6 +882,9 @@ pub fn draw_tool(w: &World, d: &mut DrawList, c: &Member, p: Vec2) {
 pub fn verb(w: &World, m: &Member) -> &'static str {
     if m.job == Job::Ashore && w.moor.is_some_and(|s| s.town.is_some()) {
         return "in town";
+    }
+    if crate::chores::opponent(m, &w.crew).is_some() {
+        return "playing cards";
     }
     m.job.verb()
 }

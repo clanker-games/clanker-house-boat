@@ -1,0 +1,297 @@
+# Small things on the banks and in the shallows, as rows of the keys in
+# make.py. Each stands on its origin.
+
+# Grass: three shapes for the green of summer, three gone to straw, three
+# poking out of the snow.
+sprite tuft 3 4
+...j..
+.j.j.j
+.jijij
+..iji.
+..gig.
+
+....j.
+j..j..
+ji.j.j
+.ijii.
+..gig.
+
+..j...
+..j.j.
+j.ji..
+.iji..
+..gg..
+
+...n..
+.n.n.n
+.nmnmn
+..mnm.
+..lml.
+
+....n.
+n..n..
+nm.n.n
+.mnmm.
+..lml.
+
+..n...
+..n.n.
+n.nm..
+.mnm..
+..ll..
+
+...F..
+.F.E.F
+.LEFEL
+.LLELL
+..JJJ.
+
+....F.
+F..F..
+LE.F.E
+.LELL.
+..JJJ.
+
+..F...
+..F.F.
+F.EL..
+.LELL.
+..JJ..
+
+# Flowers in small drifts: daisies, poppies, gold, pink heath.
+sprite flowers 4 4
+.W....W..
+W..W.....
+.i..iW.Wi
+..Wi..i..
+.i...W...
+
+.7....7..
+...7....7
+7i..i.i..
+..7i.7...
+.i....i..
+
+.o...o...
+...o...oo
+oi..i.i..
+.o.o..o..
+..i..i...
+
+.P..Q..P.
+PQP..PQ.P
+QPiPQPiP.
+.iPiPQiP.
+..i.i..i.
+
+# Ferns of the pine woods.
+sprite fern 4 4
+3...3...3
+.3.23.23.
+..32323..
+.3.232.3.
+3.2.1.2.3
+
+..3...3..
+3.32.23.3
+.32.3.23.
+..23232..
+.3.121.3.
+
+# Red caps under the pines.
+sprite mushrooms 3 4
+.77....
+7W77.7.
+.77.777
+.H...H.
+.H...H.
+
+# A stump, its rings showing.
+sprite stump 4 4
+..BCCC...
+.CDEEDC..
+CDEDDEDC.
+CEDCDEDC.
+CDEDDDDCB
+.CDDDDCBB
+.BCCCCBB.
+..BBBB...
+
+# A log lying in the grass, gone gray and mossy.
+sprite fallen_log 8 4
+..CCvCCCCCvC....
+.CDDvvCCDDvvCCC.
+CDDDDCCDDvvDCDEC
+CCDDDDDDCCDDCEDC
+BCCCvvCCCCCCCDCB
+.BBBBBBBBBBBBBB.
+
+# Pebbles.
+sprite pebbles 4 2
+.zz....A.
+zAAy..zz.
+.yy.zy.y.
+....y....
+
+..Az.....
+.zzzy.z..
+..yy.zAy.
+......y..
+
+# Low bushes on open ground.
+sprite shrub 5 5
+...233....
+..23443...
+.2344332..
+.12333321.
+122323221.
+.11222110.
+..0111000.
+
+..23.33...
+.2344343..
+.12333332.
+122332321.
+.11222210.
+..001100..
+..........
+
+# Reeds and bulrushes by the water: green, then straw.
+sprite reeds 5 9
+...C......
+...C...C..
+.4.C...C..
+.4.3.4.C.4
+.4.3.4.3.4
+.4.3.4.3.4
+..343.43.4
+..343.434.
+..2323232.
+...12121..
+
+.C........
+.C...C....
+.C.4.C..4.
+.3.4.C..4.
+.3.4.3.4..
+.3.4.3.4..
+.34343.4..
+..3434343.
+..2323232.
+...12121..
+
+...C......
+...C...C..
+.o.C...C..
+.o.n.o.C.o
+.o.n.o.n.o
+.o.n.o.n.o
+..non.on.o
+..non.ono.
+..mnmnmnm.
+...lmlml..
+
+.C........
+.C...C....
+.C.o.C..o.
+.n.o.C..o.
+.n.o.n.o..
+.n.o.n.o..
+.nonon.o..
+..nononon.
+..mnmnmnm.
+...lmlml..
+
+# A bleached branch thrown up on the sand.
+sprite driftwood 7 3
+......I...I...
+..H..IH..IH...
+IIHHIIIIIHHII.
+.GHHHGGHHHHGGH
+....G...GG....
+
+# Shells and a starfish on the delta's sand.
+sprite shells 3 2
+.W...8.
+WIW.888
+.I...8.
+....8.8
+
+# Stones and weed on the bed, seen through the shallows.
+sprite riverbed 5 3
+..ccc.....
+.cbbbc.cc.
+cbbbbc.cbc
+.cccc...c.
+....cc....
+
+..cc......
+.cbbc..cc.
+..cc..cbbc
+.....cbbbc
+......ccc.
+
+sprite weed 4 6
+..2..2...
+.22..22..
+..2.22..2
+.22.2..22
+..222.22.
+...22.2..
+...222...
+
+.2...2...
+.22.22.2.
+..2.2..22
+.22.22.2.
+..2.2.22.
+..2222...
+...22....
+
+# A berry bush: green, turning, bare under snow. The berries go on in code,
+# as many as are left to pick.
+sprite berry_bush 7 7
+....2333.33....
+..2234433443...
+.223443344332..
+.1233333333322.
+12232332232331.
+122233222332321
+112223122233221
+.11222112222211
+.01112211221110
+..001111111100.
+....00000000...
+
+....lmmm.mm....
+..llmnnmmnnm...
+.llmnnmmnnmml..
+.lmmmmmmmmmmll.
+ClmmlmmllmlmmC.
+ClllmmlllmmlmlC
+CClllmClllmmllC
+.CClllCClllllCC
+.BCCCllCCllCCCB
+..BBCCCCCCCCBB.
+....BBBBBBBB...
+
+....KLLL.LL....
+..CKLLKCKLLK...
+.CDKKCDKKCDKC..
+.CCDCCDCCDCDCC.
+BCDCDCCDCCDCCB.
+BCCDCCBCDCCDCCB
+BBCCDCBCCDCCCBB
+.BBCCDBBCCDCBBB
+.BBBCCBBBCCBBBB
+..BBBBBBBBBBBB.
+....BBBBBBBB...
+
+# A round bale of hay.
+sprite bale 4 3
+..nnnn..
+.nooonm.
+noonnonm
+nonmnnml
+.nnnnml.
+..mlll..

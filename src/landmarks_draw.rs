@@ -5,7 +5,8 @@ use engine::prelude::*;
 
 use crate::World;
 use crate::colors::*;
-use crate::draw::{fl, house};
+use crate::country_draw::house;
+use crate::draw::fl;
 use crate::landmarks::{self, Landmark, gate_x, roll, top_side};
 
 /// The landmarks near the view, with their numbers and places.
@@ -31,6 +32,33 @@ pub fn low(w: &World, d: &mut DrawList) {
     }
 }
 
+/// The ground the landmarks' buildings stand on, kept clear of trees.
+pub fn clearings(w: &World) -> Vec<Rect> {
+    let mut out = Vec::new();
+    for (n, kind, lx) in near(w) {
+        let (bank, dir) = bank_at(w, n, lx);
+        match kind {
+            Landmark::Landing => {
+                out.push(Rect::new(lx - 36.0, bank + dir * 24.0 - 10.0, 28.0, 20.0));
+            }
+            Landmark::Mill => {
+                out.push(Rect::new(lx + 14.0, bank + dir * 30.0 - 14.0, 34.0, 28.0));
+            }
+            Landmark::Lock => {
+                let gate = gate_x(lx);
+                let y = w.river.top(gate) - 44.0;
+                out.push(Rect::new(gate - 10.0, y, 26.0, 20.0));
+            }
+            Landmark::Lighthouse => {
+                let p = lighthouse_at(w, lx);
+                out.push(Rect::new(p.x - 18.0, p.y - 40.0, 68.0, 54.0));
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
 /// What stands over the boat.
 pub fn high(w: &World, d: &mut DrawList) {
     for (n, kind, lx) in near(w) {
@@ -47,7 +75,7 @@ pub fn lights(w: &World, d: &mut DrawList) {
     for (n, kind, lx) in near(w) {
         match kind {
             Landmark::Lighthouse => {
-                let p = lighthouse_at(w, n, lx);
+                let p = lamp_at(w, lx);
                 d.light(p, 150.0, Color::rgb(255, 230, 170))
                     .bands(5)
                     .dither()
@@ -66,7 +94,8 @@ pub fn lights(w: &World, d: &mut DrawList) {
                 let (_, (r, g, b)) = landmarks::festival_colors(n);
                 for (k, p) in lantern_spots(w, n, lx).into_iter().enumerate() {
                     d.light(p, 20.0, Color::rgb(r, g, b))
-                        .bands(3)
+                        .bands(4)
+                        .dither()
                         .tag("lantern_light", n * 64 + k as u32);
                 }
             }
@@ -77,7 +106,8 @@ pub fn lights(w: &World, d: &mut DrawList) {
                     30.0,
                     Color::rgb(255, 196, 120),
                 )
-                .bands(3)
+                .bands(4)
+                .dither()
                 .tag("mill_light", n);
             }
             Landmark::Landing => {
@@ -87,7 +117,8 @@ pub fn lights(w: &World, d: &mut DrawList) {
                     30.0,
                     Color::rgb(255, 196, 120),
                 )
-                .bands(3)
+                .bands(4)
+                .dither()
                 .tag("hut_light", n);
             }
             _ => {}
@@ -169,20 +200,25 @@ pub fn beam(w: &World, d: &mut DrawList) {
         if kind != Landmark::Lighthouse {
             continue;
         }
-        let p = lighthouse_at(w, n, lx);
+        let p = lamp_at(w, lx);
         let a = w.tick as f32 * 0.02;
         let (s, c) = trig::sin_cos(a);
         let dir = vec2(c, s);
         let side = vec2(-s, c);
-        for k in -3..=3 {
-            let o = side * k as f32 * 2.0;
-            d.line(
-                p + o,
-                p + o * 6.0 + dir * 220.0,
-                Color::rgba(255, 236, 180, 40),
+        // Three wedges, one in the other, so the middle is the brightest.
+        for (k, wide) in [34.0f32, 22.0, 10.0].into_iter().enumerate() {
+            let far = p + dir * 230.0;
+            d.polygon(
+                &[
+                    p - side * 2.0,
+                    far - side * wide,
+                    far + side * wide,
+                    p + side * 2.0,
+                ],
+                Color::rgba(255, 236, 180, 26),
             )
             .blend(Blend::Add)
-            .tag("beam", n * 8 + (k + 3) as u32);
+            .tag("beam", n * 8 + k as u32);
         }
     }
 }
@@ -227,26 +263,16 @@ fn landing(w: &World, d: &mut DrawList, n: u32, lx: f32) {
     }
     // The fisher's hut on the bank.
     let hut = Rect::new(lx - 36.0, bank + dir * 24.0 - 10.0, 28.0, 20.0);
-    house(d, hut, roll(n, 1).to_bits());
+    house(w, d, hut, roll(n, 1).to_bits());
     // The fisher, waiting at the end of the jetty until the boat comes.
     if w.landmarks.next <= n {
         let p = fl(vec2(lx, tip + dir * 5.0));
-        d.circle(p + vec2(1.0, 2.0), 4.0, INK)
-            .blend(Blend::Darker)
+        let up = (w.tick / 15).is_multiple_of(2);
+        crate::wildlife::person(d, p, 29 + n, Some(up), 0.0, "fisher", n);
+        // A wide straw hat.
+        d.rect(Rect::new(p.x - 4.0, p.y - 3.0, 9.0, 1.0), FIELD2)
             .tag("fisher", n);
-        d.rect(Rect::new(p.x - 4.0, p.y - 2.0, 8.0, 5.0), LEAF2)
-            .tag("fisher", n);
-        d.circle(p + vec2(0.0, -1.0), 2.5, Color::hex(0xd59a6a))
-            .tag("fisher", n);
-        d.rect(Rect::new(p.x - 3.0, p.y - 4.0, 6.0, 2.0), SAND2)
-            .tag("fisher", n);
-        // Waving.
-        let up = if (w.tick / 15).is_multiple_of(2) {
-            -6.0
-        } else {
-            -4.0
-        };
-        d.line(p + vec2(4.0, -1.0), p + vec2(7.0, up), Color::hex(0xd59a6a))
+        d.rect(Rect::new(p.x - 2.0, p.y - 5.0, 5.0, 2.0), FIELD3)
             .tag("fisher", n);
     }
 }
@@ -376,23 +402,38 @@ fn lock(w: &World, d: &mut DrawList, n: u32, lx: f32) {
     }
     // Stone walls along both banks.
     for top in [true, false] {
-        let mut x = start;
+        let mut x = start.floor();
         while x < gate + 16.0 {
             let y = if top {
                 w.river.top(x) - 10.0
             } else {
                 w.river.bottom(x) - 4.0
             };
-            let r = Rect::new(x.floor(), y.floor(), 16.0, 14.0);
+            let r = Rect::new(x, y.floor(), 2.0, 14.0);
             d.rect(r, STONE2).tag("lock_wall", n);
-            d.rect(Rect::new(r.x, r.y, 1.0, r.h), STONE1)
-                .tag("lock_wall", n);
+            // Two courses of blocks, their joints staggered.
             d.rect(Rect::new(r.x, r.y + 7.0, r.w, 1.0), STONE1)
                 .tag("lock_wall", n);
-            let edge = if top { r.bottom() - 1.0 } else { r.y };
-            d.rect(Rect::new(r.x, edge, r.w, 1.0), STONE3)
+            let along = (x - start.floor()) as i32;
+            if along % 16 == 0 {
+                d.rect(Rect::new(r.x, r.y, 1.0, 7.0), STONE1)
+                    .tag("lock_wall", n);
+            }
+            if along % 16 == 8 {
+                d.rect(Rect::new(r.x, r.y + 7.0, 1.0, 7.0), STONE1)
+                    .tag("lock_wall", n);
+            }
+            // A light coping where the land meets it, a wet foot in the water.
+            let (cope, foot) = if top {
+                (r.y, r.bottom() - 2.0)
+            } else {
+                (r.bottom() - 1.0, r.y)
+            };
+            d.rect(Rect::new(r.x, cope, r.w, 1.0), STONE3)
                 .tag("lock_wall", n);
-            x += 16.0;
+            d.rect(Rect::new(r.x, foot, r.w, 2.0), STONE1)
+                .tag("lock_wall", n);
+            x += 2.0;
         }
     }
     // The gates: two leaves that meet in the middle, or lie open along the walls.
@@ -426,16 +467,49 @@ fn lock(w: &World, d: &mut DrawList, n: u32, lx: f32) {
     }
     // The keeper's hut on the near wall.
     let hut = Rect::new(gate - 10.0, w.river.top(gate) - 44.0, 26.0, 20.0);
-    house(d, hut, 11);
+    house(w, d, hut, 11);
 }
 
 fn bridge_piers(w: &World, d: &mut DrawList, lx: f32) {
     let c = w.river.center(lx);
     let half = w.river.half_width(lx);
+    let beat = f32::from((w.tick / 16 % 2) as u8);
     for y in [c - half * 0.5, c + half * 0.5] {
-        // Water piling up against the piers upstream.
-        d.rect(Rect::new(lx - 26.0, y - 5.0, 4.0, 10.0), FOAM)
-            .tag("pier_foam", 0);
+        // The pier's foot stands out of both sides of the bridge, a point
+        // upstream, with the water piling up against it.
+        let p = fl(vec2(lx, y));
+        for i in 0..9 {
+            let i = i as f32;
+            let tall = 3.0 + i * 1.5;
+            d.rect(
+                Rect::new(
+                    p.x - 34.0 + i,
+                    (p.y - tall * 0.5).floor() - 1.0,
+                    1.0,
+                    tall + 2.0,
+                ),
+                if i < 1.0 + beat { FOAM } else { STONE2 },
+            )
+            .tag("pier", 0);
+        }
+        d.rect(Rect::new(p.x - 25.0, p.y - 8.0, 54.0, 16.0), STONE2)
+            .tag("pier", 0);
+        d.rect(Rect::new(p.x - 25.0, p.y + 5.0, 54.0, 3.0), STONE1)
+            .tag("pier", 0);
+        for side in [-1.0f32, 1.0] {
+            for i in 0..6 {
+                let i = i as f32;
+                let at = vec2(p.x - 34.0 + i * 2.0 - beat, p.y + side * (3.0 + i * 1.6));
+                d.rect(Rect::new(at.x, at.y.floor(), 2.0, 1.0), FOAM)
+                    .tag("pier_foam", 0);
+            }
+            let slip = ((w.tick / 5) % 8) as f32;
+            for i in 0..3 {
+                let x = p.x + 30.0 + i as f32 * 8.0 + slip;
+                d.rect(Rect::new(x, p.y + side * 7.0, 5.0, 1.0), WATER4)
+                    .tag("pier_foam", 0);
+            }
+        }
     }
 }
 
@@ -452,34 +526,59 @@ fn bridge(w: &World, d: &mut DrawList, lx: f32) {
     d.rect(Rect::new(r.x + 6.0, r.y + 6.0, r.w, r.h), INK)
         .blend(Blend::Darker)
         .tag("bridge_shadow", 0);
-    d.rect(r, STONE2).tag("bridge", 0);
-    // Cobbles on the road.
-    let mut y = r.y + 2.0;
-    let mut k = 0;
-    while y < r.bottom() - 2.0 {
-        let shift = if k % 2 == 0 { 0.0 } else { 4.0 };
-        let mut x = r.x + 4.0 + shift;
-        while x < r.right() - 6.0 {
-            d.rect(Rect::new(x, y, 6.0, 1.0), STONE1).tag("cobbles", 0);
-            x += 8.0;
+    // The road: worn earth down the middle between bands of cobbles.
+    d.noise(r, &[STONE1, STONE2, STONE2, STONE2, STONE3], 3, 17)
+        .octaves(2)
+        .tag("bridge", 0);
+    d.noise(
+        Rect::new(r.x + 11.0, r.y, 22.0, r.h),
+        &[SAND0, SAND1, SAND1, SAND1, SAND2],
+        7,
+        18,
+    )
+    .octaves(3)
+    .tag("bridge", 0);
+    // The cobbles creep into the earth here and there, and two ruts run on.
+    let mut y = r.y;
+    let mut k = 0u32;
+    while y < r.bottom() - 3.0 {
+        for (x, inward) in [(r.x + 11.0, 0.0), (r.x + 33.0, -1.0)] {
+            let long = (roll(k, 5 + (inward as i32).unsigned_abs()) * 5.0).floor();
+            d.rect(Rect::new(x + inward * long, y, long, 3.0), STONE2)
+                .tag("cobbles", 0);
         }
-        y += 4.0;
+        if k % 7 != 3 {
+            for x in [16.0, 26.0] {
+                d.rect(Rect::new(r.x + x, y, 1.0, 3.0), SAND0)
+                    .tag("cobbles", 0);
+            }
+        }
+        y += 3.0;
         k += 1;
     }
-    // Parapets.
-    d.rect(Rect::new(r.x, r.y, 3.0, r.h), STONE3)
-        .tag("parapet", 0);
-    d.rect(Rect::new(r.right() - 3.0, r.y, 3.0, r.h), STONE3)
-        .tag("parapet", 0);
-    d.rect(Rect::new(r.x + 3.0, r.y, 1.0, r.h), STONE1)
-        .tag("parapet", 0);
-    d.rect(Rect::new(r.right() - 4.0, r.y, 1.0, r.h), STONE1)
-        .tag("parapet", 0);
+    // Parapets of coping stones, their inner faces in shade.
+    for (x, shade) in [(r.x, r.x + 4.0), (r.right() - 5.0, r.right() - 6.0)] {
+        d.rect(Rect::new(x, r.y, 5.0, r.h), STONE3)
+            .tag("parapet", 0);
+        d.rect(Rect::new(shade, r.y, 1.0, r.h), STONE1)
+            .tag("parapet", 0);
+        d.rect(Rect::new(x, r.y, 1.0, r.h), SNOW1).tag("parapet", 0);
+        let mut y = r.y + 6.0;
+        while y < r.bottom() {
+            d.rect(Rect::new(x, y, 5.0, 1.0), STONE2).tag("parapet", 0);
+            y += 9.0;
+        }
+    }
     // Someone crossing now and then.
     let t = (w.tick % 900) as f32 / 900.0;
     let p = fl(vec2(lx + 4.0, top + t * (bottom - top)));
-    d.circle(p, 2.5, CLOTH2).tag("walker", 0);
-    d.circle(p + vec2(0.0, -1.0), 1.5, SAND3).tag("walker", 0);
+    let pose = crate::figure_draw::Pose {
+        step: 1 + (w.tick / 10 % 2) as u32,
+        ..crate::figure_draw::Pose::STAND
+    };
+    crate::figure_draw::shadow(d, p, "walker", 0);
+    let look = 13 + (w.tick / 900) as u32 * 29;
+    crate::figure_draw::figure(d, p, look, pose, "walker", 0);
 }
 
 fn herons(w: &World, d: &mut DrawList, n: u32, lx: f32, flying: bool) {
@@ -563,42 +662,93 @@ fn heron_standing(w: &World, d: &mut DrawList, p: Vec2, id: u32) {
     d.line(head, head + vec2(3.0, 0.0), FIRE2).tag("heron", id);
 }
 
-fn lighthouse_at(w: &World, n: u32, lx: f32) -> Vec2 {
-    let (bank, dir) = bank_at(w, n, lx);
-    fl(vec2(lx, bank + dir * 26.0))
+/// Where the lighthouse stands: on the near bank, whichever side its number
+/// gives, so the whole of the tower shows on the screen.
+fn lighthouse_at(w: &World, lx: f32) -> Vec2 {
+    fl(vec2(lx, w.river.bottom(lx) + 44.0))
+}
+
+/// How tall the lighthouse stands, foot to gallery, as drawn.
+const LIGHT_TALL: f32 = 45.0;
+
+/// Where its lamp is, at the top of the tower.
+fn lamp_at(w: &World, lx: f32) -> Vec2 {
+    lighthouse_at(w, lx) - vec2(0.0, LIGHT_TALL - 2.0)
 }
 
 fn lighthouse(w: &World, d: &mut DrawList, n: u32, lx: f32) {
-    let p = lighthouse_at(w, n, lx);
+    let p = lighthouse_at(w, lx);
     // Rocks round its foot.
     for k in 0..7u32 {
-        let a = k as f32 * 0.9;
-        let (s, c) = trig::sin_cos(a);
-        d.circle(p + vec2(c, s) * 20.0, 4.0 + roll(n, k) * 3.0, STONE1)
+        let (s, c) = trig::sin_cos(k as f32 * 0.9 + 0.3);
+        let name = if roll(n, k) < 0.5 { "rock_s" } else { "rock_m" };
+        d.sprite(name, p + vec2(c * 17.0, s * 10.0 + 2.0))
+            .frame(k % 3)
             .tag("light_rocks", n * 8 + k);
     }
-    d.circle(p + vec2(6.0, 6.0), 16.0, INK)
-        .blend(Blend::Darker)
+    // The tower's long shadow over the ground.
+    for i in 0..22 {
+        let i = i as f32;
+        d.rect(Rect::new(p.x - 2.0 + i, p.y - 4.0 + i * 0.4, 9.0, 7.0), INK)
+            .blend(Blend::Darker)
+            .tag("lighthouse", n);
+    }
+    // The tower, a band at a time from the foot up, lit from the left.
+    let tall = LIGHT_TALL;
+    let mut up = 0.0;
+    while up < tall {
+        let half = (9.0 - 3.5 * up / tall).round();
+        let red = ((up / 9.0) as i32) % 2 == 1;
+        let (lit, mid, shade) = if red {
+            (ROOF3, ROOF2, ROOF1)
+        } else {
+            (WHITE, SNOW2, SNOW0)
+        };
+        let y = p.y + 6.0 - up;
+        for (x, w, c) in [
+            (-half, half * 2.0, mid),
+            (-half, 3.0, lit),
+            (half - 5.0, 5.0, shade),
+        ] {
+            d.rect(Rect::new(p.x + x, y, w, 1.0), c)
+                .tag("lighthouse", n);
+        }
+        up += 1.0;
+    }
+    d.rect(Rect::new(p.x - 2.0, p.y + 1.0, 4.0, 6.0), WOOD0)
         .tag("lighthouse", n);
-    d.circle(p, 16.0, WHITE).tag("lighthouse", n);
-    d.circle(p, 13.0, ROOF2).tag("lighthouse", n);
-    d.circle(p, 10.0, WHITE).tag("lighthouse", n);
-    d.circle(p, 7.0, ROOF1).tag("lighthouse", n);
-    d.circle(p, 5.0, STONE0).tag("lighthouse", n);
-    d.circle(p, 4.0, STONE2).tag("lighthouse", n);
+    d.rect(Rect::new(p.x - 1.0, p.y - 14.0, 2.0, 3.0), INK)
+        .tag("lighthouse", n);
+    // The gallery, the lamp behind its glass, and the cap.
+    let g = p.y + 6.0 - tall;
+    d.rect(Rect::new(p.x - 8.0, g - 1.0, 16.0, 2.0), STONE0)
+        .tag("lighthouse", n);
+    d.rect(Rect::new(p.x - 8.0, g - 4.0, 16.0, 1.0), STONE1)
+        .tag("lighthouse", n);
     let lamp = if w.night() || (w.tick / 30).is_multiple_of(2) {
         FIRE2
     } else {
         FIRE1
     };
-    d.circle(p, 2.0, lamp).tag("lighthouse", n);
+    d.rect(Rect::new(p.x - 4.0, g - 8.0, 8.0, 7.0), lamp)
+        .tag("lighthouse", n);
+    for x in [-4.0, -1.0, 3.0] {
+        d.rect(Rect::new(p.x + x, g - 8.0, 1.0, 7.0), STONE0)
+            .tag("lighthouse", n);
+    }
+    for (i, half) in [5.0f32, 5.0, 4.0, 2.0].into_iter().enumerate() {
+        d.rect(
+            Rect::new(p.x - half, g - 9.0 - i as f32, half * 2.0, 1.0),
+            if i == 0 { ROOF0 } else { ROOF1 },
+        )
+        .tag("lighthouse", n);
+    }
+    d.rect(Rect::new(p.x - 3.0, g - 11.0, 2.0, 1.0), ROOF3)
+        .tag("lighthouse", n);
+    d.rect(Rect::new(p.x - 0.5, g - 15.0, 1.0, 3.0), STONE0)
+        .tag("lighthouse", n);
     // The keeper's cottage beside it.
-    let (_, dir) = bank_at(w, n, lx);
-    house(
-        d,
-        Rect::new(p.x + 26.0, p.y + dir * 10.0 - 9.0, 24.0, 18.0),
-        7,
-    );
+    house(w, d, Rect::new(p.x + 26.0, p.y - 12.0, 24.0, 19.0), 7);
 }
 
 /// The old mill: a stone house on the bank and its wheel turning in the water.
@@ -606,20 +756,7 @@ fn mill(w: &World, d: &mut DrawList, n: u32, lx: f32) {
     let (bank, dir) = bank_at(w, n, lx);
     // The mill house, back from the water.
     let r = Rect::new(lx + 14.0, bank + dir * 30.0 - 14.0, 34.0, 28.0);
-    d.rect(Rect::new(r.x + 3.0, r.y + 3.0, r.w, r.h), INK)
-        .blend(Blend::Darker)
-        .tag("mill", n);
-    d.rect(r, STONE2).tag("mill", n);
-    for k in 0..4 {
-        let y = r.y + 3.0 + k as f32 * 7.0;
-        d.rect(Rect::new(r.x, y, r.w, 1.0), STONE1).tag("mill", n);
-    }
-    d.rect(Rect::new(r.x - 2.0, r.y - 2.0, r.w + 4.0, 12.0), ROOF1)
-        .tag("mill_roof", n);
-    d.rect(Rect::new(r.x - 2.0, r.y - 2.0, r.w + 4.0, 2.0), ROOF2)
-        .tag("mill_roof", n);
-    d.rect(Rect::new(r.x + 14.0, r.bottom() - 10.0, 6.0, 10.0), WOOD1)
-        .tag("mill", n);
+    house(w, d, r, 33);
     // Sacks of flour by the door.
     for k in 0..3 {
         let p = vec2(r.x + 4.0 + k as f32 * 4.0, r.bottom() + 3.0);
@@ -701,9 +838,7 @@ fn ferry(w: &World, d: &mut DrawList, n: u32, lx: f32) {
         0.0
     };
     let p = vec2(c.x - 1.0 + pull, r.y + 2.0);
-    d.circle(p, 2.5, CLOTH1).tag("ferryman", n);
-    d.circle(p + vec2(0.0, -1.0), 1.5, Color::hex(0xd59a6a))
-        .tag("ferryman", n);
+    crate::wildlife::person(d, p, 46 + n, None, 0.0, "ferryman", n);
 }
 
 /// Where the festival's lanterns float now: drifting downstream across the
@@ -762,10 +897,8 @@ fn lanterns(w: &World, d: &mut DrawList, n: u32, lx: f32) {
             }
             if k % 5 == 2 {
                 let p = fl(vec2(x + 3.0, y + dir * 10.0));
-                let shirt = [CLOTH1, LEAF3, ROOF2, WATER4][(k % 4) as usize];
-                d.circle(p, 2.5, shirt).tag("watcher", n * 64 + k);
-                d.circle(p + vec2(0.0, -1.0), 1.5, Color::hex(0xd59a6a))
-                    .tag("watcher", n * 64 + k);
+                let look = (roll(n, 900 + k) * 997.0) as u32;
+                crate::wildlife::person(d, p, look, None, 0.0, "watcher", n * 64 + k);
             }
         }
         x += 8.0;

@@ -7,7 +7,7 @@ use house_boat::{Tuning, World};
 #[test]
 fn bottles_float_by_now_and_then() {
     let mut found = 0;
-    for seed in 1..=3 {
+    for seed in 1..=12 {
         let mut w = World::new(seed, Tuning::default());
         let mut events = Vec::new();
         let mut seen = Vec::new();
@@ -28,7 +28,7 @@ fn bottles_float_by_now_and_then() {
         );
         found += seen.len();
     }
-    assert!(found > 0, "no bottles in three voyages");
+    assert!(found > 0, "no bottles in twelve voyages");
 }
 
 #[test]

@@ -17,14 +17,7 @@ fn long_boat_before_rapids(seed: u64, cols: i32, rows: i32) -> Option<World> {
     for col in 6..6 + cols {
         for row in 3..3 + rows {
             if !w.boat.has(0, col, row) {
-                w.boat.cells.push(BoatCell {
-                    floor: 0,
-                    col,
-                    row,
-                    room: Room::Deck,
-                    leak: 0,
-                    fill: 0,
-                });
+                w.boat.cells.push(BoatCell::new(0, col, row, Room::Deck));
             }
         }
     }

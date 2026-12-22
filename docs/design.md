@@ -10,7 +10,7 @@ A casual survival game about a houseboat that only ever drifts downstream. You s
 
 ## The view
 
-- Top-down, 640×360 canvas, pixel-crisp primitives (rects, circles, noise, gradients) and small sprites for people. The window shows it ×2 at 1280×720.
+- Top-down and a little from the south, 640×360 canvas, pixel art in one palette with the light from the top left: walls, banks and the hull show their near side. The window shows it ×2 at 1280×720.
 - The river flows left to right. The camera keeps the boat about a third of the way in from the left, so most of the screen is what is coming.
 - The boat is a grid of cells. Floors above the deck are drawn a few pixels higher with a shadow under them, so a tall boat reads as tall. In build mode `{b}` or a floor's tab shows one floor, with the floors above it lifted away and the floors under it shaded.
 
@@ -67,7 +67,9 @@ After mile 13 the landmarks come round again, spaced wider, with small changes.
 ## Crew
 
 - Each crew member has a name, food, water and rest from 0 to 1, and a mood made from them plus comfort (lanterns, beds, a stove on cold nights).
-- Jobs are picked by a simple priority each time someone is free: drink or eat if low; sleep if tired or at night with a bed; repair a leak; carry goods to a piece marked out or build one whose goods are all there (a piece nobody is on calls them off the rail, and off the rods once a fish is in); throw the hook at flotsam nearby; tend a planter; fish at a fishing spot (with the larder full, one may still sit at a rod of an afternoon and let the catch go); go ashore at a stop or into town; idle and look at the view.
+- Jobs are picked by a simple priority each time someone is free: drink or eat if low; sleep if tired or at night with a bed; repair a leak; carry goods to a piece marked out or build one whose goods are all there (a piece nobody is on calls them off the rail, and off the rods once a fish is in); throw the hook at flotsam nearby; tend a planter; fish at a fishing spot (with the larder full, one may still sit at a rod of an afternoon and let the catch go); go ashore at a stop or into town; a chore; a pastime; now and then just the view.
+- Chores come from the state of the boat, so there is a reason to see for each. Boots dirty the boards they walk over, mud comes back from the bank and scales from the rods, leaves fall in autumn and snow in winter, and the rain washes what lies under the open sky; past a point someone mops or sweeps, board by board. A bed slept in wants making, a planter watering, a lantern wiping before the evening, the stove raking out, the net and the stores a look every few days, and on a fine day outside winter the washing goes out and comes in. A chore never builds, buys or uses anything up.
+- Pastimes fill the slow stretches: reading, whittling, cards (patience till someone sits down opposite), feet in the river, the spyglass, a nap, a fuss of the dog. Which ones depends on the hour, the season and the weather; each of the crew has a favorite, and nobody does the same twice running. Needs, leaks, building, a stop at the bank and the evening tune all call them away.
 - The boat starts with a small stove. A meal fills more when cooked, and a stove cooks for four: past that, the meals fill less till there is another.
 - New crew join at landmarks and, rarely, from rescued castaways on the river. The crew size is limited by beds plus one.
 
@@ -141,7 +143,7 @@ Slots (3). The game saves at each dawn and after each landmark. A save keeps the
 | Is there a way to stop? | An anchor ({b} or its button): holds the boat still for up to a minute, to finish building or wait out a storm. |
 | What happens at the low bridge if the boat is too tall? | The top floors fold down to pass and unfold after. No loss. |
 | Does time pass while the game is closed? | No. The engine has no clock, so watching happens only while the window is open. |
-| Pixel art or flat vector art? | Pixel-crisp primitives at 640×360 with small sprites, drawn by code. |
+| Pixel art or flat vector art? | Pixel art at 640×360: sprites for trees, rocks, plants and the boat's rooms, made by a script from rows of keys and noise, and the rest drawn by code in the same palette. |
 | Which key is the rod, and where does the log go? (2026-12-18) | `{a}` is the rod, as the one button on every controller. The log moved to `{shift}` (X on a pad, a Shift button on touch) as a book with pages. |
 | Can a cast land on the bank? | No. However hard it is thrown it lands short of the bank, and the float drifts in as the river narrows; a full meter is a long cast that brings up bigger fish. |
 | Does fishing stop the boat? | No. The helm takes over after ten seconds as ever, and the camera does not go to watching while a line is out. |
@@ -160,4 +162,5 @@ Slots (3). The game saves at each dawn and after each landmark. A save keeps the
 | Can the player speed time up? (2026-12-19) | No. The owner took the fast-forward out as against the calm of the game: one step a frame, always. |
 | Where do goods come from? (2026-12-19) | Mostly stops at the bank, as the owner asked: berries, trees to chop, reeds. The river still brings scrap, water and a little of the rest, and each fork's way still brings its own good. |
 | How many go ashore, and for how long? | Up to three, a load of 4 each a trip, going again till the patch is bare, the good is full, 90 s have gone, or nobody has been free for 12 s. Those low on food, water or rest come back. |
+| Do chores do anything for the boat? (2026-12-21) | Hardly: they are there to watch. A watered planter grows a fortieth of a day further and a nap rests a little; a dirty deck costs nothing but its looks. |
 | When does the helm stop by itself? | Left alone, between 6:00 and 20:00, for a good under 70% of its room (90% for food), not within 15 s of the last stop, not near a landmark or with a steamer by. `shore.auto = false` in tuning.toml turns it off. |
