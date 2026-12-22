@@ -125,6 +125,38 @@ pub struct BoatCell {
     pub leak: u8,
     /// A count a room keeps: a planter's growth, a barrel's water.
     pub fill: u32,
+    /// How dirty the boards are, 0 clean; on a bed, whether it is unmade.
+    #[serde(default)]
+    pub dirt: u8,
+    /// Steps till the boards dry from the mop.
+    #[serde(default)]
+    pub wet: u16,
+    /// The day someone last saw to it (a planter watered, a lantern wiped, the
+    /// washing hung out); 0 never.
+    #[serde(default)]
+    pub tended: u32,
+}
+
+impl BoatCell {
+    /// A sound, clean cell.
+    pub fn new(floor: u8, col: i32, row: i32, room: Room) -> BoatCell {
+        BoatCell {
+            floor,
+            col,
+            row,
+            room,
+            leak: 0,
+            fill: 0,
+            dirt: 0,
+            wet: 0,
+            tended: 0,
+        }
+    }
+
+    /// Its place on the boat: floor, column, row.
+    pub fn spot(&self) -> (u8, i32, i32) {
+        (self.floor, self.col, self.row)
+    }
 }
 
 /// The boat on the water.
@@ -153,14 +185,7 @@ impl Boat {
         let mut cells = Vec::new();
         for col in 6..11 {
             for row in 3..6 {
-                cells.push(BoatCell {
-                    floor: 0,
-                    col,
-                    row,
-                    room: Room::Deck,
-                    leak: 0,
-                    fill: 0,
-                });
+                cells.push(BoatCell::new(0, col, row, Room::Deck));
             }
         }
         let mut boat = Boat {
@@ -196,6 +221,9 @@ impl Boat {
         if let Some(cell) = self.cell_mut(floor, col, row) {
             cell.room = room;
             cell.fill = 0;
+            cell.dirt = 0;
+            cell.wet = 0;
+            cell.tended = 0;
         }
     }
 

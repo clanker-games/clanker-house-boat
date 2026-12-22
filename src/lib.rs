@@ -12,6 +12,8 @@ pub const LANDED_GAP: u64 = 12;
 pub mod boat;
 pub mod boat_draw;
 pub mod build;
+pub mod chores;
+pub mod chores_draw;
 pub mod colors;
 pub mod country_draw;
 pub mod crew;
@@ -51,7 +53,7 @@ use serde::{Deserialize, Serialize};
 
 use boat::{Boat, BoatTuning, Knock, Room};
 use build::{BuildMode, BuildTuning, Refusal, Tool};
-use crew::{CrewTuning, Deed, Member};
+use crew::{CrewTuning, Deed, Job, Member};
 use flotsam::{Flotsam, FlotsamTuning, Kind};
 use river::River;
 use stores::{Good, Stores};
@@ -296,6 +298,12 @@ pub enum Event {
     Repaired { who: u32 },
     /// A crew member picked a planter.
     Harvested { who: u32 },
+    /// A crew member finished a chore; for boards, each one.
+    Chore { who: u32, chore: chores::Chore },
+    /// A stroke of the mop, or of the broom.
+    Rubbed { mop: bool, x: f32, y: f32 },
+    /// A crew member began a pastime.
+    Pastime { who: u32, pastime: chores::Pastime },
     /// A new crew member came aboard.
     Joined { who: u32 },
     /// A new day began, with its weather.
@@ -401,6 +409,9 @@ pub struct World {
     /// through; 0 when awake.
     #[serde(default)]
     pub woke: u32,
+    /// The step the log last told of a chore or a pastime.
+    #[serde(default)]
+    pub idle_told: u64,
     /// How many of the newest bottle notes the open log has paged past.
     #[serde(default)]
     pub journal_skip: u32,
@@ -1694,6 +1705,7 @@ impl World {
         for m in &mut self.crew {
             crew::settle(m, &self.boat);
         }
+        chores::hold_the_dog(self);
         let night = self.night();
         if let Some(p) = &mut self.pet {
             p.step(&self.boat, &mut self.rng, night);
@@ -1850,7 +1862,9 @@ impl World {
                 }
             }
         }
+        chores::weather_the_deck(self);
         // The crew.
+        let today = chores::Today::of(self);
         let caps = stores::caps(&self.boat);
         let night = self.night();
         let evening = self.evening();
@@ -1899,6 +1913,7 @@ impl World {
                 keep: plans::keep(&self.tuning.build),
                 crew: self.crew.len(),
                 afternoon,
+                today,
             };
             let m = &mut self.crew[i];
             let who = m.id;
@@ -1942,6 +1957,23 @@ impl World {
                 Some(Deed::Hammered) => {
                     let at = m.world(&self.boat);
                     events.push(Event::Hammered { x: at.x, y: at.y });
+                }
+                Some(Deed::Rubbed(c)) => {
+                    let at = m.world(&self.boat);
+                    events.push(Event::Rubbed {
+                        mop: c == chores::Chore::Scrub,
+                        x: at.x,
+                        y: at.y,
+                    });
+                    chores::tell(self, who, Job::Chore(c));
+                }
+                Some(Deed::Did(chore)) => {
+                    events.push(Event::Chore { who, chore });
+                    chores::tell(self, who, Job::Chore(chore));
+                }
+                Some(Deed::SatDown(pastime)) => {
+                    events.push(Event::Pastime { who, pastime });
+                    chores::tell(self, who, Job::Pastime(pastime));
                 }
                 Some(Deed::StruckUp) => {
                     events.push(Event::Tune { who });
@@ -2367,6 +2399,7 @@ impl Game for World {
             stops: 0,
             journal: false,
             woke: 0,
+            idle_told: 0,
             journal_skip: 0,
             steamer: None,
             steamer_mile: traffic::FIRST_MILE,
@@ -2421,6 +2454,8 @@ impl Game for World {
             Event::Planned { .. } => "planned",
             Event::Delivered { .. } => "delivered",
             Event::Hammered { .. } => "hammer",
+            Event::Rubbed { mop: true, .. } => "mop",
+            Event::Rubbed { mop: false, .. } => "broom",
             Event::Knocked { .. } => "knocked",
             Event::Iced { .. } => "iced",
             Event::Fish { .. } => "fish",
@@ -2470,6 +2505,8 @@ impl Game for World {
             Event::Mile { .. }
             | Event::Repaired { .. }
             | Event::Harvested { .. }
+            | Event::Chore { .. }
+            | Event::Pastime { .. }
             | Event::Tune { .. } => return None,
         })
     }
@@ -2487,6 +2524,7 @@ impl Game for World {
             | Event::Run { x, y }
             | Event::Gull { x, y }
             | Event::Delivered { x, y }
+            | Event::Rubbed { x, y, .. }
             | Event::Hammered { x, y } => Some((x, y)),
             _ => None,
         }

@@ -1594,12 +1594,8 @@ fn build_overlay(w: &World, d: &mut DrawList) {
         match tool {
             Tool::Room(room) => {
                 let cell = crate::boat::BoatCell {
-                    floor: f,
-                    col,
-                    row,
-                    room,
-                    leak: 0,
                     fill: 1200,
+                    ..crate::boat::BoatCell::new(f, col, row, room)
                 };
                 crate::boat_draw::room(w, d, r, &cell);
             }
@@ -1768,14 +1764,7 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
         let cell_r = Rect::new(r.x + 2.0, r.y + 5.0, 16.0, 16.0);
         match tool {
             Tool::Hull => {
-                let cell = crate::boat::BoatCell {
-                    floor: f,
-                    col: 3,
-                    row: 1,
-                    room: Room::Deck,
-                    leak: 0,
-                    fill: 0,
-                };
+                let cell = crate::boat::BoatCell::new(f, 3, 1, Room::Deck);
                 crate::boat_draw::deck(d, cell_r, &cell, f.min(1));
             }
             Tool::Room(room) => {
@@ -1786,12 +1775,8 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
                     cell_r
                 };
                 let cell = crate::boat::BoatCell {
-                    floor: f,
-                    col: 0,
-                    row: 0,
-                    room,
-                    leak: 0,
                     fill: 1200,
+                    ..crate::boat::BoatCell::new(f, 0, 0, room)
                 };
                 if room == Room::Cabin {
                     crate::boat_draw::roof(d, &w.boat, &cell, cell_r);

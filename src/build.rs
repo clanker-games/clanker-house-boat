@@ -321,14 +321,8 @@ pub fn build(boat: &mut Boat, stores: &mut Stores, tool: Tool, floor: u8, col: i
 pub fn put(boat: &mut Boat, tool: Tool, floor: u8, col: i32, row: i32) {
     match tool {
         Tool::Hull => {
-            boat.cells.push(crate::boat::BoatCell {
-                floor,
-                col,
-                row,
-                room: Room::Deck,
-                leak: 0,
-                fill: 0,
-            });
+            boat.cells
+                .push(crate::boat::BoatCell::new(floor, col, row, Room::Deck));
             // Keep the cells in a fixed order: floor, row, col.
             boat.cells.sort_by_key(|c| (c.floor, c.row, c.col));
         }
