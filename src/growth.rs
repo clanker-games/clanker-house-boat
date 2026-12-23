@@ -385,6 +385,15 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
         ));
     }
     let tick = w.tick;
+    let common = crate::pairs::Pair::CommonRoom;
+    let tables: Vec<_> = (w.boat.cells.iter())
+        .map(|c| c.spot())
+        .filter(|&s| crate::pairs::partner(&w.boat, common, s).is_some())
+        .collect();
+    let near = |t: &crate::crew::Spot, m: &Member| {
+        let (f, c, r) = m.cell();
+        t.0 == f && (t.1 - c).abs() <= 2 && (t.2 - r).abs() <= 2
+    };
     let crew = &w.crew;
     let bonds = &mut w.growth.bonds;
     for i in 0..crew.len() {
@@ -396,8 +405,9 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
             }
             let merry =
                 [a, b].map(|m| crate::cooking::helped(m, tick, crate::cooking::Perk::Merry));
-            // Over a merry meal it comes a little faster.
-            let n = n + n * (merry[0] + merry[1]) / 100;
+            // Over a merry meal it comes a little faster, and by a lit table.
+            let cosy = a.floor == b.floor && tables.iter().any(|t| near(t, a) && near(t, b));
+            let n = n + n * (merry[0] + merry[1] + if cosy { 50 } else { 0 }) / 100;
             let (x, y) = (a.id.min(b.id), a.id.max(b.id));
             let k = match bonds.iter().position(|o| o.a == x && o.b == y) {
                 Some(k) => k,

@@ -601,7 +601,10 @@ pub fn best_spot(boat: &Boat, river: &River, tool: Tool) -> Option<(u8, i32, i32
         } else {
             -edge * 10
         } - c.col
-            - i32::from(c.floor) * 20;
+            - i32::from(c.floor) * 20
+            // Where it would work with another piece, and not wake anybody.
+            + 12 * crate::pairs::would_make(boat, room, c.spot()).len() as i32
+            - 12 * crate::pairs::would_wake(boat, room, c.spot()).len() as i32;
         if best.is_none_or(|b| score > b.0) {
             best = Some((score, c.floor, c.col, c.row));
         }

@@ -109,7 +109,7 @@ fn holds(w: &World, why: Why) -> bool {
     let crew = w.crew.len();
     match why {
         Why::NoBed => b.count(Room::Bed) < crew,
-        Why::Stove => b.count(Room::Stove) * STOVE_FEEDS < crew.max(1),
+        Why::Stove => crate::pairs::fed(&b) < crew.max(1),
         Why::Full(g) => w.stores.get(g) >= caps.get(g) && stores::caps(&b).get(g) <= caps.get(g),
         Why::Water => {
             w.stores.water * 4 < caps.water && b.count(Room::Barrel) < 1 + crew.div_ceil(2)

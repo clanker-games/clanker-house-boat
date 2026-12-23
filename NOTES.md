@@ -18,9 +18,12 @@ v0.3, dated today, and commits nothing. -->
 - Cooking: twice a day whoever is best at the stove cooks a potful, calls everyone, and they sit down with a bowl. Fish, berries and greens from the planters make different dishes, and each does those who eat it some good for half a day: the fish bite sooner, they build faster, tire less, and so on.
 - Twelve dishes, three known from the start. Towns sell recipes, a cook who rides along shows the crew one, and a crew member who gets good at the stove works out a few of their own.
 - A new piece, the TABLE: the crew eat round it.
+- Rooms that work together: nine pairs of pieces do more side by side than apart. A stove beside a table cooks for two more, a planter beside a barrel grows faster, a guest bunk beside a lantern earns bigger tips, and a bed well away from the noise rests whoever sleeps in it better.
 
 ## Interface
 
+- Build mode draws a chain between pieces that work together, and shows what the piece in hand would make where you hold it.
+- The book has a BOAT page: every pair of rooms that work together, what it does, and which the boat has.
 - The book has a COOK page: what the larder is made of, every dish with what goes in it and what it does, and a way to ask for one.
 - The book has a CREW page: how good each of them is at what, and who their friends are.
 - The book has a FARES page: who and what is aboard, where they are bound, what they pay, and who waits at the next town. Say there if you would rather leave passengers or parcels on the quay. The map flags the towns they are for.

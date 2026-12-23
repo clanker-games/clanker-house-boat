@@ -240,3 +240,9 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 - Three-hour idle runs with the line marked out (seeds 1, 5, 9): 88 to 90 potfuls, six to eleven different dishes; fish 192 to 217 (215 to 230 on main), tunes 47 to 58 (46 to 53), nobody out of food or water for more than 0.09% of the time.
 - To keep the other pastimes: the washing comes in from 14:30, and someone at a quiet pastime may get up to join a lone card player.
 - Check: tests/cooking.rs (12: the larder adding up, a potful and a bowl each, what is picked, no stove, no dearer than eating plain, the perks, every recipe found within eight towns, buying, working one out, the page, the save).
+
+### M37. Rooms that work together
+
+- `src/pairs.rs`: nine `Pair`s worked out from the cells each time (`partner`, `all`, `would_make`, `would_wake`), the log's word the first time the boat has each kind, and `src/pairs_draw.rs`: the chains in build mode, the bar's line and the BOAT page. `build::best_spot` leans toward a place that makes a pair.
+- Three-hour idle runs with the line marked out (seeds 1, 5, 9): as M36, but 202 to 215 planters picked where it was 109 to 133, since two of them now go up by a barrel; the stores are as full.
+- Check: tests/pairs.rs (11).

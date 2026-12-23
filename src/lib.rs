@@ -37,6 +37,8 @@ pub mod map;
 pub mod milestones;
 pub mod moor;
 pub mod nature_draw;
+pub mod pairs;
+pub mod pairs_draw;
 pub mod pet;
 pub mod plans;
 pub mod river;
@@ -203,6 +205,8 @@ pub enum Event {
     SetDown { fare: u32, tip: u32 },
     /// One of the crew took up a parcel on a quay.
     Loaded { x: f32, y: f32 },
+    /// Two rooms work together that did not before.
+    Paired { x: f32, y: f32 },
     /// A potful is ready.
     Cooked { who: u32, dish: cooking::Dish },
     /// The crew learned to make a dish.
@@ -459,6 +463,10 @@ pub struct World {
     /// The larder, the recipes and the pot on the stove.
     #[serde(default)]
     pub kitchen: cooking::Kitchen,
+    /// The kinds of rooms that work together the log has told of, as bits of
+    /// `pairs::Pair::ALL`; `None` until the first look.
+    #[serde(default)]
+    pub pairs: Option<u32>,
     /// The wedding on deck, once it has been.
     #[serde(default)]
     pub wedding: Option<wedding::Wedding>,
@@ -539,10 +547,12 @@ pub enum BookPage {
     Crew,
     /// The larder, the recipes and what to cook next.
     Cook,
+    /// The rooms that work together.
+    Boat,
 }
 
 impl BookPage {
-    pub const ALL: [BookPage; 7] = [
+    pub const ALL: [BookPage; 8] = [
         BookPage::Map,
         BookPage::Log,
         BookPage::Fish,
@@ -550,6 +560,7 @@ impl BookPage {
         BookPage::Fares,
         BookPage::Crew,
         BookPage::Cook,
+        BookPage::Boat,
     ];
 
     pub fn turn(self, by: i32) -> BookPage {
@@ -1546,6 +1557,9 @@ impl World {
     pub fn help(&self) -> crew::Help {
         let mut h = crew::Help::default();
         fares::help(self, &mut h);
+        if pairs::count(&self.boat, pairs::Pair::Workshop) > 0 {
+            h.craft += 15;
+        }
         h
     }
 
@@ -1821,6 +1835,7 @@ impl World {
         }
         growth::step(self, events);
         cooking::step(self);
+        pairs::step(self, events);
         wedding::step(self, events);
         birthday::step(self, events);
         milestones::step(self, events);
@@ -1921,8 +1936,20 @@ impl World {
         // Planters grow, faster up in the sun.
         let green = fares::green(self);
         let step = crew::steps_at(self.tick, green);
+        // Those with a barrel beside them are watered as they need it.
+        let watered = crew::steps_at(self.tick, green + 25);
+        let garden: Vec<crew::Spot> = (self.boat.cells.iter())
+            .filter(|c| c.room == Room::Planter && c.fill < crew::GROWN)
+            .map(|c| c.spot())
+            .filter(|&s| pairs::partner(&self.boat, pairs::Pair::Garden, s).is_some())
+            .collect();
         for c in &mut self.boat.cells {
             if c.room == Room::Planter && c.fill < crew::GROWN {
+                let step = if garden.contains(&c.spot()) {
+                    watered
+                } else {
+                    step
+                };
                 let sun = if c.floor > 0 { 2 } else { 1 };
                 let rain = if weather.wet() { 1 } else { 0 };
                 let per = crew::GROWN as f32 / t.grow_steps.max(1) as f32;
@@ -2534,6 +2561,7 @@ impl Game for World {
             landed_sound: 0,
             growth: growth::Growth::default(),
             kitchen: cooking::Kitchen::default(),
+            pairs: None,
             wedding: None,
             rod: fish::Rod::default(),
             book: fish::Book::default(),
@@ -2630,7 +2658,7 @@ impl Game for World {
             Event::Sold { .. } | Event::Restocked { .. } => "coins",
             Event::SetDown { .. } | Event::HandedIn { .. } => "coins",
             Event::Boarded { .. } | Event::Friends { .. } => "joined",
-            Event::Grew { .. } | Event::Recipe { .. } => "traded",
+            Event::Grew { .. } | Event::Recipe { .. } | Event::Paired { .. } => "traded",
             Event::Cooked { .. } => "supper",
             Event::Loaded { .. } => "delivered",
             Event::Egg { .. } => "picked",
@@ -2683,6 +2711,7 @@ impl Game for World {
             | Event::Moored { x, y, .. }
             | Event::Loaded { x, y }
             | Event::Egg { x, y }
+            | Event::Paired { x, y }
             | Event::Steamer { x, y }
             | Event::Plop { x, y }
             | Event::Bite { x, y }

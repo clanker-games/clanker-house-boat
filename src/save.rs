@@ -77,6 +77,8 @@ pub struct Kept {
     pub growth: crate::growth::Growth,
     #[serde(default)]
     pub kitchen: crate::cooking::Kitchen,
+    #[serde(default)]
+    pub pairs: Option<u32>,
     /// The pieces marked out and not yet up.
     #[serde(default)]
     pub plans: Vec<crate::plans::Plan>,
@@ -142,6 +144,7 @@ impl Kept {
             fares: w.fares.clone(),
             growth: w.growth.clone(),
             kitchen: w.kitchen.clone(),
+            pairs: w.pairs,
             plans: w.plans.clone(),
             plan_ids: w.plan_ids,
             moor: w.moor,
@@ -184,6 +187,7 @@ impl Kept {
         w.fares = self.fares;
         w.growth = self.growth;
         w.kitchen = self.kitchen;
+        w.pairs = self.pairs;
         w.plans = self.plans;
         w.plan_ids = self.plan_ids;
         w.moor = self.moor;

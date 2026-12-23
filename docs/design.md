@@ -64,6 +64,12 @@ After mile 13 the landmarks come round again, spaced wider, with small changes.
 - The crew ask for what the boat lacks: a bed when someone slept on the boards, another stove when one cannot cook for everyone (a stove cooks for four), a crate when a good has no room, a barrel or a planter when water or food runs low, hull when there is hardly room to stand, a lantern for the evenings. An ask shows in the log and as a bubble over who asked, and marks the BUILD button and the piece on the bar; build mode opens on the newest ask with the cursor where it would go. Marking one out answers it; it also goes once what it was about has passed.
 - A bigger boat is heavier and drifts the same speed but steers slower. Wider boats need wider water; bumping a bank or rock damages a hull cell, which then leaks until repaired.
 
+### Rooms that work together
+
+- Two pieces are a pair when they touch on the same floor, corners too, so there is still room to walk. Nothing is worse for being apart; a pair only adds.
+- Galley (stove, table): cooks for two more. Cook's larder (stove, pantry): cooking a good quarter quicker. Kitchen garden (planter, barrel): grows a quarter faster. Livewell (fishing spot, barrel): fish 15% sooner there. Workshop (workbench, woodpile): building and mending 15% faster. Common room (table, lantern): friends made half as fast again round it. Guest room (guest bunk, lantern): the trip is better, so the tip is bigger. Crow's nest (sail, lookout): the sail pulls half as hard again. Quiet bed: no workbench, stove, rods or stairs within two cells: a quarter more rest.
+- In build mode a chain links each pair on the floor, and the piece in hand shows what it would make, or which quiet bed it would wake. When the crew ask for a piece, the cursor starts where it would work with another.
+
 ## Crew
 
 - Each crew member has a name, food, water and rest from 0 to 1, and a mood made from them plus comfort (lanterns, beds, a stove on cold nights).
@@ -193,3 +199,5 @@ Slots (3). The game saves at each dawn and after each landmark. A save keeps the
 | Who does what? | The best at it, mostly: the others leave it to them while they are free, and do it anyway when they are not. The player is not asked to assign work. |
 | Does the player cook? (2026-12-23) | No, the crew do, as they do all upkeep. The player builds stoves and tables, buys recipes, and may ask for a dish. |
 | Can cooking go wrong or run the food out? | No. A potful takes no more food than eating plain, nothing burns, and leftovers go back in the larder. |
+| Must pairs share an edge? (2026-12-23) | No, a corner will do: pieces that cannot be walked over would wall in the deck otherwise. |
+| Does a noisy bed cost anything? | No. It rests as beds always have; a quiet one rests better. |

@@ -328,7 +328,7 @@ pub fn can_cook(w: &World, d: Dish, bowls: u32) -> bool {
 
 /// How many a potful feeds: everyone aboard, as far as the stoves go.
 pub fn bowls(w: &World) -> u32 {
-    let feeds = w.boat.count(Room::Stove) * crate::asks::STOVE_FEEDS;
+    let feeds = crate::pairs::fed(&w.boat);
     w.aboard().count().min(feeds) as u32
 }
 
@@ -619,9 +619,10 @@ pub fn comes(m: &Member, pot: &Pot, tick: u64) -> bool {
     m.food < 0.35 || (tick < pot.at + CALL && m.food < 0.85)
 }
 
-/// Steps the cook stirs before it is done.
-pub fn takes(m: &Member) -> u32 {
-    COOKS * 100 / pace(m, Skill::Cooking)
+/// Steps the cook stirs before it is done: fewer for a good one, and with a
+/// pantry at hand.
+pub fn takes(m: &Member, pantry: bool) -> u32 {
+    COOKS * 100 / (pace(m, Skill::Cooking) + if pantry { 40 } else { 0 })
 }
 
 /// A bowl for `m`: it fills them, and does them the good the dish does.

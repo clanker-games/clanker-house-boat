@@ -34,6 +34,20 @@ pub const ALL: &[Milestone] = &[
     ("A passenger seen safely home", |w| w.fares.carried >= 1),
     ("Ten parcels delivered", |w| w.fares.delivered >= 10),
     ("Twenty-five passengers", |w| w.fares.carried >= 25),
+    ("A hundred potfuls cooked", |w| w.kitchen.pots >= 100),
+    ("Every recipe known", |w| {
+        w.kitchen.known.len() >= crate::cooking::Dish::learned().len()
+    }),
+    ("A master of a trade aboard", |w| {
+        w.crew.iter().any(|m| {
+            m.skills
+                .best()
+                .is_some_and(|(_, l)| l >= crate::growth::TOP)
+        })
+    }),
+    ("Six kinds of rooms that work together", |w| {
+        w.pairs.is_some_and(|k| k.count_ones() >= 6)
+    }),
 ];
 
 /// The milestones reached, as bits of `ALL`.

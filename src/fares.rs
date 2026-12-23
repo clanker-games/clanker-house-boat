@@ -1021,6 +1021,13 @@ fn enjoy(w: &mut World) {
         let mut gain = 0.0;
         if in_bunk {
             gain += 0.5;
+            // A lantern to read by, and no work next door.
+            let s = m.cell();
+            for p in [crate::pairs::Pair::GuestRoom, crate::pairs::Pair::QuietBed] {
+                if crate::pairs::partner(&w.boat, p, s).is_some() {
+                    gain += 0.4;
+                }
+            }
         }
         if settled && m.job == Job::Gather {
             gain += 1.6;

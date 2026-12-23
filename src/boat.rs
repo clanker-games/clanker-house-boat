@@ -341,9 +341,11 @@ impl Boat {
         self.cells.len() as f32
     }
 
-    /// Sails on the boat.
-    pub fn sails(&self) -> u32 {
-        self.count(Room::Sail) as u32
+    /// What the sails on the boat pull, in sails: half as much again for one
+    /// set from a lookout beside it.
+    pub fn sails(&self) -> f32 {
+        let watched = crate::pairs::count(self, crate::pairs::Pair::Crosstrees);
+        self.count(Room::Sail) as f32 + 0.5 * watched as f32
     }
 }
 
@@ -495,7 +497,7 @@ pub fn drift(boat: &mut Boat, river: &River, steer: f32, current: f32, t: &BoatT
 
     let hull = boat.hull_rect();
     let leak = (boat.leaks() as f32 * t.leak_drag).min(0.6);
-    let speed = ((current * river.current(hull.center().x) + boat.sails() as f32 * t.sail_push)
+    let speed = ((current * river.current(hull.center().x) + boat.sails() * t.sail_push)
         * (1.0 - leak))
         .max(0.0);
     boat.vx = speed;

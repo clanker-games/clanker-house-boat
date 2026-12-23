@@ -9,6 +9,7 @@ use crate::boat::{Boat, CELL, FLOORS, GRID_H, GRID_W, Room};
 use crate::chores::{self, Chore, Pastime, Today};
 use crate::cooking::{self, Dish, Perk, Pot};
 use crate::growth::{self, Bond, Skill, Skills};
+use crate::pairs::{self, Pair};
 use crate::plans::{Plan, minus, total};
 use crate::stores::{Good, Stores};
 
@@ -452,7 +453,12 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
     // A good fisher waits less long, and so does one beside a friend.
     let quick = growth::pace(m, Skill::Fishing)
         + growth::company(m, others, ship.bonds)
-        + cooking::helped(m, ship.tick, Perk::Keen);
+        + cooking::helped(m, ship.tick, Perk::Keen)
+        + if m.job == Job::Fish && pairs::partner(ship.boat, Pair::Livewell, m.target).is_some() {
+            15
+        } else {
+            0
+        };
     let fish_every = (t.fish_every * 100 / quick).max(1);
     // Asleep, hunger and thirst come on at a third of the rate.
     let slow = if m.job == Job::Sleep && m.arrived() {
@@ -473,6 +479,12 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
             bed.dirt = 1;
         }
         let gain = match in_bed {
+            // Away from the noise they sleep better.
+            Some(Room::Bed | Room::Bunk)
+                if pairs::partner(ship.boat, Pair::QuietBed, (f, c, r)).is_some() =>
+            {
+                1.25
+            }
             Some(Room::Bed | Room::Bunk) => 1.0,
             Some(Room::Cabin) => 0.8,
             _ => 0.5,
@@ -637,7 +649,7 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
         Job::Eat => {
             // A stove cooks for a few: with more aboard than the stoves feed,
             // a meal fills them less.
-            let stoves = ship.boat.count(Room::Stove) * crate::asks::STOVE_FEEDS;
+            let stoves = pairs::fed(ship.boat);
             let cooked = (stoves as f32 / ship.crew.max(1) as f32).min(1.0);
             if m.work > 90 {
                 if ship.stores.food > 0 {
@@ -648,7 +660,8 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
             }
         }
         Job::Cook => {
-            if m.work >= cooking::takes(m) {
+            let near = pairs::partner(ship.boat, Pair::Larder, m.target).is_some();
+            if m.work >= cooking::takes(m, near) {
                 m.job = Job::Free;
                 if let Some(d) = ship.cook {
                     deed = Some(Deed::Cooked(d, m.target));
