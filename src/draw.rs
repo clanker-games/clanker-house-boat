@@ -559,7 +559,10 @@ fn crew_panel(w: &World, d: &mut DrawList) {
     let shown = if more > 0 { 7 } else { 8 };
     let rows: Vec<_> = w.aboard().take(shown).collect();
     let lines = rows.len() + usize::from(more > 0);
-    let wide = 212.0;
+    let says = |m: &crate::crew::Member| format!("{} {}", m.name(), crate::moor::verb(w, m));
+    // Wide enough for a long name at a long job.
+    let longest = rows.iter().map(|m| says(m).len()).max().unwrap_or(0);
+    let wide = (16.0 + 8.0 * longest as f32).max(212.0);
     let tall = 13.0 + 11.0 * lines as f32;
     let top = crate::VIEW_H - tall - 3.0;
     let left = crate::VIEW_W - wide - 3.0;
@@ -583,10 +586,9 @@ fn crew_panel(w: &World, d: &mut DrawList) {
         };
         d.rect(Rect::new(left + 4.0, y + 2.0, 4.0, 4.0), dot)
             .tag("crew", 1 + k as u32);
-        let line = format!("{} {}", m.name(), crate::moor::verb(w, m));
         d.text(
             vec2(left + 12.0, y),
-            line,
+            says(m),
             if m.guest { SAND3 } else { WHITE },
         )
         .tag("crew", 1 + k as u32);

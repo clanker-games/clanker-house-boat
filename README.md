@@ -48,7 +48,7 @@ Numbers for the pace, the crew and the boat are in `tuning.toml`.
 - **Meals:** twice a day someone cooks a potful of what there is, and everyone sits down with a bowl. Each of the twelve dishes does them some good for half a day; recipes come from the towns, from cooks who ride along, and from a crew member who gets good at the stove.
 - **Rooms that work together:** twelve pairs of pieces do more side by side: a stove by a table, a planter by a barrel, a workbench by a woodpile, and beds away from the noise. Build mode draws a chain between them.
 - **Pieces from plans:** the towns' shipwrights sell the plans of a hen coop, a bookshelf, a bath and a flower box. After that the crew can build them.
-- **The crew's own life:** of an evening they gather by a lantern for a fiddle tune, and once the stores are full they dress the boat with bunting, flower boxes, paint, a towed rowboat, a flag and a string of lights. Once a voyage, with six aboard and a second floor, two of them are wed on deck of a fine evening. Each has a birthday once a year, with cake and a party hat.
+- **The crew's own life:** of an evening they gather by a lantern for a fiddle tune, and once the stores are full they dress the boat with bunting, flower boxes, paint, a towed rowboat, a flag and a string of lights. Once a voyage, with six aboard and a second floor, two of them are wed on deck of a fine evening. Late in the evening one of them tells a tale, in pictures over their head. Each has a birthday once a year, with cake and a party hat, and at midwinter there is a small tree on deck with a present for everyone.
 
 ## For a look without playing
 
