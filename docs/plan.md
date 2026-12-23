@@ -289,3 +289,7 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 
 - `src/midwinter.rs`: on the middle day of winter (day 11 of the first year of 16) a tree goes up on a bare deck cell at 8:00 with presents under it; that evening the crew gather round it before the lantern, and at 19:00 each gives to one other, the first to the one they like best. Everyone is glad for a day, and passengers enjoy it. The tree stands one day more. Worked out from the clock, so nothing new is saved.
 - Check: tests/midwinter.rs (3).
+
+### M45. A bar for a thumb
+
+- The build bar is two rows of twelve, each slot 50 by 23 pixels (24 before), with the piece's cost on it; floor tabs are 15 pixels high.

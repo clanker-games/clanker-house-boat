@@ -1808,7 +1808,8 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
     let free = w.free_stores();
     let planned = w.planned_boat();
     d.rect(panel, PANEL).tag("hud", 8);
-    for (i, &tool) in build::BAR.iter().enumerate() {
+    // The lower row first: a lookout's flag stands up behind the upper one.
+    for (i, &tool) in build::BAR.iter().enumerate().rev() {
         let r = build::slot_rect(i);
         let picked = i == w.build.tool;
         let can = free.has(&tool.cost());
@@ -1827,7 +1828,7 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
             },
         )
         .tag("slot", i as u32);
-        let cell_r = Rect::new(r.x + 1.0, r.y + 5.0, 16.0, 16.0);
+        let cell_r = Rect::new((r.x + 2.0).floor(), r.y + 3.0, 16.0, 16.0);
         let known = !matches!(tool, Tool::Room(room) if !crate::comforts::known(w, room));
         match tool {
             Tool::Hull => {
@@ -1837,7 +1838,7 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
             Tool::Room(room) => {
                 // A sail is taller than its cell: drawn small, it fits.
                 let cell_r = if room == Room::Sail {
-                    Rect::new(cell_r.x, r.y + 9.0, 16.0, 6.0)
+                    Rect::new(cell_r.x, r.y + 10.0, 16.0, 6.0)
                 } else {
                     cell_r
                 };
@@ -1849,7 +1850,19 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
                     crate::boat_draw::roof(d, &w.boat, &cell, cell_r);
                 } else {
                     d.rect(cell_r, WOOD2).tag("slot", i as u32);
-                    crate::boat_draw::room(w, d, cell_r, &cell);
+                    if room == Room::Fishing {
+                        // Its rod would reach over the slot below.
+                        d.sprite("fishing", vec2(cell_r.x, cell_r.y))
+                            .tag("slot", i as u32);
+                        d.line(
+                            vec2(cell_r.x + 8.0, cell_r.y + 8.0),
+                            vec2(cell_r.x + 15.0, cell_r.y + 14.0),
+                            WOOD4,
+                        )
+                        .tag("slot", i as u32);
+                    } else {
+                        crate::boat_draw::room(w, d, cell_r, &cell);
+                    }
                 }
             }
             Tool::Remove => {
@@ -1862,12 +1875,27 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
             9 => "0".to_string(),
             _ => String::new(),
         };
-        d.text(
-            vec2(r.x + 17.0, r.y + 3.0),
-            key,
-            if can && here { WHITE } else { STONE2 },
-        )
-        .tag("slot", i as u32);
+        for (k, g) in (Good::ALL.into_iter())
+            .filter(|&g| tool.cost().get(g) > 0)
+            .enumerate()
+        {
+            let n = tool.cost().get(g);
+            let at = vec2(
+                r.x.floor() + 19.0 + 16.0 * (k / 2) as f32,
+                r.y + 3.0 + 10.0 * (k % 2) as f32,
+            );
+            good_icon(d, at, g);
+            let color = if free.get(g) >= n { WHITE } else { ROOF3 };
+            d.text(at + vec2(8.0, 0.0), format!("{n}"), color)
+                .tag("slot", i as u32);
+        }
+        if !key.is_empty() {
+            let at = vec2(r.x + 1.0, r.y + 1.0);
+            d.rect(Rect::new(at.x, at.y, 7.0, 8.0), INK)
+                .tag("slot", i as u32);
+            d.text(at + vec2(1.0, 0.0), key, STONE3)
+                .tag("slot", i as u32);
+        }
         if !here || !known {
             d.rect(
                 Rect::new(r.x + 1.0, r.y + 1.0, r.w - 2.0, r.h - 2.0),
@@ -1876,7 +1904,7 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
             .tag("slot_off", i as u32);
         }
         if !known {
-            d.text(vec2(r.x + 8.0, r.y + 9.0), "?", STONE3)
+            d.text(vec2(r.x + 8.0, r.y + 7.0), "?", STONE3)
                 .tag("slot_plans", i as u32);
         }
         // Asked for by the crew: a mark in its corner.
@@ -1996,7 +2024,7 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
             name.push_str(" +");
         }
         d.text(
-            vec2(r.x + 3.0, r.y + 2.0),
+            vec2(r.x + 3.0, r.y + 4.0),
             name,
             if shown {
                 WHITE

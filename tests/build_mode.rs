@@ -299,3 +299,20 @@ fn opening_build_mode_shows_a_floor_the_boat_has() {
     assert!(w.build.open);
     assert!(w.build.floor < build::floors_shown(&w.boat));
 }
+
+#[test]
+fn the_slots_are_wide_enough_for_a_thumb_and_all_on_the_screen() {
+    let screen = Rect::new(0.0, 0.0, house_boat::VIEW_W, house_boat::VIEW_H);
+    for i in 0..build::BAR.len() {
+        let r = build::slot_rect(i);
+        assert!(r.w >= 44.0 && r.h >= 20.0, "slot {i} is {r:?}");
+        assert!(screen.contains(vec2(r.x, r.y)) && r.right() <= 640.0 && r.bottom() <= 360.0);
+        for j in 0..i {
+            let o = build::slot_rect(j);
+            assert!(
+                o.right() <= r.x || r.right() <= o.x || o.bottom() <= r.y || r.bottom() <= o.y,
+                "{i} over {j}"
+            );
+        }
+    }
+}

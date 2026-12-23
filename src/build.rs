@@ -690,9 +690,12 @@ fn hull_spot(boat: &Boat, river: &River) -> Option<(i32, i32)> {
     best.map(|(_, c, r)| (c, r))
 }
 
-/// The build bar along the bottom of the screen, in canvas pixels.
-pub const SLOT_W: f32 = 26.5;
-pub const BAR_Y: f32 = crate::VIEW_H - 26.0;
+/// The build bar along the bottom of the screen, in canvas pixels: two rows,
+/// so that each slot is wide enough for a thumb.
+pub const SLOT_W: f32 = 52.5;
+pub const SLOT_H: f32 = 25.0;
+pub const ROW: usize = BAR.len().div_ceil(2);
+pub const BAR_Y: f32 = crate::VIEW_H - 2.0 * SLOT_H - 1.0;
 
 /// The panel behind the bar and the picked piece's line over it.
 pub fn panel_rect() -> Rect {
@@ -702,7 +705,7 @@ pub fn panel_rect() -> Rect {
         first.x - 4.0,
         first.y - 14.0,
         last.right() - first.x + 8.0,
-        40.0,
+        crate::VIEW_H - first.y + 14.0,
     )
 }
 
@@ -718,9 +721,9 @@ pub fn floor_rect(f: u8) -> Rect {
     let p = panel_rect();
     Rect::new(
         p.right() - 76.0,
-        p.y - 13.0 - 12.0 * f32::from(f),
+        p.y - 16.0 - 16.0 * f32::from(f),
         76.0,
-        11.0,
+        15.0,
     )
 }
 
@@ -730,7 +733,7 @@ pub const HINTS: HintBar = HintBar {
     key_color: crate::colors::FIRE2,
     text_color: crate::colors::WHITE,
     tag: ("build_hints", 0),
-    ..HintBar::new(Rect::new(8.0, crate::VIEW_H - 53.0, 340.0, 11.0))
+    ..HintBar::new(Rect::new(8.0, BAR_Y - 27.0, 340.0, 11.0))
 };
 
 /// What the buttons do in build mode right now.
@@ -750,8 +753,13 @@ pub fn hints(mode: &BuildMode) -> Vec<Hint> {
 
 /// The canvas rect of slot `i` of the bar.
 pub fn slot_rect(i: usize) -> Rect {
-    let x0 = (crate::VIEW_W - SLOT_W * BAR.len() as f32) * 0.5;
-    Rect::new(x0 + i as f32 * SLOT_W, BAR_Y, SLOT_W - 2.0, 24.0)
+    let x0 = ((crate::VIEW_W - SLOT_W * ROW as f32) * 0.5).floor();
+    Rect::new(
+        x0 + (i % ROW) as f32 * SLOT_W,
+        BAR_Y + (i / ROW) as f32 * SLOT_H,
+        SLOT_W - 2.0,
+        SLOT_H - 2.0,
+    )
 }
 
 /// The button that opens build mode, bottom right.
