@@ -293,3 +293,9 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 ### M45. A bar for a thumb
 
 - The build bar is two rows of twelve, each slot 50 by 23 pixels (24 before), with the piece's cost on it; floor tabs are 15 pixels high.
+
+### M46. Berries, and quieter evenings
+
+- Left alone, the larder ran out of berries for good once the food was full, so porridge, pie, jam roll and the feast were never cooked. Of a morning with nothing marked out and fewer than three berries the helm now stops at a bush, and berries take the place of greens and dry goods in a full larder. All twelve dishes turn up in three hours (each 5 to 27 times on two seeds).
+- The helm starts no stop at the bank after 17:30.
+- The log tells one planter in several, in eight ways, and only the first to bed and the last.

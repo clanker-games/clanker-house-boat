@@ -281,3 +281,18 @@ fn a_save_keeps_the_kitchen() {
     assert_eq!(back.kitchen, w.kitchen);
     assert_eq!(back.kitchen.of(Kind::Fish), w.kitchen.of(Kind::Fish));
 }
+
+#[test]
+fn berries_find_room_in_a_full_larder() {
+    let mut k = house_boat::cooking::Kitchen {
+        larder: [2, 0, 20, 5],
+        ..Default::default()
+    };
+    assert!(k.wants_fruit());
+    assert_eq!(k.swap_in_fruit(8), 8);
+    assert_eq!(k.larder.iter().sum::<u32>(), 27);
+    assert_eq!(k.of(house_boat::cooking::Kind::Fruit), 8);
+    assert!(!k.wants_fruit());
+    k.larder = [2, 0, 1, 0];
+    assert_eq!(k.swap_in_fruit(3), 1, "never the fish");
+}

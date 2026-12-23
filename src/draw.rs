@@ -493,7 +493,7 @@ fn fish_page(w: &World, d: &mut DrawList) {
     for (i, &kind) in Kind::FISH.iter().enumerate() {
         let col = (i / rows) as f32;
         let row = (i % rows) as f32;
-        let x = left + 8.0 + col * (wide * 0.5);
+        let x = left + 6.0 + col * (wide * 0.5 - 6.0);
         let y = top + 22.0 + row * 24.0;
         let page = w.book.page(kind);
         d.rect(Rect::new(x, y, 28.0, 20.0), INK)
@@ -504,7 +504,7 @@ fn fish_page(w: &World, d: &mut DrawList) {
                 .tag("fish_page", i as u32);
             d.text(
                 vec2(x + 34.0, y + 11.0),
-                format!("{} CAUGHT  BEST {:.1} LB", page.caught, page.best),
+                format!("{} CAUGHT BEST {:.1} LB", page.caught, page.best),
                 SAND1,
             )
             .tag("fish_page", i as u32);

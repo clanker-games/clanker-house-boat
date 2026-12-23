@@ -11,13 +11,13 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::boat::{Boat, CELL};
+use crate::boat::{Boat, CELL, Room};
 use crate::crew::{Job, Member, Trip};
 use crate::flotsam::Popup;
 use crate::shore::{Growth, Patch, TREES};
 use crate::stores::{self, Good, Stores};
 use crate::towns::{self, Town};
-use crate::{Event, World, fares, growth};
+use crate::{Event, World, cooking, fares, growth};
 
 /// How close the hull's side comes to the water's edge to tie up, px.
 pub const REACH: f32 = 22.0;
@@ -144,6 +144,17 @@ pub fn wants(stores: &Stores, free: &Stores, caps: &Stores, g: Good) -> bool {
     let cap = caps.get(g);
     let want = if g == Good::Food { WANT_FOOD } else { WANT };
     stores.get(g) + LOAD <= cap && (free.get(g) as f32) < cap as f32 * want
+}
+
+/// Whether the helm would stop for a patch of `growth`: the stores want it, or
+/// it is berries and the cook has none, of a morning with nothing to build.
+pub fn wants_patch(w: &World, caps: &Stores, growth: Growth) -> bool {
+    wants(&w.stores, &w.free_stores(), caps, growth.good())
+        || (growth == Growth::Berries
+            && (6.0..13.0).contains(&w.clock().1)
+            && w.plans.is_empty()
+            && w.boat.count(Room::Stove) > 0
+            && w.kitchen.wants_fruit())
 }
 
 /// The patch the boat could tie up at now, if any.
@@ -295,13 +306,14 @@ pub fn tie_up_town(w: &mut World, t: Town, auto: bool, events: &mut Vec<Event>) 
 }
 
 /// Whether the helm would tie up by itself now: the boat left alone, by day,
-/// and not straight after the last stop.
+/// and not straight after the last stop. Not so late that it would keep
+/// them from supper and the tune.
 fn auto_ok(w: &World) -> bool {
     let (_, hour) = w.clock();
     w.tuning.shore.auto
         && !w.build.open
         && w.idle >= w.tuning.camera.idle_helm
-        && (6.0..20.0).contains(&hour)
+        && (6.0..17.5).contains(&hour)
         && w.moor_wait == 0
         && !w.fishing()
 }
@@ -349,7 +361,7 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
             && let Some(p) = spot(w)
         {
             let caps = stores::caps(&w.boat);
-            if wants(&w.stores, &w.free_stores(), &caps, p.growth.good()) {
+            if wants_patch(w, &caps, p.growth) {
                 tie_up(w, p, true, events);
             }
         }
@@ -368,12 +380,15 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
     let Some(m) = &mut w.moor else { return };
     m.age += 1;
     let good = m.growth.good();
+    // Berries find room in a full larder: they take the place of plainer food.
+    let full = w.stores.get(good) >= caps.get(good)
+        && !(m.growth == Growth::Berries && w.kitchen.of(cooking::Kind::Fruit) < 10);
     let ashore = w.crew.iter().filter(|c| c.job == Job::Ashore).count();
     m.idle = if ashore == 0 { m.idle + 1 } else { 0 };
     if !m.leaving
         && m.town.is_none()
         && (m.left == 0
-            || w.stores.get(good) >= caps.get(good)
+            || full
             || m.age >= LONGEST
             || (m.auto && night)
             || (m.auto && m.idle >= NO_HANDS))
@@ -799,11 +814,12 @@ fn board(w: &mut World, i: usize, pop_at: Option<Vec2>) {
         if n == 0 {
             continue;
         }
-        let got = w.stores.add(g, n, &caps);
-        brought += got;
+        let mut got = w.stores.add(g, n, &caps);
         if g == Good::Food && w.moor.is_some_and(|m| m.town.is_none()) {
-            w.kitchen.note(crate::cooking::Kind::Fruit, got);
+            w.kitchen.note(cooking::Kind::Fruit, got);
+            got += w.kitchen.swap_in_fruit(n - got);
         }
+        brought += got;
         if let Some(at) = pop_at {
             w.flotsam.popups.push(Popup {
                 pos: at,

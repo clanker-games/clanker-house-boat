@@ -294,6 +294,26 @@ impl Kitchen {
         self.of(Kind::Fish) < bowls && self.of(Kind::Plain) + self.of(Kind::Greens) > bowls
     }
 
+    /// Whether the larder is out of berries, with plenty else in it.
+    pub fn wants_fruit(&self) -> bool {
+        self.of(Kind::Fruit) < 3 && self.of(Kind::Plain) + self.of(Kind::Greens) >= 12
+    }
+
+    /// Berries brought aboard with no room left take the place of dry goods and
+    /// greens. Returns how many did.
+    pub fn swap_in_fruit(&mut self, n: u32) -> u32 {
+        for done in 0..n {
+            let most = [Kind::Greens as usize, Kind::Plain as usize]
+                .into_iter()
+                .max_by_key(|&k| self.larder[k])
+                .filter(|&k| self.larder[k] > 0);
+            let Some(most) = most else { return done };
+            self.larder[most] -= 1;
+            self.larder[Kind::Fruit as usize] += 1;
+        }
+        n
+    }
+
     /// A fish caught with no room left takes the place of something there is
     /// more of, if the pot wants fish. Returns whether it did.
     pub fn swap_in_a_fish(&mut self, bowls: u32) -> bool {

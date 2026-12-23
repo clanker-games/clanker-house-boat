@@ -7,7 +7,7 @@
 
 use crate::boat::Boat;
 use crate::river::{Region, River, hash, hash3, unit};
-use crate::stores::{Good, Stores};
+use crate::stores::Good;
 use crate::weather::Season;
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -192,10 +192,8 @@ impl Shore {
         boat: &Boat,
         river: &River,
         season: Season,
-        // The stores, and what of them is not set aside for pieces marked out.
-        (stores, free): (&Stores, &Stores),
-        caps: &Stores,
         side: Option<i8>,
+        wants: impl Fn(Growth) -> bool,
     ) -> Option<f32> {
         let hull = boat.hull_rect();
         patches_between(river, hull.x + hull.w * 0.3, hull.right() + 200.0)
@@ -203,7 +201,7 @@ impl Shore {
                 side.is_none_or(|s| (s < 0) == p.top)
                     && !self.is_picked(p.slot)
                     && bears(p.growth, season)
-                    && crate::moor::wants(stores, free, caps, p.growth.good())
+                    && wants(p.growth)
             })
             .map(|p| {
                 let half = hull.h * 0.5;

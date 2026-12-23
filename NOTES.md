@@ -12,6 +12,8 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - Passengers and parcels: folk wait on the quays for a ride to a town further down, and parcels wait to be carried there. Build a GUEST BUNK for each passenger; a parcel rides on a crate. They come aboard by themselves while the boat is tied up at a town by day, and pay when you get there.
+- Berries last the year: of a morning, with nothing to build and no berries left, the helm ties up by a bush, and what they pick takes the place of plainer food when the larder is full. The helm makes no such stops late in the day, so there is time for supper and the tune.
+- The log says less of the planters and of bedtime, and says it in more ways.
 - Passengers live aboard: they eat, sleep in their bunk and sit down for the tune, and the better the trip, the bigger the tip. Each has a trade that helps while they are along, such as a carpenter for the building or a doctor for the sleep. Hens lay an egg each morning. Coming in after dark with somebody for a town, the boat lies at its quay till morning; SLEEP there sleeps the night through.
 - Midwinter: once a year, in the middle of the snow, someone sets a little tree on deck. The crew sit round it of an evening, and at seven each has a present from a shipmate.
 - The crew grow: each gets better at what they do, over five levels in seven things (fishing, building, the planters, the stove, gathering ashore, selling and the chores), and works faster for it. Everyone takes to one thing by nature, and whoever is best at a job tends to be the one who does it.

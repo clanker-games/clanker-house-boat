@@ -677,6 +677,19 @@ pub struct World {
     pub stops: u32,
 }
 
+/// What the log says of a planter picked, after the name.
+const HARVESTS: [&str; 8] = [
+    "picked the planter.",
+    "pulls a row of carrots.",
+    "cuts a basket of beans.",
+    "lifts the potatoes.",
+    "picks peas, and eats one in three.",
+    "comes back with an armful of kale.",
+    "ties up a bunch of onions to dry.",
+    "finds a marrow as long as an arm.",
+];
+const FIRST_TO_BED: &str = "is the first to turn in.";
+
 /// The pages of the book opened with {shift}.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -763,14 +776,10 @@ impl World {
                 .or_else(|| {
                     // Round an island, only the bank of the way taken.
                     let side = self.fork_ahead().map(|_| self.helm_side());
-                    self.shore.wanted_ahead(
-                        &self.boat,
-                        &self.river,
-                        self.season(),
-                        (&self.stores, &self.free_stores()),
-                        &caps,
-                        side,
-                    )
+                    self.shore
+                        .wanted_ahead(&self.boat, &self.river, self.season(), side, |g| {
+                            moor::wants_patch(self, &caps, g)
+                        })
                 })
                 .or_else(|| self.flotsam.wanted_ahead(&self.boat, &self.stores, &caps));
             boat::autopilot(&self.boat, &self.river, 220.0, want, self.helm_side())
@@ -2279,10 +2288,28 @@ impl World {
                 Some(Deed::Harvested(n)) => {
                     self.kitchen.note(cooking::Kind::Greens, n);
                     events.push(Event::Harvested { who });
-                    said.push(format!("{name} picked the planter."));
+                    // Now and then, not each time: they do little else some days.
+                    let told = |l: &LogLine| HARVESTS.iter().any(|h| l.text.ends_with(h));
+                    if !self.log.iter().any(told) {
+                        let k = (self.tick / 60) as usize % HARVESTS.len();
+                        said.push(format!("{name} {}", HARVESTS[k]));
+                    }
                 }
                 Some(Deed::WentToBed) if night => {
-                    said.push(format!("{name} turned in for the night."))
+                    // The first of them and the last: the rest go without a word.
+                    let up = others[..hands.saturating_sub(1).min(others.len())]
+                        .iter()
+                        .filter(|o| o.job != crew::Job::Sleep)
+                        .count();
+                    let last = "blows out the lantern and turns in.";
+                    let told = |end: &str| self.log.iter().any(|l| l.text.ends_with(end));
+                    if i >= hands {
+                        // A passenger goes when they please.
+                    } else if up == 0 && !told(last) {
+                        said.push(format!("{name} {last}"));
+                    } else if up + 1 == hands && !told(FIRST_TO_BED) {
+                        said.push(format!("{name} {FIRST_TO_BED}"));
+                    }
                 }
                 Some(Deed::Hungry { food, water }) => said.push(match (food, water) {
                     (true, true) => format!("{name} is hungry and thirsty."),
