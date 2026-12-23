@@ -87,7 +87,7 @@ impl Skill {
 /// The most anyone can learn.
 pub const TOP: u8 = 5;
 /// Practice each level takes, in points of a tenth of a second at the job.
-pub const LEVELS: [u32; TOP as usize] = [500, 2_000, 6_000, 12_000, 20_000];
+pub const LEVELS: [u32; TOP as usize] = [400, 2_000, 6_000, 12_000, 20_000];
 /// The practice a knack counts for when it comes to who does what.
 const HEAD_START: u32 = 3_000;
 /// How much quicker each level makes them, in hundredths.
@@ -293,6 +293,11 @@ fn practice(w: &World, m: &Member) -> Option<(Skill, u32)> {
         Job::Cook if there => (Skill::Cooking, 20),
         Job::Chore(Chore::Water) if there => (Skill::Gardening, 25),
         Job::Chore(_) if there => (Skill::Upkeep, 6),
+        // A book off the shelf is about whatever they take to.
+        Job::Pastime(crate::chores::Pastime::Read) if there => {
+            let lit = crate::comforts::shelf_by(&w.boat, m.cell())?;
+            (knack(m), if lit { 16 } else { 8 })
+        }
         Job::Ashore if m.trip == Trip::Work && at_town => (Skill::Trading, 60),
         Job::Ashore if m.trip == Trip::Work => (Skill::Foraging, 20),
         _ => return None,

@@ -172,10 +172,30 @@ sprite lookout
 origin 0 0
 png art.png 0 605 16 16
 
+sprite coop
+origin 0 0
+png art.png 0 621 16 16 2
+
+sprite shelf
+origin 0 0
+png art.png 0 637 16 16
+
+sprite tub
+origin 0 0
+png art.png 0 653 16 16 2
+
+sprite flowerbox
+origin 0 0
+png art.png 0 669 16 16 2
+
 sprite parcel
 origin 6 6
-png art.png 0 621 12 12 8
+png art.png 0 685 12 12 8
 
 sprite cat
 origin 7 6
-png art.png 0 633 14 11 6
+png art.png 0 697 14 11 6
+
+sprite hen
+origin 4 4
+png art.png 0 708 9 8 3

@@ -167,7 +167,8 @@ fn over_a_few_days_every_chore_and_pastime_comes_round_and_shows() {
             "{c:?} never done: {chores_done:?}"
         );
     }
-    for p in Pastime::ALL {
+    // No bath on this boat (`tests/comforts.rs` has one).
+    for p in Pastime::ALL.into_iter().filter(|&p| p != Pastime::Bath) {
         assert!(pastimes.contains(&p), "{p:?} never begun: {pastimes:?}");
     }
     for p in props {

@@ -509,6 +509,11 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
         m.rest = (m.rest + gain * ship.help.sleep / (t.sleep_days * day)).min(1.0);
     } else if m.job == Job::Pastime(Pastime::Nap) && m.arrived() {
         m.rest = (m.rest + 0.25 / (t.sleep_days * day)).min(1.0);
+    } else if m.job == Job::Pastime(Pastime::Bath) && m.arrived() {
+        // Warm from the stove, it does far more.
+        let hot = pairs::partner(ship.boat, Pair::HotBath, m.target).is_some();
+        let gain = if hot { 1.2 } else { 0.5 };
+        m.rest = (m.rest + gain / (t.sleep_days * day)).min(1.0);
     } else {
         // A tune by the lantern is nearly as good as a sit down.
         let ease = if m.job == Job::Gather && m.arrived() {

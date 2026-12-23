@@ -179,3 +179,32 @@ kk........y..y
 ..y.....xxyyWy
 ..W......yyyy.
 ..WW.....WWWWW
+
+# A hen of the coop, 9 by 8 and facing right: standing, pecking, and a step.
+sprite hen 4 4
+......7..
+.W...WW..
+.WW.WWkY.
+.WWWWWW..
+.IWWWWW..
+..IIWW...
+...Y.Y...
+...Y.Y...
+
+.........
+.W.......
+.WWWWW...
+.WWWWWW7.
+.IWWWWWW.
+..IIW.WkY
+...Y.Y...
+...Y.Y...
+
+......7..
+.W...WW..
+.WW.WWkY.
+.WWWWWW..
+.IWWWWW..
+..IIWW...
+..Y...Y..
+.Y.....Y.

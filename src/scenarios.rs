@@ -209,6 +209,27 @@ pub fn build(world: &mut World, name: &str) {
         // The homestead boat a little before the town after landmark number N,
         // with a few coins to spend: `town0`, `town2` and so on. `fares0` and
         // the like have two guest bunks and another crate as well.
+        // The homestead boat with the pieces of `comforts.rs` on it.
+        "comforts" => {
+            homestead(world);
+            world.purse.plans = crate::comforts::PLANS.iter().map(|p| p.0).collect();
+            for col in 12..15 {
+                for row in 3..6 {
+                    put(world, Tool::Hull, 0, col, row);
+                }
+            }
+            for (room, col, row) in [
+                (Room::Stove, 12, 3),
+                (Room::Tub, 13, 3),
+                (Room::Shelf, 14, 3),
+                (Room::Lantern, 14, 4),
+                (Room::Coop, 12, 5),
+                (Room::Flowers, 14, 5),
+            ] {
+                put(world, Tool::Room(room), 0, col, row);
+            }
+            world.idle = world.tuning.camera.idle_helm;
+        }
         other if other.starts_with("town") || other.starts_with("fares") => {
             let with_room = other.starts_with("fares");
             world.dog_mile = u32::MAX;

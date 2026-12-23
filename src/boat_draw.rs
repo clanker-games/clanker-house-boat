@@ -59,8 +59,10 @@ pub fn boat(w: &World, d: &mut DrawList) {
         }
         plans_on_floor(w, d, f, off);
         crate::fares_draw::on_floor(w, d, f, off);
+        crate::comforts::hens(w, d, f, off);
         crew_on_floor(w, d, f, off);
         crate::cat::draw(w, d, f, off);
+        crate::comforts::butterflies(w, d, f, off);
     }
     // Pieces marked out on a floor the boat does not have yet.
     for f in b.top_floor() + 1..crate::boat::FLOORS {
@@ -942,6 +944,14 @@ pub fn room(w: &World, d: &mut DrawList, r: Rect, c: &BoatCell) {
         Room::Bed => stand("bed", (c.col * 2 + c.row).rem_euclid(3) as u32),
         Room::Bunk => stand("bunk", 0),
         Room::Table => stand("table", 0),
+        // The morning's eggs show in the door till they are fetched.
+        Room::Coop => stand("coop", u32::from(c.fill > 0)),
+        Room::Shelf => stand("shelf", 0),
+        Room::Tub => stand("tub", 0),
+        Room::Flowers => stand(
+            "flowerbox",
+            u32::from(w.season() == crate::weather::Season::Winter),
+        ),
         Room::Fishing => {
             stand("fishing", 0);
             let t = w.tick as f32 / 60.0;

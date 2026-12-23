@@ -16,6 +16,7 @@ pub mod cat;
 pub mod chores;
 pub mod chores_draw;
 pub mod colors;
+pub mod comforts;
 pub mod cooking;
 pub mod cooking_draw;
 pub mod country_draw;
@@ -854,7 +855,10 @@ impl World {
         } else {
             Err(Refusal::Queue)
         };
-        let ok = plans::place_ok(&self.boat, &self.river, &self.plans, tool, spot).and(room);
+        let ok = match tool {
+            Tool::Room(r) if !comforts::known(self, r) => Err(Refusal::Plans),
+            _ => plans::place_ok(&self.boat, &self.river, &self.plans, tool, spot).and(room),
+        };
         match ok {
             Ok(()) => {
                 self.plan_ids += 1;
@@ -1693,6 +1697,7 @@ impl World {
     pub fn help(&self) -> crew::Help {
         let mut h = crew::Help::default();
         fares::help(self, &mut h);
+        comforts::help(&self.boat, &mut h);
         if pairs::count(&self.boat, pairs::Pair::Workshop) > 0 {
             h.craft += 15;
         }
@@ -2081,12 +2086,19 @@ impl World {
             .map(|c| c.spot())
             .filter(|&s| pairs::partner(&self.boat, pairs::Pair::Garden, s).is_some())
             .collect();
+        // And bees from a box of flowers do as much for one.
+        let bees: Vec<crew::Spot> = (self.boat.cells.iter())
+            .filter(|c| c.room == Room::Planter && c.fill < crew::GROWN)
+            .map(|c| c.spot())
+            .filter(|&s| pairs::partner(&self.boat, pairs::Pair::Bees, s).is_some())
+            .collect();
+        let both = crew::steps_at(self.tick, green + 50);
         for c in &mut self.boat.cells {
             if c.room == Room::Planter && c.fill < crew::GROWN {
-                let step = if garden.contains(&c.spot()) {
-                    watered
-                } else {
-                    step
+                let step = match (garden.contains(&c.spot()), bees.contains(&c.spot())) {
+                    (true, true) => both,
+                    (false, false) => step,
+                    _ => watered,
                 };
                 let sun = if c.floor > 0 { 2 } else { 1 };
                 let rain = if weather.wet() { 1 } else { 0 };
@@ -2167,6 +2179,7 @@ impl World {
         };
         let hands = self.crew.len();
         let mut stowed: Vec<u32> = Vec::new();
+        let mut eggs: Vec<(u32, crew::Spot)> = Vec::new();
         let mut cooked: Vec<(u32, cooking::Dish, crew::Spot)> = Vec::new();
         let cook = cooking::wanted(self);
         let bowls = cooking::bowls(self);
@@ -2261,6 +2274,9 @@ impl World {
                     chores::tell(self, who, Job::Chore(c));
                 }
                 Some(Deed::Did(chore)) => {
+                    if chore == chores::Chore::Eggs {
+                        eggs.push((who, m.target));
+                    }
                     events.push(Event::Chore { who, chore });
                     chores::tell(self, who, Job::Chore(chore));
                 }
@@ -2276,6 +2292,9 @@ impl World {
                 }
                 _ => {}
             }
+        }
+        for (who, s) in eggs {
+            comforts::gather(self, who, s, events);
         }
         for who in stowed {
             fares::stowed(self, who);

@@ -265,3 +265,9 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 - `src/cat.rs`: from the third town on, by day, a black cat walks along the quay and up the plank (`Mood::Coming`). It walks over crates and tables and by the stairs (`crew::clamber`), and picks what to do by the hour: beds, crates, the table and the woodpile by day, beside the stove in the cold, beside an angler for the smallest fish, at the lantern of an evening, on a sleeper's feet or against the dog at night, and after the gull whenever it sits. A stretch after every nap. It changes nothing but a passenger's pleasure in the trip.
 - Six frames in `tools/art/things.txt`.
 - Check: tests/cat.rs (5).
+
+### M41. Pieces from plans
+
+- `src/comforts.rs`: four pieces whose plans a town's shipwright sells (`Ware::Plans`, a ninth row on the TOWN page, 60 to 140 coins; all four within any four towns). The hen coop has two eggs by half past six, which one of the crew fetches (`Chore::Eggs`), and two hens about the deck. The bookshelf draws whoever reads, who gets better at what they take to. The bath is a pastime that rests (`Pastime::Bath`). Up to three flower boxes make everyone tire 5% more slowly each and please passengers. Three more pairs: a bath by a stove, a shelf by a lantern, a planter by flowers.
+- The build bar has 24 narrower slots; a piece with no plans yet is dimmed with a question mark, and its line names the next town that has them.
+- Check: tests/comforts.rs (7); idle runs of 1.5 hours from `start=comforts`: a bath or two a day, eggs most mornings, fish and tunes as before.

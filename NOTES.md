@@ -18,9 +18,10 @@ v0.3, dated today, and commits nothing. -->
 - Cooking: twice a day whoever is best at the stove cooks a potful, calls everyone, and they sit down with a bowl. Fish, berries and greens from the planters make different dishes, and each does those who eat it some good for half a day: the fish bite sooner, they build faster, tire less, and so on.
 - Twelve dishes, three known from the start. Towns sell recipes, a cook who rides along shows the crew one, and a crew member who gets good at the stove works out a few of their own.
 - A new piece, the TABLE: the crew eat round it.
-- Rooms that work together: nine pairs of pieces do more side by side than apart. A stove beside a table cooks for two more, a planter beside a barrel grows faster, a guest bunk beside a lantern earns bigger tips, and a bed well away from the noise rests whoever sleeps in it better.
+- Rooms that work together: twelve pairs of pieces do more side by side than apart. A stove beside a table cooks for two more, a planter beside a barrel grows faster, a guest bunk beside a lantern earns bigger tips, and a bed well away from the noise rests whoever sleeps in it better.
 - Old passengers: after a good trip they write, and a letter from them waits at a town further down, now and then with something in it. It is read out by the lantern that evening. Later they turn up on a quay again, and one who comes back to a boat with a bed free may ask to stay, as one of the crew.
 - A cat: one walks up the plank at a town and stays. It sleeps on beds, crates and people's feet, sits by whoever is fishing in the hope of the smallest one, joins them at the lantern, and creeps up on the gull.
+- Four new pieces, built from plans that the towns' shipwrights sell: a HEN COOP, whose two hens scratch about the deck and lay every morning; a BOOKSHELF to read by and learn from; a BATH to soak in, best beside a stove; and a FLOWER BOX, which makes the days lighter, with butterflies. The build bar shows them with a question mark until you have the plans, and says which town sells them next.
 
 ## Interface
 

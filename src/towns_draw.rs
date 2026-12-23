@@ -357,7 +357,7 @@ pub fn hud(w: &World, d: &mut DrawList, x: f32) {
 }
 
 pub const WIDE: f32 = 440.0;
-pub const TALL: f32 = 224.0;
+pub const TALL: f32 = 242.0;
 
 pub fn panel() -> Rect {
     Rect::new(
@@ -369,8 +369,8 @@ pub fn panel() -> Rect {
 }
 
 /// The rows on the town page: the chandler's three looks, the shipwright's
-/// two fittings, the cookshop's supper and recipe, and the fireworks.
-pub const ROWS: usize = 8;
+/// two fittings and plans, the cookshop's supper and recipe, and the fireworks.
+pub const ROWS: usize = 9;
 
 /// The row of ware `i` on the town page: a tap on it buys.
 pub fn row_rect(i: usize) -> Rect {
@@ -400,6 +400,7 @@ fn ware_name(w: &World, ware: Ware) -> String {
         }
         Ware::Supper => format!("SUPPER FOR THE CREW OF {}", w.crew.len().max(1)),
         Ware::Recipe(d) => format!("THE RECIPE FOR {}", d.name().to_uppercase()),
+        Ware::Plans(r) => format!("PLANS OF A {}", r.name().to_uppercase()),
         Ware::Fireworks => match w.purse.boxes {
             0 => "A BOX OF FIREWORKS".to_string(),
             n => format!("A BOX OF FIREWORKS ({n} WAITING)"),
@@ -414,6 +415,13 @@ fn ware_does(ware: Ware) -> String {
         Ware::Fit(f) => f.does().to_uppercase(),
         Ware::Supper => "FOOD, DRINK AND A REST ALL ROUND".to_string(),
         Ware::Fireworks => "FROM THE DECK, THE NEXT FINE NIGHT".to_string(),
+        Ware::Plans(r) => match r {
+            crate::boat::Room::Coop => "TWO EGGS EVERY MORNING",
+            crate::boat::Room::Shelf => "THEY LEARN FROM READING",
+            crate::boat::Room::Tub => "A SOAK TO REST THEM",
+            _ => "THE DAYS TIRE THEM LESS",
+        }
+        .to_string(),
         Ware::Recipe(d) => d.perk().map_or("A GOOD FILLER".to_string(), |p| {
             format!("THEY {}", p.does().to_uppercase())
         }),
@@ -435,6 +443,7 @@ fn tag_of(w: &World, t: &Town, ware: Ware) -> (String, Color) {
             Ware::Fit(_) => "FULLY FITTED",
             Ware::Supper => "HAD HERE",
             Ware::Recipe(_) => "KNOWN",
+            Ware::Plans(_) => "IN THE BAR",
             Ware::Fireworks if w.purse.boxes >= towns::BOXES_MOST => "TWO WAITING",
             _ => "BOUGHT HERE",
         };
@@ -527,7 +536,7 @@ pub fn page(w: &World, d: &mut DrawList, head: impl Fn(&mut DrawList, Rect)) {
     let foot = if at_quay {
         format!("{does}. {{a}} OR A TAP BUYS.")
     } else {
-        format!("{does}. THE SHOPS OPEN AT THE QUAY.")
+        format!("{does}. SOLD AT THE QUAY.")
     };
     d.text(vec2(p.x + 8.0, p.bottom() - 13.0), foot, STONE3)
         .tag("town_foot", 0);
@@ -592,6 +601,18 @@ fn ware_icon(d: &mut DrawList, at: Vec2, ware: Ware, id: u32) {
                 .tag(tag, id);
             d.line(at + vec2(9.0, 4.0), at + vec2(8.0, 1.0), STONE3)
                 .tag(tag, id);
+        }
+        Ware::Plans(r) => {
+            // The piece itself, on a blue print.
+            d.rect(Rect::new(at.x - 1.0, at.y - 1.0, 16.0, 16.0), WATER1)
+                .tag(tag, id);
+            let name = match r {
+                crate::boat::Room::Coop => "coop",
+                crate::boat::Room::Shelf => "shelf",
+                crate::boat::Room::Tub => "tub",
+                _ => "flowerbox",
+            };
+            d.sprite(name, at - vec2(1.0, 1.0)).tag(tag, id);
         }
         Ware::Recipe(it) => {
             // A card with the dish on it.
@@ -716,6 +737,10 @@ pub fn shop_input(w: &mut World, input: &Input, pressed: &Input, events: &mut Ve
             }
             Ware::Fireworks => "This town's fireworks are bought.".to_string(),
             Ware::Recipe(d) => format!("The crew know how to make {} already.", d.name()),
+            Ware::Plans(r) => format!(
+                "The plans of a {} are aboard already.",
+                r.name().to_lowercase()
+            ),
         }),
         Err(_) => {}
     }

@@ -123,12 +123,15 @@ fn wants(r: Room) -> Option<&'static str> {
         Room::Planter => "grows food, faster up top or by a barrel",
         Room::Workbench => "leaks fixed faster; likes a woodpile by it",
         Room::Bed => "crew sleep here; best away from the noise",
+        Room::Tub => "a good soak; warm beside a stove",
+        Room::Shelf => "they learn from it, more by a lantern",
+        Room::Flowers => "cheers everyone; the bees like a planter by it",
         _ => return None,
     })
 }
 
 pub const WIDE: f32 = 440.0;
-const ROW: f32 = 25.0;
+const ROW: f32 = 23.0;
 
 pub fn panel() -> Rect {
     let tall = 36.0 + ROW * Pair::ALL.len() as f32 + 16.0;
@@ -152,6 +155,9 @@ fn icon(d: &mut DrawList, at: Vec2, p: Pair, id: u32) {
         Pair::GuestRoom => (Room::Bunk, Room::Lantern),
         Pair::Crosstrees => (Room::Sail, Room::Lookout),
         Pair::QuietBed => (Room::Bed, Room::Deck),
+        Pair::HotBath => (Room::Tub, Room::Stove),
+        Pair::Nook => (Room::Shelf, Room::Lantern),
+        Pair::Bees => (Room::Planter, Room::Flowers),
     };
     for (k, room) in [a, b].into_iter().enumerate() {
         let r = Rect::new(at.x + 17.0 * k as f32, at.y, 16.0, 16.0);
@@ -169,6 +175,9 @@ fn icon(d: &mut DrawList, at: Vec2, p: Pair, id: u32) {
             Room::Bunk => ("bunk", 0),
             Room::Lookout => ("lookout", 0),
             Room::Bed => ("bed", 0),
+            Room::Tub => ("tub", 0),
+            Room::Shelf => ("shelf", 0),
+            Room::Flowers => ("flowerbox", 0),
             _ => ("", 0),
         };
         if !name.0.is_empty() {

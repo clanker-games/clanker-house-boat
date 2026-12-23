@@ -13,6 +13,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::boat::Room;
 use crate::cooking::Dish;
 use crate::forks;
 use crate::landmarks;
@@ -244,6 +245,8 @@ pub enum Ware {
     Fireworks,
     /// How to make a dish.
     Recipe(Dish),
+    /// How to build one of the pieces of `comforts.rs`.
+    Plans(Room),
 }
 
 /// What a supper costs for this many crew.
@@ -265,6 +268,8 @@ pub struct Town {
     pub fits: [Fitting; 2],
     /// The dish the cookshop would teach the crew.
     pub recipe: Dish,
+    /// The piece the shipwright has the plans of.
+    pub plans: Room,
 }
 
 impl Town {
@@ -289,15 +294,16 @@ impl Town {
     }
 
     /// Everything on its page to buy, in order: the chandler's three looks,
-    /// the shipwright's two fittings, the cookshop's supper and recipe, and
+    /// the shipwright's two fittings and plans, the cookshop's supper and recipe, and
     /// fireworks.
-    pub fn wares(&self) -> [Ware; 8] {
+    pub fn wares(&self) -> [Ware; 9] {
         [
             Ware::Look(self.stock[0]),
             Ware::Look(self.stock[1]),
             Ware::Look(self.stock[2]),
             Ware::Fit(self.fits[0]),
             Ware::Fit(self.fits[1]),
+            Ware::Plans(self.plans),
             Ware::Supper,
             Ware::Recipe(self.recipe),
             Ware::Fireworks,
@@ -352,6 +358,7 @@ pub fn of(seed: u32, n: u32) -> Option<Town> {
         stock: [Look::ALL[s0], Look::ALL[s1], Look::ALL[s2]],
         fits: [Fitting::ALL[f0], Fitting::ALL[f1]],
         recipe: crate::cooking::at_town(seed, n),
+        plans: crate::comforts::at_town(seed, n),
     })
 }
 
@@ -451,6 +458,9 @@ pub struct Purse {
     /// The fittings put in, one entry a grade, in the order fitted.
     #[serde(default)]
     pub fitted: Vec<Fitting>,
+    /// The plans bought.
+    #[serde(default)]
+    pub plans: Vec<Room>,
     /// Coins spent at the towns, all trip.
     #[serde(default)]
     pub spent: u32,
@@ -607,6 +617,7 @@ pub fn ware_price(w: &World, ware: Ware) -> Option<u32> {
         Ware::Supper => Some(supper_price(w.crew.len())),
         Ware::Fireworks => Some(FIREWORKS),
         Ware::Recipe(d) => (!w.kitchen.knows(d)).then_some(d.price()),
+        Ware::Plans(r) => crate::comforts::price(r).filter(|_| !w.purse.plans.contains(&r)),
     }
 }
 
@@ -673,6 +684,22 @@ pub fn buy_ware(w: &mut World, ware: Ware, events: &mut Vec<Event>) -> Result<()
                 d.price()
             ));
         }
+        Ware::Plans(r) => {
+            let price = crate::comforts::price(r).unwrap_or(0);
+            if w.purse.plans.contains(&r) {
+                return Err(NoSale::Owned);
+            }
+            if w.purse.coins < price {
+                return Err(NoSale::Short);
+            }
+            w.purse.spend(price);
+            w.purse.plans.push(r);
+            w.say(format!(
+                "The shipwright at {} draws up the plans of a {} for {price} coins. It is in the build bar now.",
+                t.name,
+                r.name().to_lowercase()
+            ));
+        }
         Ware::Fireworks => {
             if w.purse.fireworks_at > t.n || w.purse.boxes >= BOXES_MOST {
                 return Err(NoSale::Owned);
@@ -703,6 +730,7 @@ pub fn sold_out(w: &World, t: &Town, ware: Ware) -> bool {
         Ware::Supper => w.purse.supper_at > t.n,
         Ware::Fireworks => w.purse.fireworks_at > t.n || w.purse.boxes >= BOXES_MOST,
         Ware::Recipe(d) => w.kitchen.knows(d),
+        Ware::Plans(r) => w.purse.plans.contains(&r),
     }
 }
 

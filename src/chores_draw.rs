@@ -107,6 +107,12 @@ pub fn seat(m: &Member) -> Vec2 {
     let k = (m.work as f32 / 30.0).min(1.0);
     match m.job {
         Job::Pastime(Pastime::Paddle) => vec2(0.0, (5.0 * k).round()),
+        // Over the rim and in.
+        Job::Pastime(Pastime::Bath) => {
+            let to = vec2(m.target.1 as f32 + 0.5, m.target.2 as f32 + 0.5) - m.at;
+            let hop = -4.0 * (1.0 - (2.0 * k - 1.0).abs());
+            fl(to * CELL * k + vec2(0.0, hop - 2.0 * k))
+        }
         _ => Vec2::ZERO,
     }
 }
@@ -220,6 +226,24 @@ pub fn props(w: &World, d: &mut DrawList, m: &Member, p: Vec2) {
                     .tag("gleam", id);
             }
         }
+        Job::Chore(Chore::Eggs) => {
+            // A basket, and an egg from the straw now and then.
+            let dir = to(&w.boat);
+            d.rect(at(-8.0, 1.0, 6.0, 4.0), WOOD3).tag("basket", id);
+            d.rect(at(-8.0, 3.0, 6.0, 1.0), WOOD1).tag("basket", id);
+            d.rect(at(-7.0, -1.0, 4.0, 1.0), WOOD1).tag("basket", id);
+            for k in 0..(m.work / 80).min(2) {
+                d.rect(at(-7.0 + 3.0 * k as f32, 0.0, 2.0, 2.0), WHITE)
+                    .tag("egg", id);
+            }
+            let reach = 4.0 + trig::sin(t * 0.08).abs() * 4.0;
+            d.line(
+                p + dir * 2.0,
+                fl(p + dir * reach),
+                SKIN[(m.look % 4) as usize],
+            )
+            .tag("reach", id);
+        }
         Job::Chore(Chore::Stove) => {
             let dir = to(&w.boat);
             let s = trig::sin(t * 0.12) * 2.0;
@@ -323,6 +347,12 @@ fn pastime(w: &World, d: &mut DrawList, m: &Member, p: Vec2, k: Pastime) {
     let at = |x: f32, y: f32, w: f32, h: f32| Rect::new(p.x + x, p.y + y, w, h);
     let skin = SKIN[(m.look % 4) as usize];
     match k {
+        Pastime::Bath => {
+            if m.work >= 24 {
+                let hot = crate::pairs::partner(&w.boat, crate::pairs::Pair::HotBath, m.target);
+                crate::comforts::bath(w, d, m.target, hot.is_some(), id);
+            }
+        }
         Pastime::Read => {
             d.rect(at(-5.0, 2.0, 10.0, 5.0), ROOF1).tag("book", id);
             d.rect(at(-4.0, 2.0, 4.0, 4.0), WHITE).tag("book", id);

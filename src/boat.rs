@@ -48,10 +48,16 @@ pub enum Room {
     Bunk,
     /// A table to eat at.
     Table,
+    /// Built from plans bought at a town (`comforts.rs`): hens that lay, books
+    /// to read, a bath to sit in and a box of flowers.
+    Coop,
+    Shelf,
+    Tub,
+    Flowers,
 }
 
 impl Room {
-    pub const BUILDABLE: [Room; 18] = [
+    pub const BUILDABLE: [Room; 22] = [
         Room::Crate,
         Room::Woodpile,
         Room::ScrapBin,
@@ -70,6 +76,10 @@ impl Room {
         Room::Sail,
         Room::Lookout,
         Room::Cabin,
+        Room::Coop,
+        Room::Shelf,
+        Room::Tub,
+        Room::Flowers,
     ];
 
     pub fn name(self) -> &'static str {
@@ -93,6 +103,10 @@ impl Room {
             Room::Pantry => "Pantry",
             Room::Bunk => "Guest bunk",
             Room::Table => "Table",
+            Room::Coop => "Hen coop",
+            Room::Shelf => "Bookshelf",
+            Room::Tub => "Bath",
+            Room::Flowers => "Flower box",
         }
     }
 
@@ -105,6 +119,10 @@ impl Room {
                 | Room::Planter
                 | Room::Stove
                 | Room::Table
+                | Room::Coop
+                | Room::Shelf
+                | Room::Tub
+                | Room::Flowers
                 | Room::Workbench
                 | Room::Sail
                 | Room::Woodpile

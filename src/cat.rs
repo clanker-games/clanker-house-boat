@@ -264,7 +264,7 @@ fn choose(w: &mut World, c: &mut Cat) {
         return;
     }
     let rods = at(|j| *j == Job::Fish);
-    if !w.night() && !rods.is_empty() && roll < 35 && go(w, c, Mood::Fish, beside(rods), long) {
+    if !w.night() && !rods.is_empty() && roll < 45 && go(w, c, Mood::Fish, beside(rods), long) {
         return;
     }
     if roll < 75 {
@@ -367,6 +367,20 @@ pub fn caught(w: &mut World, who: u32) {
     let (floor, at, person) = (m.floor, m.at, m.name());
     let day = w.clock().0;
     let name = name(w.river.seed);
+    // A fish slapped down on the boards brings it from across the deck.
+    if let Some(mut c) = w.cat.take() {
+        if c.mood == Mood::Sit && c.land.is_none() && c.floor == floor {
+            let near = by(&w.boat, (floor, at.x as i32, at.y as i32));
+            go(
+                w,
+                &mut c,
+                Mood::Fish,
+                near.into_iter().skip(1).collect(),
+                1800,
+            );
+        }
+        w.cat = Some(c);
+    }
     let Some(c) = &mut w.cat else { return };
     if c.mood != Mood::Fish || !c.there() || c.floor != floor || c.at.distance(at) > 1.6 {
         return;

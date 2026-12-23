@@ -45,7 +45,8 @@ Numbers for the pace, the crew and the boat are in `tuning.toml`.
 - **Seasons:** every four days. Summer storms bring lightning, autumn brings geese going south, leaves on the water, morning mist and bonfires on the banks at dusk, winter brings ice floes, slower fishing, scarves and woolly hats, a snowman on deck, skaters on frozen ponds, and on some clear nights the northern lights, and spring rain floods the river high, fast and brown.
 - **The crew grow:** each gets better at what they do, most of all what they take to by nature, and whoever is best at a job tends to do it. They make friends over cards, talks and work, and friends work faster side by side.
 - **Meals:** twice a day someone cooks a potful of what there is, and everyone sits down with a bowl. Each of the twelve dishes does them some good for half a day; recipes come from the towns, from cooks who ride along, and from a crew member who gets good at the stove.
-- **Rooms that work together:** nine pairs of pieces do more side by side: a stove by a table, a planter by a barrel, a workbench by a woodpile, and beds away from the noise. Build mode draws a chain between them.
+- **Rooms that work together:** twelve pairs of pieces do more side by side: a stove by a table, a planter by a barrel, a workbench by a woodpile, and beds away from the noise. Build mode draws a chain between them.
+- **Pieces from plans:** the towns' shipwrights sell the plans of a hen coop, a bookshelf, a bath and a flower box. After that the crew can build them.
 - **The crew's own life:** of an evening they gather by a lantern for a fiddle tune, and once the stores are full they dress the boat with bunting, flower boxes, paint, a towed rowboat, a flag and a string of lights. Once a voyage, with six aboard and a second floor, two of them are wed on deck of a fine evening. Each has a birthday once a year, with cake and a party hat.
 
 ## For a look without playing

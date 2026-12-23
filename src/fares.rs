@@ -897,6 +897,7 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
     let day = u64::from(w.tuning.day.length.max(24));
     if w.tick.is_multiple_of(day / 24) && (6.0..7.0).contains(&w.clock().1) {
         eggs(w, events);
+        crate::comforts::lay(w);
     }
 }
 
@@ -1037,6 +1038,7 @@ fn enjoy(w: &mut World) {
         .filter(|c| c.room == Room::Deck)
         .map(|c| u32::from(c.dirt))
         .collect();
+    let flowers = w.boat.count(Room::Flowers).min(3) as f32;
     let clean = deck.iter().sum::<u32>() < 8 * deck.len().max(1) as u32;
     for r in &mut w.fares.riders {
         if r.stage != Stage::Aboard {
@@ -1078,6 +1080,10 @@ fn enjoy(w: &mut World) {
         }
         if clean {
             gain += 0.1;
+        }
+        gain += 0.1 * flowers;
+        if settled && m.job == Job::Pastime(crate::chores::Pastime::Bath) {
+            gain += 2.0;
         }
         if m.food < 0.1 || m.water < 0.1 {
             gain -= 1.0;

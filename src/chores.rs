@@ -38,6 +38,8 @@ pub enum Chore {
     HangOut,
     /// Taking it in before the evening.
     TakeIn,
+    /// Fetching the eggs out of the coop.
+    Eggs,
 }
 
 /// Something to pass the time.
@@ -57,10 +59,12 @@ pub enum Pastime {
     Dog,
     /// Sitting down by someone for a talk.
     Chat,
+    /// A soak in the bath.
+    Bath,
 }
 
 impl Pastime {
-    pub const ALL: [Pastime; 8] = [
+    pub const ALL: [Pastime; 9] = [
         Pastime::Read,
         Pastime::Whittle,
         Pastime::Cards,
@@ -69,6 +73,7 @@ impl Pastime {
         Pastime::Nap,
         Pastime::Dog,
         Pastime::Chat,
+        Pastime::Bath,
     ];
 }
 
@@ -135,6 +140,7 @@ impl Chore {
             Chore::Bed | Chore::Water | Chore::Lantern => 300,
             Chore::Stove | Chore::Stow | Chore::HangOut | Chore::TakeIn => 420,
             Chore::Nets => 900,
+            Chore::Eggs => 200,
         }
     }
 
@@ -159,6 +165,7 @@ impl Chore {
             Chore::Stow => "tidying the stores",
             Chore::HangOut => "hanging out washing",
             Chore::TakeIn => "taking in washing",
+            Chore::Eggs => "fetching the eggs",
         }
     }
 }
@@ -211,6 +218,12 @@ pub fn due(boat: &Boat, c: &BoatCell, today: &Today, washing: &[Spot]) -> Option
     match c.room {
         Room::Bed | Room::Bunk => {
             return (c.dirt > 0 && at(6.0, 13.0)).then_some(Chore::Bed);
+        }
+        Room::Coop => return (c.fill > 0 && at(6.5, 14.0)).then_some(Chore::Eggs),
+        Room::Flowers => {
+            let dry = since >= 1 && today.season != Season::Winter;
+            return (dry && !(today.weather.wet() && open) && at(8.0, 18.0))
+                .then_some(Chore::Water);
         }
         Room::Planter => {
             let thirsty = since >= 1
@@ -318,7 +331,9 @@ pub fn take_chore(m: &mut Member, others: &[Member], ship: &mut Ship) -> bool {
 pub fn still_there(cell: &BoatCell, job: Job) -> bool {
     match job {
         Job::Chore(Chore::Bed) => matches!(cell.room, Room::Bed | Room::Bunk),
-        Job::Chore(Chore::Water) => cell.room == Room::Planter,
+        Job::Chore(Chore::Water) => matches!(cell.room, Room::Planter | Room::Flowers),
+        Job::Chore(Chore::Eggs) => cell.room == Room::Coop,
+        Job::Pastime(Pastime::Bath) => cell.room == Room::Tub,
         Job::Chore(Chore::Lantern) => cell.room == Room::Lantern,
         Job::Chore(Chore::Stove) => cell.room == Room::Stove,
         Job::Chore(Chore::Nets) => cell.room == Room::Fishing,
@@ -346,10 +361,14 @@ pub fn work(m: &mut Member, others: &[Member], ship: &mut Ship, chore: Chore) ->
             }
             Chore::Sweep | Chore::Bed => cell.dirt = 0,
             Chore::Water => {
-                cell.fill = (cell.fill + WATERED).min(GROWN);
+                if cell.room == Room::Planter {
+                    cell.fill = (cell.fill + WATERED).min(GROWN);
+                }
                 cell.tended = today.day;
             }
             Chore::TakeIn => cell.tended = 0,
+            // The eggs go to the larder from here (`comforts::gather`).
+            Chore::Eggs => {}
             Chore::Lantern | Chore::Stove | Chore::Nets | Chore::Stow | Chore::HangOut => {
                 cell.tended = today.day;
             }
@@ -518,7 +537,20 @@ pub fn take_pastime(m: &mut Member, others: &[Member], ship: &mut Ship) -> bool 
     let fine = matches!(today.weather, Weather::Clear | Weather::Cloudy);
     for p in Pastime::ALL {
         let spots: Vec<Spot> = match p {
-            Pastime::Read | Pastime::Whittle => sit.clone(),
+            // By the bookshelf, where there is one.
+            Pastime::Read => {
+                let by: Vec<Spot> = (sit.iter().copied())
+                    .filter(|&s| crate::comforts::shelf_by(boat, s).is_some())
+                    .collect();
+                if by.is_empty() { sit.clone() } else { by }
+            }
+            Pastime::Whittle => sit.clone(),
+            Pastime::Bath if fine || today.season != Season::Winter => boat
+                .cells
+                .iter()
+                .filter(|c| c.room == Room::Tub && !taken(others, c.spot()))
+                .map(BoatCell::spot)
+                .collect(),
             // With room for another to sit down opposite.
             Pastime::Cards => sit
                 .iter()
@@ -552,7 +584,8 @@ pub fn take_pastime(m: &mut Member, others: &[Member], ship: &mut Ship) -> bool 
         }
         choices.push((p, spots.clone()));
         // The afternoon is short, and made for a nap.
-        if favorite(m) == p || p == Pastime::Nap {
+        // And a bath is not to be missed.
+        if favorite(m) == p || matches!(p, Pastime::Nap | Pastime::Bath) {
             choices.push((p, spots));
         }
     }
@@ -582,13 +615,15 @@ fn start(
 ) -> bool {
     let target = spots[rng.index(spots.len())];
     let by = |s: Spot| {
-        if p == Pastime::Dog {
+        if matches!(p, Pastime::Dog | Pastime::Bath) {
             s.0 == target.0 && Boat::neighbours(target.1, target.2).contains(&(s.1, s.2))
         } else {
             s == target
         }
     };
-    let Some(path) = walk_to(boat, from, by).filter(|_| standable(boat, target)) else {
+    let Some(path) =
+        walk_to(boat, from, by).filter(|_| p == Pastime::Bath || standable(boat, target))
+    else {
         return false;
     };
     m.job = Job::Pastime(p);
@@ -711,6 +746,8 @@ pub fn tell(w: &mut World, who: u32, job: Job) {
         Job::Pastime(Pastime::Nap) => format!("{name} dozes off in the sun."),
         Job::Pastime(Pastime::Whittle) => format!("{name} whittles a stick."),
         Job::Pastime(Pastime::Dog) => format!("{name} makes a fuss of the dog."),
+        Job::Pastime(Pastime::Bath) => format!("{name} gets in the bath, and sings."),
+        Job::Chore(Chore::Eggs) => format!("{name} fetches the eggs from the coop."),
         _ => return,
     };
     w.idle_told = w.tick;
@@ -728,5 +765,6 @@ pub fn pastime_verb(p: Pastime) -> &'static str {
         Pastime::Nap => "dozing in the sun",
         Pastime::Dog => "petting the dog",
         Pastime::Chat => "having a chat",
+        Pastime::Bath => "having a bath",
     }
 }

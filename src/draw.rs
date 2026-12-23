@@ -1825,7 +1825,8 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
             },
         )
         .tag("slot", i as u32);
-        let cell_r = Rect::new(r.x + 2.0, r.y + 5.0, 16.0, 16.0);
+        let cell_r = Rect::new(r.x + 1.0, r.y + 5.0, 16.0, 16.0);
+        let known = !matches!(tool, Tool::Room(room) if !crate::comforts::known(w, room));
         match tool {
             Tool::Hull => {
                 let cell = crate::boat::BoatCell::new(f, 3, 1, Room::Deck);
@@ -1860,17 +1861,21 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
             _ => String::new(),
         };
         d.text(
-            vec2(r.x + 19.0, r.y + 3.0),
+            vec2(r.x + 17.0, r.y + 3.0),
             key,
             if can && here { WHITE } else { STONE2 },
         )
         .tag("slot", i as u32);
-        if !here {
+        if !here || !known {
             d.rect(
                 Rect::new(r.x + 1.0, r.y + 1.0, r.w - 2.0, r.h - 2.0),
                 Color::rgba(26, 28, 44, 150),
             )
             .tag("slot_off", i as u32);
+        }
+        if !known {
+            d.text(vec2(r.x + 8.0, r.y + 9.0), "?", STONE3)
+                .tag("slot_plans", i as u32);
         }
         // Asked for by the crew: a mark in its corner.
         if crate::asks::for_tool(w, tool).is_some() {
@@ -1896,6 +1901,19 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
         .flatten();
     let (line, color) = match (w.build.refused, nowhere, gives) {
         (Some((why, _)), _, _) => (why.text().to_string(), ROOF3),
+        (None, _, _) if matches!(tool, Tool::Room(r) if !crate::comforts::known(w, r)) => {
+            let at = match tool {
+                Tool::Room(r) => plans_at(w, r),
+                _ => None,
+            };
+            (
+                match at {
+                    Some(town) => format!("a shipwright has the plans: {town} next"),
+                    None => build::Refusal::Plans.text().to_string(),
+                },
+                FIRE1,
+            )
+        }
         // Nowhere on this floor: say so before the player tries.
         (None, Some(why), _) => (why.text().to_string(), FIRE1),
         (None, None, Some(back)) => {
@@ -2252,4 +2270,13 @@ fn hover_name(w: &World, d: &mut DrawList) {
     d.rect(Rect::new(top.x - 2.0, top.y - 1.0, wide + 3.0, 10.0), PANEL)
         .tag("hover_name", i.id);
     d.text(top, name, WHITE).tag("hover_name", i.id);
+}
+
+/// The next town that sells the plans of `r`.
+fn plans_at(w: &World, r: Room) -> Option<&'static str> {
+    let first = crate::towns::ahead(w.river.seed, w.boat.center().x).n;
+    (0..8)
+        .filter_map(|k| crate::towns::of(w.river.seed, first + 2 * k))
+        .find(|t| t.plans == r)
+        .map(|t| t.name)
 }

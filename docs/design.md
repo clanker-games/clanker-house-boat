@@ -69,6 +69,7 @@ After mile 13 the landmarks come round again, spaced wider, with small changes.
 - Two pieces are a pair when they touch on the same floor, corners too, so there is still room to walk. Nothing is worse for being apart; a pair only adds.
 - Galley (stove, table): cooks for two more. Cook's larder (stove, pantry): cooking a good quarter quicker. Kitchen garden (planter, barrel): grows a quarter faster. Livewell (fishing spot, barrel): fish 15% sooner there. Workshop (workbench, woodpile): building and mending 15% faster. Common room (table, lantern): friends made half as fast again round it. Guest room (guest bunk, lantern): the trip is better, so the tip is bigger. Crow's nest (sail, lookout): the sail pulls half as hard again. Quiet bed: no workbench, stove, rods or stairs within two cells: a quarter more rest.
 - In build mode a chain links each pair on the floor, and the piece in hand shows what it would make, or which quiet bed it would wake. When the crew ask for a piece, the cursor starts where it would work with another.
+- Four pieces need plans, which the towns' shipwrights sell: the hen coop, the bookshelf, the bath and the flower box. None is needed; each gives the crew something more to live with.
 
 ## Crew
 
@@ -202,5 +203,6 @@ Slots (3). The game saves at each dawn and after each landmark. A save keeps the
 | Does the player cook? (2026-12-23) | No, the crew do, as they do all upkeep. The player builds stoves and tables, buys recipes, and may ask for a dish. |
 | Can cooking go wrong or run the food out? | No. A potful takes no more food than eating plain, nothing burns, and leftovers go back in the larder. |
 | May a passenger join the crew? (2026-12-23) | Yes, one who came back a second time and liked it, if the player has built a bed that stands free, and never past eight aboard. The crew do not grow without a bed, as before. |
+| Why are the coop, shelf, bath and flowers bought first? (2026-12-23) | So the coins have something to go to in the middle of a voyage and the bar is not all open on the first day. 60 to 140 coins each, once. |
 | Must pairs share an edge? (2026-12-23) | No, a corner will do: pieces that cannot be walked over would wall in the deck otherwise. |
 | Does a noisy bed cost anything? | No. It rests as beds always have; a quiet one rests better. |

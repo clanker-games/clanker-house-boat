@@ -20,7 +20,7 @@ pub enum Tool {
 }
 
 /// The bar, in the order of its digit keys: 1 is the hull.
-pub const BAR: [Tool; 20] = [
+pub const BAR: [Tool; 24] = [
     Tool::Hull,
     Tool::Room(Room::Crate),
     Tool::Room(Room::Woodpile),
@@ -40,6 +40,10 @@ pub const BAR: [Tool; 20] = [
     Tool::Room(Room::Lookout),
     Tool::Room(Room::Bunk),
     Tool::Room(Room::Table),
+    Tool::Room(Room::Coop),
+    Tool::Room(Room::Shelf),
+    Tool::Room(Room::Tub),
+    Tool::Room(Room::Flowers),
     Tool::Remove,
 ];
 
@@ -67,6 +71,10 @@ impl Tool {
                 Room::Bed => Stores::new(3, 0, 3, 0, 0),
                 Room::Bunk => Stores::new(4, 1, 3, 0, 0),
                 Room::Table => Stores::new(4, 0, 1, 0, 0),
+                Room::Coop => Stores::new(5, 1, 0, 4, 0),
+                Room::Shelf => Stores::new(5, 0, 2, 0, 0),
+                Room::Tub => Stores::new(2, 4, 1, 0, 4),
+                Room::Flowers => Stores::new(3, 0, 0, 1, 1),
                 Room::Stove => Stores::new(1, 4, 0, 0, 0),
                 Room::Lantern => Stores::new(1, 1, 1, 0, 0),
                 Room::Workbench => Stores::new(4, 2, 0, 0, 0),
@@ -98,6 +106,10 @@ impl Tool {
                 Room::Bunk => "room for a passenger, who pays at their town",
                 Room::Stove => "two meals a day for four; warms the night",
                 Room::Table => "the crew eat round it",
+                Room::Coop => "two hens, and two eggs every morning",
+                Room::Shelf => "whoever reads by it learns from it",
+                Room::Tub => "a good soak is as good as a nap",
+                Room::Flowers => "everyone tires more slowly; guests like it",
                 Room::Lantern => "light at night; cheers the crew",
                 Room::Workbench => "the crew fix leaks faster",
                 Room::Stairs => "the way up: lay FLOOR over them a floor up",
@@ -131,6 +143,8 @@ pub enum Refusal {
     StairsUnder,
     NoDeck,
     Short,
+    /// Nobody aboard has the plans: a town sells them.
+    Plans,
     /// The most pieces are marked out already.
     Queue,
     Holds,
@@ -160,6 +174,7 @@ impl Refusal {
             Refusal::StairsUnder => "there is a floor over this cell already",
             Refusal::NoDeck => "no bare deck left on this floor",
             Refusal::Short => "not enough in the stores",
+            Refusal::Plans => "needs the plans: a town sells them",
             Refusal::Queue => "enough marked out: let some go up first",
             Refusal::Holds => "it holds up the floor above",
             Refusal::Splits => "that would split the boat",
@@ -676,7 +691,7 @@ fn hull_spot(boat: &Boat, river: &River) -> Option<(i32, i32)> {
 }
 
 /// The build bar along the bottom of the screen, in canvas pixels.
-pub const SLOT_W: f32 = 31.5;
+pub const SLOT_W: f32 = 26.5;
 pub const BAR_Y: f32 = crate::VIEW_H - 26.0;
 
 /// The panel behind the bar and the picked piece's line over it.

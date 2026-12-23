@@ -300,7 +300,7 @@ fn spending_is_the_players_the_crew_buy_no_looks_fittings_suppers_or_fireworks()
 }
 
 #[test]
-fn the_town_page_lists_eight_wares_and_a_tap_on_a_fitting_buys_it() {
+fn the_town_page_lists_nine_wares_and_a_tap_on_a_fitting_buys_it() {
     let mut w = at_quay(2);
     let t = towns::here(&w).unwrap();
     w.purse.coins = 2000;
@@ -319,7 +319,7 @@ fn the_town_page_lists_eight_wares_and_a_tap_on_a_fitting_buys_it() {
         .filter_map(|c| c.tag.map(|t| t.id))
         .collect();
     rows.dedup();
-    assert_eq!(rows, (0..8).collect::<Vec<u32>>());
+    assert_eq!(rows, (0..9).collect::<Vec<u32>>());
     let c = house_boat::towns_draw::row_rect(3).center();
     let p = Some((c.x as i32, c.y as i32));
     press(

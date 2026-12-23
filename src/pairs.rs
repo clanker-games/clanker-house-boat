@@ -22,13 +22,16 @@ pub enum Pair {
     GuestRoom,
     Crosstrees,
     QuietBed,
+    HotBath,
+    Nook,
+    Bees,
 }
 
 /// How far off, in cells, the noise of work carries to a bed.
 pub const EARSHOT: i32 = 2;
 
 impl Pair {
-    pub const ALL: [Pair; 9] = [
+    pub const ALL: [Pair; 12] = [
         Pair::Galley,
         Pair::Larder,
         Pair::Garden,
@@ -38,6 +41,9 @@ impl Pair {
         Pair::GuestRoom,
         Pair::Crosstrees,
         Pair::QuietBed,
+        Pair::HotBath,
+        Pair::Nook,
+        Pair::Bees,
     ];
 
     pub fn name(self) -> &'static str {
@@ -51,6 +57,9 @@ impl Pair {
             Pair::GuestRoom => "guest room",
             Pair::Crosstrees => "crow's nest",
             Pair::QuietBed => "quiet bed",
+            Pair::HotBath => "hot bath",
+            Pair::Nook => "reading nook",
+            Pair::Bees => "bee garden",
         }
     }
 
@@ -66,6 +75,9 @@ impl Pair {
             Pair::GuestRoom => "a guest bunk beside a lantern",
             Pair::Crosstrees => "a sail beside a lookout",
             Pair::QuietBed => "a bed two cells from any noise",
+            Pair::HotBath => "a bath beside a stove",
+            Pair::Nook => "a bookshelf beside a lantern",
+            Pair::Bees => "a planter beside a flower box",
         }
     }
 
@@ -81,6 +93,9 @@ impl Pair {
             Pair::GuestRoom => "a passenger tips more",
             Pair::Crosstrees => "the sail pulls harder",
             Pair::QuietBed => "whoever has it sleeps better",
+            Pair::HotBath => "a soak rests them far more",
+            Pair::Nook => "they learn more from a book",
+            Pair::Bees => "the bees make the planter grow",
         }
     }
 
@@ -97,6 +112,9 @@ impl Pair {
             Pair::GuestRoom => (&[Room::Bunk], &[Room::Lantern]),
             Pair::Crosstrees => (&[Room::Sail], &[Room::Lookout]),
             Pair::QuietBed => (&[Room::Bed, Room::Bunk], &[]),
+            Pair::HotBath => (&[Room::Tub], &[Room::Stove]),
+            Pair::Nook => (&[Room::Shelf], &[Room::Lantern]),
+            Pair::Bees => (&[Room::Planter], &[Room::Flowers]),
         }
     }
 }
@@ -105,7 +123,7 @@ impl Pair {
 pub fn noisy(r: Room) -> bool {
     matches!(
         r,
-        Room::Workbench | Room::Stove | Room::Fishing | Room::Stairs
+        Room::Workbench | Room::Stove | Room::Fishing | Room::Stairs | Room::Coop
     )
 }
 

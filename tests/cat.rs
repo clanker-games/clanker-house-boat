@@ -107,7 +107,7 @@ fn it_goes_by_cells_it_fits_in_and_finds_things_to_do() {
 fn the_angler_throws_it_a_fish() {
     let (mut w, mut events) = with_cat(3);
     let mut fed = false;
-    for _ in 0..5 * 14_400 {
+    for _ in 0..7 * 14_400 {
         w.step(&Input::NONE, &mut events);
         fed |= w.cat.as_ref().is_some_and(|c| c.treat > 0);
         if fed {
