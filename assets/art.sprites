@@ -190,7 +190,7 @@ png art.png 0 669 16 16 2
 
 sprite parcel
 origin 6 6
-png art.png 0 685 12 12 8
+png art.png 0 685 12 12 9
 
 sprite cat
 origin 7 6
@@ -199,3 +199,7 @@ png art.png 0 697 14 11 6
 sprite hen
 origin 4 4
 png art.png 0 708 9 8 3
+
+sprite goat
+origin 6 7
+png art.png 0 716 13 12 4

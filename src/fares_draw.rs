@@ -100,8 +100,55 @@ pub fn on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
         d.rect(Rect::new(at.x - 4.0, at.y + 5.0, 11.0, 2.0), INK)
             .blend(Blend::Darker)
             .tag("parcel_shadow", l.offer);
-        parcel(d, at, l.kind, w.tick, "parcel", l.offer);
+        if l.kind == Parcel::Goat {
+            goat(w, d, l, at, off);
+        } else {
+            parcel(d, at, l.kind, w.tick, "parcel", l.offer);
+        }
     }
+}
+
+/// A goat has its hay on the crate and strays about the deck by day; at night
+/// and in the wet it lies down beside it.
+fn goat(w: &World, d: &mut DrawList, l: &Load, hay: Vec2, off: Vec2) {
+    let f = l.spot.0;
+    let id = l.offer;
+    for (x, y, wd, h, c) in [
+        (-5.0, 0.0, 10.0, 5.0, FIELD2),
+        (-4.0, -2.0, 8.0, 2.0, FIELD3),
+        (-6.0, 3.0, 2.0, 1.0, FIELD3),
+        (3.0, 1.0, 1.0, 3.0, FIELD1),
+        (-2.0, 2.0, 3.0, 1.0, FIELD1),
+    ] {
+        d.rect(Rect::new(hay.x + x, hay.y + y, wd, h), c)
+            .tag("hay", id);
+    }
+    let yard = crate::comforts::yard(&w.boat, l.spot);
+    if yard.is_empty() {
+        parcel(d, hay - vec2(0.0, 6.0), l.kind, w.tick, "goat", id);
+        return;
+    }
+    let (p, right, frame) = if w.night() || w.weather().wet() {
+        let (x, y) = yard[id as usize % yard.len()];
+        let p = w.boat.cell_rect(x, y).center() - vec2(0.0, lift(f));
+        (p, id.is_multiple_of(2), 3)
+    } else {
+        let (p, going, right, into) = crate::comforts::stray(w, f, &yard, id);
+        let frame = if going {
+            (w.tick / 8 % 2) as u32
+        } else {
+            2 * u32::from((into / 40) % 4 < 2)
+        };
+        (p, right, frame)
+    };
+    let p = fl(p + off);
+    d.rect(Rect::new(p.x - 5.0, p.y + 3.0, 11.0, 2.0), INK)
+        .blend(Blend::Darker)
+        .tag("goat_shadow", id);
+    d.sprite("goat", p)
+        .frame(frame)
+        .flip_x(!right)
+        .tag("goat", id);
 }
 
 /// The towns near the camera whose quays may show.

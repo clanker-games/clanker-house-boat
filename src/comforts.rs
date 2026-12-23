@@ -109,6 +109,42 @@ fn out(w: &World) -> bool {
     (6.7..19.5).contains(&hour) && !w.weather().wet()
 }
 
+/// Something that strays about `yard` on floor `f`, where `id` says which: a
+/// stop, then a short walk to the next. Where it is, whether it walks, whether
+/// it faces right, and how many steps into the stop it is.
+pub fn stray(w: &World, f: u8, yard: &[(i32, i32)], id: u32) -> (Vec2, bool, bool, u64) {
+    let t = w.tick + u64::from(hash3(id, 1, 0x4E6) % 400);
+    let turn = (t / PECK) as u32;
+    let at = |n: u32| {
+        let h = hash3(id, n, 0x4E7);
+        let (x, y) = yard[h as usize % yard.len()];
+        w.boat.cell_rect(x, y).center()
+            + vec2(
+                unit(hash3(h, 2, 0)) * 8.0 - 4.0,
+                unit(hash3(h, 3, 0)) * 8.0 - 4.0,
+            )
+    };
+    let (from, to) = (at(turn), at(turn + 1));
+    let into = t % PECK;
+    let walk = into.saturating_sub(PECK - STEPS);
+    let going = walk > 0;
+    let p = from + (to - from) * (walk as f32 / STEPS as f32) - vec2(0.0, lift(f));
+    let right = if going {
+        to.x >= from.x
+    } else {
+        hash3(id, turn, 0x4E8).is_multiple_of(2)
+    };
+    (p, going, right, into)
+}
+
+/// The bare deck within two cells of a place, where a creature may stray.
+pub fn yard(b: &Boat, (f, col, row): Spot) -> Vec<(i32, i32)> {
+    (-2..=2)
+        .flat_map(|dr| (-2..=2).map(move |dc| (col + dc, row + dr)))
+        .filter(|&(x, y)| b.cell(f, x, y).is_some_and(|o| o.room == Room::Deck))
+        .collect()
+}
+
 /// The hens of floor `f`, scratching about the deck round their coop.
 pub fn hens(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
     use crate::colors::INK;
@@ -116,42 +152,19 @@ pub fn hens(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
         return;
     }
     let b = &w.boat;
-    let up = off - vec2(0.0, lift(f));
     for c in b
         .cells
         .iter()
         .filter(|c| c.floor == f && c.room == Room::Coop)
     {
-        let yard: Vec<(i32, i32)> = (-2..=2)
-            .flat_map(|dr| (-2..=2).map(move |dc| (c.col + dc, c.row + dr)))
-            .filter(|&(x, y)| b.cell(f, x, y).is_some_and(|o| o.room == Room::Deck))
-            .collect();
+        let yard = yard(b, c.spot());
         if yard.is_empty() {
             continue;
         }
         for k in 0..2u32 {
             let id = (c.col * 64 + c.row * 4) as u32 + k;
-            let t = w.tick + u64::from(hash3(id, 1, 0x4E6) % 400);
-            let turn = (t / PECK) as u32;
-            let at = |n: u32| {
-                let h = hash3(id, n, 0x4E7);
-                let (x, y) = yard[h as usize % yard.len()];
-                b.cell_rect(x, y).center()
-                    + vec2(
-                        unit(hash3(h, 2, 0)) * 8.0 - 4.0,
-                        unit(hash3(h, 3, 0)) * 8.0 - 4.0,
-                    )
-            };
-            let (from, to) = (at(turn), at(turn + 1));
-            let into = t % PECK;
-            let walk = into.saturating_sub(PECK - STEPS);
-            let going = walk > 0;
-            let p = fl(from + (to - from) * (walk as f32 / STEPS as f32) + up);
-            let right = if going {
-                to.x >= from.x
-            } else {
-                hash3(id, turn, 0x4E8).is_multiple_of(2)
-            };
+            let (p, going, right, into) = stray(w, f, &yard, id);
+            let p = fl(p + off);
             let frame = if going {
                 [0, 2][(w.tick / 6 % 2) as usize]
             } else {

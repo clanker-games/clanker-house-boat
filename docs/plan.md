@@ -309,3 +309,8 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 - `src/tales.rs`: once a night, between about 19:10 and 20:10, with two or more by the lantern and no letter to read, one of them tells a tale: twelve old ones, one for each trade of passenger, and the boat's own (the heaviest fish, the dog, the cat, an old passenger, midwinter). Three pictures over the teller, then what the hearers think. Nobody gets up in the middle of one; the fiddle plays softly under it. None of the last nine comes round again.
 - The log tells of the fiddle once an evening.
 - Check: tests/tales.rs (2).
+
+### M49. A goat
+
+- A ninth parcel: the goat has its hay on the crate and strays about the deck by day, eats, lies down at night and in the wet, gives some milk of a morning and eats what it should not, a line a day.
+- Check: tests/fares.rs (16).

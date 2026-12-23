@@ -137,10 +137,11 @@ pub enum Parcel {
     Tree,
     Books,
     Cheese,
+    Goat,
 }
 
 impl Parcel {
-    pub const ALL: [Parcel; 8] = [
+    pub const ALL: [Parcel; 9] = [
         Parcel::Hens,
         Parcel::Clock,
         Parcel::Letters,
@@ -149,6 +150,7 @@ impl Parcel {
         Parcel::Tree,
         Parcel::Books,
         Parcel::Cheese,
+        Parcel::Goat,
     ];
 
     pub fn name(self) -> &'static str {
@@ -161,6 +163,7 @@ impl Parcel {
             Parcel::Tree => "a pear sapling",
             Parcel::Books => "a trunk of books",
             Parcel::Cheese => "a wheel of cheese",
+            Parcel::Goat => "a goat",
         }
     }
 
@@ -904,6 +907,7 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
     if w.fares.laid < day && hour >= 6.0 {
         w.fares.laid = day;
         eggs(w, events);
+        goat(w);
         crate::comforts::lay(w);
     }
 }
@@ -995,6 +999,43 @@ pub fn haggle(w: &World, m: &Member, coins: u32) -> u32 {
         pays += 10;
     }
     (coins * pays).div_ceil(100)
+}
+
+/// The goat's morning: some milk, and what it ate that it should not have.
+fn goat(w: &mut World) {
+    let Some(l) = (w.fares.loads.iter())
+        .find(|l| l.kind == Parcel::Goat && l.place == Place::Crate)
+        .copied()
+    else {
+        return;
+    };
+    let caps = crate::stores::caps(&w.boat);
+    let milk = w.stores.add(Good::Food, 1, &caps);
+    if milk > 0 {
+        w.flotsam.popups.push(crate::flotsam::Popup {
+            pos: w.boat.cell_rect(l.spot.1, l.spot.2).center(),
+            good: Good::Food,
+            amount: milk,
+            age: 0,
+        });
+    }
+    let h = hash(l.offer, w.clock().0);
+    let name = match w.crew.len() {
+        0 => "somebody",
+        n => w.crew[(h >> 8) as usize % n].name(),
+    };
+    let town = town_name(w, l.to);
+    let line = match h % 8 {
+        0 => format!("The goat has eaten the end off {name}'s scarf."),
+        1 => format!("The goat gave some milk, and ate {name}'s breakfast."),
+        2 => format!("{name} wakes up nose to nose with the goat."),
+        3 => "The goat has eaten yesterday's page of the log.".to_string(),
+        4 => format!("The goat has eaten its label. It said {town}."),
+        5 => format!("{name} and the goat have looked at each other for an hour."),
+        6 => "The goat has eaten most of the mop.".to_string(),
+        _ => format!("The goat has one of {name}'s socks and will not say which."),
+    };
+    w.say(line);
 }
 
 /// The hens in the coops lay, an egg each by morning.

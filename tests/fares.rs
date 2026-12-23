@@ -394,3 +394,45 @@ fn a_full_boat_fits_the_page() {
     let p = house_boat::fares_draw::panel(&w);
     assert!(p.y >= 0.0 && p.bottom() <= 360.0, "{p:?}");
 }
+
+#[test]
+fn a_goat_strays_about_the_deck_and_lies_down_at_night() {
+    let mut w = world(1, "fares0");
+    let spot = fares::free_crates(&w)[0];
+    w.fares.loads.push(fares::Load {
+        offer: 9999,
+        kind: Parcel::Goat,
+        from: 0,
+        to: 8,
+        pays: 10,
+        place: Place::Crate,
+        spot,
+        who: 0,
+        late: false,
+    });
+    let mut events = Vec::new();
+    let mut spots = std::collections::BTreeSet::new();
+    let mut lines = 0;
+    for k in 0..14_400 {
+        w.step(&Input::NONE, &mut events);
+        lines += (w.log.iter())
+            .filter(|l| l.tick == w.tick && l.text.contains("goat"))
+            .filter(|l| !l.text.contains("takes on"))
+            .count();
+        if k % 400 == 0 {
+            let mut d = DrawList::default();
+            w.draw(&mut d);
+            let at: Vec<Vec2> = (d.tagged("goat"))
+                .filter_map(|c| match c.op {
+                    Op::Sprite { pos, .. } => Some(pos + w.camera - w.boat.pos),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(at.len(), 1, "{k}");
+            spots.insert((at[0].x as i32 / 8, at[0].y as i32 / 8));
+            assert!(d.tagged("hay").count() > 0);
+        }
+    }
+    assert!(spots.len() >= 4, "{spots:?}");
+    assert_eq!(lines, 1, "one line a morning");
+}
