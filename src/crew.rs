@@ -558,18 +558,23 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
         m.job = Job::Free;
         m.path.clear();
     }
-    // The one for the stove leaves idle work, or the rods after a catch, to cook.
-    if ship.cook.is_some()
+    // The one for the stove leaves idle work, or the rods after a catch, to cook. Now
+    // and then, not each step: there may be no way to it.
+    let looks = (ship.tick + u64::from(m.id) * 7).is_multiple_of(30);
+    if looks
+        && ship.cook.is_some()
         && !m.guest
         && (m.job.idle() || (m.job == Job::Fish && m.work >= fish_every))
         && growth::is_the_one(m, others, Skill::Cooking)
         && !others.iter().any(|o| o.job == Job::Cook)
+        && cooking::to_stove(ship.boat, m.cell(), None).is_some()
     {
         m.job = Job::Free;
         m.path.clear();
     }
     // Called to a meal: idle work and the rods wait, and a tune.
-    if (m.job.idle() || matches!(m.job, Job::Fish | Job::Gather))
+    if looks
+        && (m.job.idle() || matches!(m.job, Job::Fish | Job::Gather))
         && m.rest >= 0.1
         && ship
             .pot

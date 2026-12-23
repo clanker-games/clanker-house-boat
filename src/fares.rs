@@ -371,6 +371,9 @@ pub struct Fares {
     /// The line the page points at.
     #[serde(default)]
     pub pick: u8,
+    /// The last day the hens laid.
+    #[serde(default)]
+    pub laid: u32,
 }
 
 impl Fares {
@@ -893,9 +896,13 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
     if w.tick.is_multiple_of(60) {
         enjoy(w);
     }
-    // Once a day, about half past six.
-    let day = u64::from(w.tuning.day.length.max(24));
-    if w.tick.is_multiple_of(day / 24) && (6.0..7.0).contains(&w.clock().1) {
+    // Once a day, from six; a voyage begins with the hens already done.
+    let (day, hour) = w.clock();
+    if w.fares.laid == 0 {
+        w.fares.laid = day;
+    }
+    if w.fares.laid < day && hour >= 6.0 {
+        w.fares.laid = day;
         eggs(w, events);
         crate::comforts::lay(w);
     }
@@ -1092,6 +1099,15 @@ fn enjoy(w: &mut World) {
     }
 }
 
+/// Everyone has slept the night through, `share` of a day: the passengers too,
+/// in their bunks.
+pub fn slept(w: &mut World, share: f32) {
+    for r in &mut w.fares.riders {
+        r.m.rest = 1.0;
+        r.joy = (r.joy + 0.6 * share).min(1.0);
+    }
+}
+
 /// The boat casts off from town `t`: the log tells, once a town, of people
 /// left on the quay for want of a bunk, or parcels for want of a crate.
 pub fn left_behind(w: &mut World, t: &Town) {
@@ -1102,7 +1118,7 @@ pub fn left_behind(w: &mut World, t: &Town) {
     let left = waiting(w, t.n);
     let riders = left.iter().filter(|o| o.is_rider()).count();
     let parcels = left.len() - riders;
-    let line = if riders > 0 && !w.fares.no_riders {
+    let line = if riders > 0 && !w.fares.no_riders && free_bunks(w) == 0 {
         w.fares.left_tick = w.tick;
         if w.boat.count(Room::Bunk) == 0 {
             "Folk on the quay wanted a ride, and we have no guest bunk.".to_string()
@@ -1117,7 +1133,13 @@ pub fn left_behind(w: &mut World, t: &Town) {
                 t.name
             )
         }
-    } else if parcels > 0 && !w.fares.no_loads {
+    } else if parcels > 0 && !w.fares.no_loads && w.fares.loads.is_empty() {
+        if w.boat.count(Room::Crate) > 0 {
+            // There was room: the boat left before they were fetched.
+            return;
+        }
+        "Parcels wait on the quay, and we have no crate to stand them on.".to_string()
+    } else if parcels > 0 && !w.fares.no_loads && free_crates(w).is_empty() {
         "Every crate has a parcel on it: the rest wait on the quay.".to_string()
     } else {
         return;

@@ -1196,7 +1196,7 @@ impl World {
             return true;
         }
         if self.page == BookPage::Crew {
-            let most = (self.crew.len() as u32).saturating_sub(1);
+            let most = growth_draw::most_skip(self) as u32;
             if pressed.down {
                 self.journal_skip = (self.journal_skip + 1).min(most);
             } else if pressed.up {
@@ -1233,12 +1233,25 @@ impl World {
     /// with nothing else in hand.
     pub fn can_sleep(&self) -> bool {
         self.night()
-            && self.anchor.down
-            && self.moor.is_none()
+            && self.lies_still()
             && !self.build.open
             && !self.journal
             && !self.fishing()
             && !self.watching()
+    }
+
+    /// Whether the boat is held for the night: by the anchor, or tied up at a
+    /// town with everyone aboard.
+    fn lies_still(&self) -> bool {
+        match self.moor {
+            None => self.anchor.down,
+            Some(m) => {
+                m.town.is_some()
+                    && !m.leaving
+                    && !fares::on_the_move(self)
+                    && self.crew.iter().all(|c| c.job != crew::Job::Ashore)
+            }
+        }
     }
 
     /// Sleeps the night through on {sleep} or its button. Returns whether it
@@ -1274,9 +1287,14 @@ impl World {
         for m in &mut self.crew {
             m.rest = 1.0;
         }
+        fares::slept(self, hours / 24.0);
         self.woke = WAKE_STEPS;
         events.push(Event::Slept);
-        self.say("Everyone turns in. The boat rocks at anchor till dawn.");
+        self.say(if self.moor.is_some() {
+            "Everyone turns in. The boat lies at the quay till dawn."
+        } else {
+            "Everyone turns in. The boat rocks at anchor till dawn."
+        });
     }
 
     /// The rod on {a} or its button: hold to wind, let go to cast, and so on.

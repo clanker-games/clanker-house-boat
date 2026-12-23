@@ -590,7 +590,12 @@ pub fn at_town(seed: u32, n: u32) -> Dish {
 
 /// Each step: the larder keeps pace with the food, and old leftovers are put by.
 pub fn step(w: &mut World) {
+    leftovers(w);
     w.kitchen.settle(w.stores.food);
+}
+
+/// A pot whose stove has gone, or that has stood too long, is put by.
+fn leftovers(w: &mut World) {
     if let Some(p) = w.kitchen.pot
         && (w.boat.cell(p.stove.0, p.stove.1, p.stove.2)).is_none_or(|c| c.room != Room::Stove)
     {

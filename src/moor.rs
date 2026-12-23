@@ -470,6 +470,24 @@ fn step_town_stop(w: &mut World, n: u32, events: &mut Vec<Event>) {
     let day = stalls_open(w);
     // A stop the player asked for trades at any hour, as it always has.
     let open = day || w.moor.is_some_and(|m| !m.auto);
+    // Come in after dark for somebody or something to set down: the boat lies
+    // at the quay till morning, when the town is up.
+    let night_in = !day && w.moor.is_some_and(|m| m.auto && !m.leaving) && fares::to_land(w, n);
+    if night_in && ashore == 0 && !fares::on_the_move(w) {
+        let mut told = false;
+        if let Some(m) = &mut w.moor {
+            told = m.age == 2;
+            m.idle = 0;
+            m.age = m.age.clamp(1, 3);
+        }
+        if told {
+            w.say(format!(
+                "{} is asleep. We lie at the quay till morning.",
+                t.name
+            ));
+        }
+        return;
+    }
     let left = (open && towns::trade_left(w, &t))
         || fares::carrying_left(w, n, day)
         || (day && fares::to_take(w, n))

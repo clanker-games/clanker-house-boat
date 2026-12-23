@@ -332,3 +332,65 @@ fn names_and_trades_on_a_quay_differ() {
         }
     }
 }
+
+#[test]
+fn in_after_dark_the_boat_lies_at_the_quay_till_morning() {
+    let mut w = world(1, "fares0");
+    // Late in the evening, with a passenger and a parcel for the town ahead.
+    let day = u64::from(w.tuning.day.length);
+    w.tick += day * 14 / 24;
+    let spot = fares::free_crates(&w)[0];
+    w.fares.loads.push(fares::Load {
+        offer: 9999,
+        kind: Parcel::Clock,
+        from: 0,
+        to: 0,
+        pays: 10,
+        place: Place::Crate,
+        spot,
+        who: 0,
+        late: false,
+    });
+    let mut events = Vec::new();
+    assert!(until(&mut w, &mut events, 4000, |w| w.moor.is_some()));
+    assert!(w.night() || w.clock().1 > 20.0, "{:?}", w.clock());
+    assert!(until(&mut w, &mut events, 9000, |w| w.clock().1 >= 6.0
+        && w.clock().1 < 12.0));
+    assert!(w.moor.is_some(), "cast off in the night");
+    assert!(until(&mut w, &mut events, 4000, |w| w.fares.delivered == 1));
+    assert!(w.fares.loads.iter().all(|l| l.offer != 9999));
+    // And it goes on its way.
+    assert!(until(&mut w, &mut events, 8000, |w| w.moor.is_none()));
+}
+
+#[test]
+fn a_night_slept_through_does_the_passengers_good_and_the_hens_lay() {
+    let mut w = world(1, "fares0");
+    let mut events = Vec::new();
+    assert!(until(&mut w, &mut events, 4000, boarded));
+    let (joy, laid) = (w.fares.riders[0].joy, w.fares.laid);
+    w.fares.riders[0].m.rest = 0.1;
+    let day = u64::from(w.tuning.day.length);
+    w.tick += day * 14 / 24;
+    w.sleep_till_dawn(&mut events);
+    assert_eq!(w.fares.riders[0].m.rest, 1.0);
+    assert!(w.fares.riders[0].joy > joy);
+    w.step(&Input::NONE, &mut events);
+    assert!(w.fares.laid > laid);
+}
+
+#[test]
+fn a_full_boat_fits_the_page() {
+    let mut w = world(1, "fares0");
+    let mut events = Vec::new();
+    assert!(until(&mut w, &mut events, 4000, boarded));
+    assert!(until(&mut w, &mut events, 3000, |w| !w
+        .fares
+        .loads
+        .is_empty()));
+    let (r, l) = (w.fares.riders[0].clone(), w.fares.loads[0]);
+    w.fares.riders = vec![r; 6];
+    w.fares.loads = vec![l; 6];
+    let p = house_boat::fares_draw::panel(&w);
+    assert!(p.y >= 0.0 && p.bottom() <= 360.0, "{p:?}");
+}

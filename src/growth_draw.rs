@@ -181,7 +181,12 @@ pub fn panel(w: &World) -> Rect {
 
 /// How many of the crew the page has turned past.
 fn skip(w: &World) -> usize {
-    (w.journal_skip as usize).min(w.crew.len().saturating_sub(SHOWN))
+    (w.journal_skip as usize).min(most_skip(w))
+}
+
+/// The most it can: until the last of them is at the foot.
+pub fn most_skip(w: &World) -> usize {
+    w.crew.len().saturating_sub(SHOWN)
 }
 
 /// The crew's page: everyone aboard, how good each is at what, and who their
@@ -251,14 +256,29 @@ pub fn page(w: &World, d: &mut DrawList, head: impl Fn(&mut DrawList, Rect)) {
         let friends = growth::friends(w, m);
         let x = p.x + LEFT + 40.0;
         if !friends.is_empty() {
-            let names: Vec<&str> = friends.iter().take(6).map(|(o, _)| o.name()).collect();
+            // As many as fit, the closest first.
+            let room = ((p.right() - 8.0 - x) / 8.0) as usize;
+            let mut names = String::new();
+            for (k, (o, _)) in friends.iter().enumerate() {
+                let left = friends.len() - k;
+                let more = format!(" +{left}");
+                let next = names.len() + 1 + o.name().len();
+                if next + if left > 1 { more.len() } else { 0 } > room {
+                    names.push_str(&more);
+                    break;
+                }
+                if k > 0 {
+                    names.push(' ');
+                }
+                names.push_str(o.name());
+            }
             let red = if friends[0].1 == Close::Dear {
                 ROOF2
             } else {
                 ROOF1
             };
             heart(d, vec2(x - 9.0, y + 14.0), red, "crew_page", id);
-            d.text(vec2(x, y + 12.0), names.join(" "), STONE3)
+            d.text(vec2(x, y + 12.0), names, STONE3)
                 .tag("crew_friends", id);
         }
         let (line, color) = match w.wishes.of(m.id) {

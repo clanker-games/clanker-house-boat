@@ -278,3 +278,9 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 - Shown in a thought over them, on their card, on the CREW page (rows of 38 pixels, seven at a time) and in the build bar's line for a piece somebody would love.
 - An idle boat sees two or three come true in three hours; the rest are for the player.
 - Check: tests/wishes.rs (6).
+
+### M43. A close read
+
+- A review of everything from M34 on found ten faults, all fixed: parcels for a town reached at night went undelivered (the boat now lies at the quay till morning, about a tenth fewer miles in three hours); sleeping at anchor skipped the hens' morning and did the passengers no good; the best cook dithered when no stove could be reached; the cast-off line about full bunks and crates when they were not; friends' names and a very full FARES page ran off their panels; the larder a step behind when leftovers were put by; the CREW page scrolled past its end; the cat passed over one cell by the stove.
+- SLEEP works tied up at a town as well as at anchor.
+- Check: tests/fares.rs (15), 60 fuzz runs more.

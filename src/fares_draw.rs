@@ -200,6 +200,8 @@ impl Line {
 
 /// The most passengers and parcels the page lists one by one.
 const LISTED: usize = 4;
+/// And with many of both, so the page stays on the screen.
+const LISTED_LONG: usize = 3;
 
 fn lines(w: &World) -> Vec<Line> {
     let f = &w.fares;
@@ -223,7 +225,12 @@ fn lines(w: &World) -> Vec<Line> {
             STONE3,
         ));
     }
-    for r in f.riders.iter().take(LISTED) {
+    let listed = if f.riders.len().min(LISTED + 1) + f.loads.len().min(LISTED + 1) > 7 {
+        LISTED_LONG
+    } else {
+        LISTED
+    };
+    for r in f.riders.iter().take(listed) {
         let tip = r.tip();
         let more = if tip > 0 {
             format!("+{tip}")
@@ -242,7 +249,7 @@ fn lines(w: &World) -> Vec<Line> {
         });
         out.push(Line::words(format!("  {}", r.trade.does()), STONE3));
     }
-    for l in f.loads.iter().take(LISTED) {
+    for l in f.loads.iter().take(listed) {
         out.push(Line {
             left: l.kind.name().trim_start_matches("a ").to_string(),
             right: format!("{} {:.1} MI  {}", place(l.to), miles(l.to), l.pays),
@@ -250,7 +257,7 @@ fn lines(w: &World) -> Vec<Line> {
             icon: Some(What::Parcel(l.kind)),
         });
     }
-    let more = f.riders.len().saturating_sub(LISTED) + f.loads.len().saturating_sub(LISTED);
+    let more = f.riders.len().saturating_sub(listed) + f.loads.len().saturating_sub(listed);
     if more > 0 {
         out.push(Line::words(format!("and {more} more"), STONE3));
     }

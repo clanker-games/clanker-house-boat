@@ -229,7 +229,7 @@ fn choose(w: &mut World, c: &mut Cat) {
     };
     let beside = |of: Vec<Spot>| -> Vec<Spot> {
         of.iter()
-            .flat_map(|&s| by(&w.boat, s).into_iter().skip(1))
+            .flat_map(|&s| by(&w.boat, s).into_iter().filter(move |&t| t != s))
             .collect()
     };
     let pieces = |f: fn(Room) -> bool| -> Vec<Spot> {
@@ -370,12 +370,13 @@ pub fn caught(w: &mut World, who: u32) {
     // A fish slapped down on the boards brings it from across the deck.
     if let Some(mut c) = w.cat.take() {
         if c.mood == Mood::Sit && c.land.is_none() && c.floor == floor {
-            let near = by(&w.boat, (floor, at.x as i32, at.y as i32));
+            let rod = (floor, at.x as i32, at.y as i32);
+            let near = by(&w.boat, rod);
             go(
                 w,
                 &mut c,
                 Mood::Fish,
-                near.into_iter().skip(1).collect(),
+                near.into_iter().filter(|&t| t != rod).collect(),
                 1800,
             );
         }
