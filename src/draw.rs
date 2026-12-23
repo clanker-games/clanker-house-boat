@@ -102,6 +102,7 @@ pub fn world(w: &World, d: &mut DrawList) {
     crate::wildlife::glow(w, d);
     crate::boat_draw::lit_windows(w, d);
     crate::boat_draw::fairy_lights(w, d);
+    crate::midwinter::lights(w, d);
     weather(w, d);
     // The crew's asks over the dark and the rain, so they are seen.
     crate::growth_draw::over(w, d);
@@ -2065,6 +2066,7 @@ fn lights(w: &World, d: &mut DrawList, houses: &[(Rect, u32)]) {
     crate::landmarks_draw::lights(w, d);
     crate::towns_draw::lights(w, d);
     crate::boat_draw::lantern_lights(w, d);
+    crate::midwinter::glow(w, d);
     crate::wildlife::lights(w, d);
     crate::traffic::lights(w, d);
 }
@@ -2191,7 +2193,12 @@ fn crew_card(w: &World, d: &mut DrawList) {
         ));
     }
     if m.glad > 0 {
-        extra.push(("GLAD: A WISH CAME TRUE".to_string(), FIRE2));
+        let of = if crate::midwinter::given(w) {
+            "GLAD OF A PRESENT"
+        } else {
+            "GLAD: A WISH CAME TRUE"
+        };
+        extra.push((of.to_string(), FIRE2));
     }
     if crate::birthday::today(w, m) {
         extra.push(("BIRTHDAY TODAY".to_string(), FIRE1));

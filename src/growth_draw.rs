@@ -283,6 +283,9 @@ pub fn page(w: &World, d: &mut DrawList, head: impl Fn(&mut DrawList, Rect)) {
         }
         let (line, color) = match w.wishes.of(m.id) {
             Some(wish) => (format!("would love {}", wish.words(w)), BLOOM1),
+            None if m.glad > 0 && crate::midwinter::given(w) => {
+                ("glad of a present".to_string(), FIRE2)
+            }
             None if m.glad > 0 => ("glad: a wish came true".to_string(), FIRE2),
             None => (String::new(), STONE3),
         };

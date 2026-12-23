@@ -388,6 +388,8 @@ pub struct Ship<'a> {
     pub crew: usize,
     /// The quiet hours after noon, when one may sit at a rod for the fun of it.
     pub afternoon: bool,
+    /// The places round the midwinter tree, while it stands.
+    pub tree: &'a [Spot],
     /// The day, the hour and the weather, for the chores and pastimes.
     pub today: Today,
     /// What helps everyone along just now.
@@ -1145,7 +1147,8 @@ fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) ->
     }
     // Of an evening, with others aboard, they sit by a lantern or the stove.
     if ship.evening && !others.is_empty() {
-        let spots = gathering_spots(boat);
+        let mut spots = ship.tree.to_vec();
+        spots.extend(gathering_spots(boat));
         let first = !others.iter().any(|o| o.job == Job::Gather);
         let free = spots
             .iter()

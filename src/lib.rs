@@ -37,6 +37,7 @@ pub mod landmarks;
 pub mod landmarks_draw;
 pub mod lessons;
 pub mod map;
+pub mod midwinter;
 pub mod milestones;
 pub mod moor;
 pub mod nature_draw;
@@ -2008,6 +2009,7 @@ impl World {
         pairs::step(self, events);
         wedding::step(self, events);
         birthday::step(self, events);
+        midwinter::step(self, events);
         milestones::step(self, events);
         if self.aurora() > 0.0 {
             self.tick -= 1;
@@ -2204,6 +2206,9 @@ impl World {
         } else {
             plans::ready(&self.boat, &self.river, &self.plans)
         };
+        let tree = (midwinter::tree(self))
+            .map(|t| midwinter::around(self, t))
+            .unwrap_or_default();
         let hands = self.crew.len();
         let mut stowed: Vec<u32> = Vec::new();
         let mut eggs: Vec<(u32, crew::Spot)> = Vec::new();
@@ -2237,6 +2242,7 @@ impl World {
                 today,
                 help,
                 bonds: &self.growth.bonds,
+                tree: &tree,
                 cook,
                 fish_wanted,
                 pot: &mut self.kitchen.pot,
@@ -2315,7 +2321,8 @@ impl World {
                 Some(Deed::Cooked(dish, stove)) => cooked.push((who, dish, stove)),
                 Some(Deed::StruckUp) => {
                     events.push(Event::Tune { who });
-                    said.push(format!("{name} gets out the fiddle by the lantern."));
+                    let by = if tree.is_empty() { "lantern" } else { "tree" };
+                    said.push(format!("{name} gets out the fiddle by the {by}."));
                 }
                 _ => {}
             }

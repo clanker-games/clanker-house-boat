@@ -284,3 +284,8 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 - A review of everything from M34 on found ten faults, all fixed: parcels for a town reached at night went undelivered (the boat now lies at the quay till morning, about a tenth fewer miles in three hours); sleeping at anchor skipped the hens' morning and did the passengers no good; the best cook dithered when no stove could be reached; the cast-off line about full bunks and crates when they were not; friends' names and a very full FARES page ran off their panels; the larder a step behind when leftovers were put by; the CREW page scrolled past its end; the cat passed over one cell by the stove.
 - SLEEP works tied up at a town as well as at anchor.
 - Check: tests/fares.rs (15), 60 fuzz runs more.
+
+### M44. Midwinter
+
+- `src/midwinter.rs`: on the middle day of winter (day 11 of the first year of 16) a tree goes up on a bare deck cell at 8:00 with presents under it; that evening the crew gather round it before the lantern, and at 19:00 each gives to one other, the first to the one they like best. Everyone is glad for a day, and passengers enjoy it. The tree stands one day more. Worked out from the clock, so nothing new is saved.
+- Check: tests/midwinter.rs (3).

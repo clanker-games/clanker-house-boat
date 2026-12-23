@@ -56,6 +56,7 @@ pub fn boat(w: &World, d: &mut DrawList) {
         frost(w, d, f, off);
         if f == 0 {
             snowman(w, d, off);
+            crate::midwinter::draw(w, d, off);
         }
         plans_on_floor(w, d, f, off);
         crate::fares_draw::on_floor(w, d, f, off);
