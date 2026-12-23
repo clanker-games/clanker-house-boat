@@ -1517,6 +1517,14 @@ impl World {
         !self.build.open && self.idle >= self.tuning.camera.watch_after
     }
 
+    /// Which of four lines the log uses tonight for what happens every night:
+    /// one of the first two or of the last two by turns, so never the same one
+    /// two nights running.
+    fn line_tonight(&self, of: u32) -> usize {
+        let h = river::hash3(self.river.seed, self.day, of) as usize;
+        (self.day as usize % 2) * 2 + h % 2
+    }
+
     /// Puts the camera on the boat at once, for a scenario's start.
     pub fn step_camera_now(&mut self) {
         let follow = self.tuning.camera.follow;
@@ -2392,10 +2400,9 @@ impl World {
                     let told = |ends: &[&str]| {
                         (self.log.iter()).any(|l| ends.iter().any(|e| l.text.ends_with(e)))
                     };
-                    let k = river::hash3(self.river.seed, self.day, 0xBED) as usize;
                     let lit = self.boat.count(Room::Lantern) > 0;
                     // No lantern, none to blow out.
-                    let last = match k / 8 % 4 {
+                    let last = match self.line_tonight(0xBED) {
                         0 if !lit => LAST_TO_BED[1],
                         n => LAST_TO_BED[n],
                     };
@@ -2404,7 +2411,7 @@ impl World {
                     } else if up == 0 && !told(&LAST_TO_BED) {
                         said.push(format!("{name} {last}"));
                     } else if up + 1 == hands && !told(&FIRST_TO_BED) {
-                        said.push(format!("{name} {}", FIRST_TO_BED[k % 4]));
+                        said.push(format!("{name} {}", FIRST_TO_BED[self.line_tonight(0xBEE)]));
                     }
                 }
                 // On the way to a drink from a full barrel there is nothing to
@@ -2462,7 +2469,7 @@ impl World {
                     };
                     // Told once an evening, whoever takes it up again.
                     let told = |l: &LogLine| TUNES.iter().any(|t| l.text.contains(t));
-                    let k = river::hash3(self.river.seed, self.day, 0x70E) as usize % 4;
+                    let k = self.line_tonight(0x70E);
                     if !self.log.iter().any(told) {
                         said.push(format!("{name} {} the {by}.", TUNES[k]));
                     }

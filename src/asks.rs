@@ -96,7 +96,7 @@ impl Ask {
             Why::Food => "finds the food low",
             Why::Deck => "has hardly room to stand",
             Why::Dark => "wants light of an evening",
-            Why::Guest => "saw folk left on the quay",
+            Why::Guest => "saw folk waiting on a quay",
         };
         format!("ASKS: {name} {what}")
     }
@@ -127,8 +127,8 @@ fn holds(w: &World, why: Why) -> bool {
         Why::Guest => {
             b.count(Room::Bunk) == 0
                 && !w.fares.no_riders
-                && w.fares.left_at > 0
-                && w.tick < w.fares.left_tick + 60 * 150
+                && (crate::fares::wants_bunk(w)
+                    || (w.fares.left_at > 0 && w.tick < w.fares.left_tick + 60 * 150))
         }
     }
 }
@@ -137,6 +137,10 @@ fn holds(w: &World, why: Why) -> bool {
 fn wanted(w: &World) -> Option<(Why, Tool)> {
     let crew = w.crew.len();
     let mut out = Vec::new();
+    // While the boat still lies beside those who wait there is little time.
+    if crate::fares::wants_bunk(w) {
+        out.push((Why::Guest, Tool::Room(Room::Bunk)));
+    }
     // A bed is asked for at night, once someone is going without.
     if w.night() {
         out.push((Why::NoBed, Tool::Room(Room::Bed)));
@@ -185,11 +189,18 @@ pub fn step(w: &mut World) {
         w.asks_past.push((a.tool, tick));
     }
     w.asks_past.retain(|&(_, at)| tick < at + AGAIN);
-    if w.asks.len() >= MOST || w.build.open {
+    if w.build.open {
         return;
     }
     let Some((why, tool)) = wanted(w) else { return };
     let Some(who) = asker(w, why) else { return };
+    if w.asks.len() >= MOST {
+        // Only somebody waiting on the quay now takes the place of an older ask.
+        if why != Why::Guest || !crate::fares::wants_bunk(w) {
+            return;
+        }
+        w.asks.remove(0);
+    }
     let ask = Ask {
         tool,
         why,

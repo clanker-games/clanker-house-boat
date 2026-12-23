@@ -99,17 +99,18 @@ const FIRST_STOP: Lesson<World> = Lesson::new(
 /// How long the lesson of the guest bunk waits before it lets the boat be.
 const BUNK_STEPS: u64 = 60 * 90;
 
-/// The first time folk on a quay are left behind for want of a guest bunk.
+/// The first time folk on a quay have no guest bunk to ride in, or were left
+/// behind for want of one.
 const FIRST_FARES: Lesson<World> = Lesson::new(
     "first_fares",
-    |w| w.tuning.start == "voyage" && w.fares.left_at > 0,
+    |w| w.tuning.start == "voyage" && (w.fares.left_at > 0 || crate::fares::wants_bunk(w)),
     &[Step::new(
         "first_bunk",
         "Folk on the quays pay for a ride: mark out a GUEST BUNK",
         |w| {
             w.fares.no_riders
                 || w.planned_boat().count(Room::Bunk) > 0
-                || w.tick > w.fares.left_tick + BUNK_STEPS
+                || (w.fares.left_at > 0 && w.tick > w.fares.left_tick + BUNK_STEPS)
         },
     )
     .marker(|w| slot_of(w, Tool::Room(Room::Bunk)))],

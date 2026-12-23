@@ -32,6 +32,7 @@ v0.3, dated today, and commits nothing. -->
 ## Interface
 
 - The book's fainter words are brighter, so they read on a small screen.
+- The first time somebody waits on a quay and there is no bunk for them, the crew ask for a GUEST BUNK there and then, and one marked out at the quay is built before the boat casts off.
 - The build bar stands in the middle in four rows of six, with slots twice as wide to tap, what each piece costs written on it, and none of it under the touch buttons on a tablet. The boat moves up clear of it while it is open.
 - Build mode draws a chain between pieces that work together, and shows what the piece in hand would make where you hold it.
 - The book has a BOAT page: every pair of rooms that work together, what it does, and which the boat has.

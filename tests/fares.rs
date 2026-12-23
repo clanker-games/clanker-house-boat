@@ -492,3 +492,36 @@ fn left_alone_no_two_towns_in_a_row_are_missed_winter_or_not() {
         }
     }
 }
+
+#[test]
+fn a_bunk_marked_out_at_the_quay_is_built_there_for_one_who_waits() {
+    use house_boat::build::Tool;
+    use house_boat::plans::Plan;
+    for seed in [1, 2, 3, 7] {
+        let mut w = world(seed, "town0");
+        let mut events = Vec::new();
+        assert!(
+            until(&mut w, &mut events, 9000, |w| w.moor.is_some()),
+            "seed {seed}: no stop"
+        );
+        assert_eq!(fares::free_bunks(&w), 0);
+        let tool = Tool::Room(Room::Bunk);
+        let free = (w.boat.cells.iter())
+            .find(|c| c.floor == 0 && c.room == Room::Deck)
+            .map(|c| c.spot())
+            .expect("bare deck");
+        w.stores.wood = 20;
+        w.stores.scrap = 20;
+        w.stores.cloth = 5;
+        w.plan_ids += 1;
+        let plan = Plan::new(w.plan_ids, tool, free, false, &w.tuning.build);
+        w.plans.push(plan);
+        let sailed = |w: &World| w.moor.is_none();
+        let most = house_boat::moor::LONGEST + 600;
+        assert!(
+            until(&mut w, &mut events, most, |w| boarded(w) || sailed(w)),
+            "seed {seed}: still at the quay"
+        );
+        assert!(boarded(&w), "seed {seed}: cast off without the passenger");
+    }
+}

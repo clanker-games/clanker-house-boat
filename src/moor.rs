@@ -516,15 +516,17 @@ fn step_town_stop(w: &mut World, n: u32, events: &mut Vec<Event>) {
         }
         return;
     }
+    let bunk = fares::bunk_to_come(w, n);
     let left = (open && towns::trade_left(w, &t))
         || fares::carrying_left(w, n, day)
         || (day && fares::to_take(w, n))
+        || (day && bunk)
         || fares::on_the_move(w);
     // Nobody is up yet: it waits for them.
     let abed = w.crew.iter().all(|c| c.job == Job::Sleep);
     let moving = fares::on_the_move(w);
     if let Some(m) = &mut w.moor {
-        if moving || abed {
+        if moving || abed || (day && bunk) {
             m.idle = 0;
         }
         if !m.leaving
@@ -564,8 +566,9 @@ fn send_to_town(w: &mut World, m: &Mooring, t: &Town, open: bool) {
     let parcels = fares::carrying_left(w, t.n, day);
     let trade = open && towns::trade_left(w, t);
     // One going to buy is enough; selling and parcels take as many as there
-    // are loads.
-    if going >= MOST_ASHORE.min(w.crew.len())
+    // are loads. One stays aboard to build a bunk that somebody here waits for.
+    let stay = usize::from(fares::bunk_to_come(w, t.n));
+    if going >= MOST_ASHORE.min(w.crew.len() - stay)
         || !(parcels || trade)
         || (!parcels && towns::to_sell(w, t).is_none() && going > 0)
     {

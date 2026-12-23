@@ -82,3 +82,36 @@ fn the_log_names_no_lantern_on_a_boat_without_one() {
     assert!(tunes > 0, "nobody played");
     assert!(last > 0, "nobody was last to bed");
 }
+
+#[test]
+fn no_night_begins_with_the_words_of_the_night_before() {
+    let tuning = Tuning {
+        start: "homestead".into(),
+        ..Tuning::default()
+    };
+    let script = Script::parse_inline("wait:100000").unwrap();
+    let mut runner = Run::<World>::new(4, tuning, script).runner();
+    // The end of the line that says who was first to bed, by day.
+    let mut said: Vec<(u32, String)> = Vec::new();
+    for _ in 0..100_000 {
+        runner.step();
+        let w = runner.state();
+        let ends = [
+            "turn in.",
+            "go to bed.",
+            "anybody else.",
+            "goodnight first.",
+        ];
+        let Some(l) = w.log.last() else { continue };
+        let first = ends.iter().any(|e| l.text.ends_with(e));
+        if first && said.last().is_none_or(|(day, _)| *day != w.day) {
+            let words = l.text.split_once(' ').unwrap().1;
+            said.push((w.day, words.to_string()));
+        }
+    }
+    assert!(said.len() >= 4, "only {} nights", said.len());
+    for two in said.windows(2) {
+        let next = two[1].0 == two[0].0 + 1;
+        assert!(!next || two[0].1 != two[1].1, "the same on {two:?}");
+    }
+}

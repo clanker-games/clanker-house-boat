@@ -510,6 +510,40 @@ pub fn rider_waits(w: &World, n: u32) -> bool {
     next_rider(w, n).is_some()
 }
 
+/// Whether the boat lies at a town by day where somebody wants a ride and
+/// there is no bunk aboard, while there is still time to build one.
+pub fn wants_bunk(w: &World) -> bool {
+    w.moor.is_some_and(|m| !m.leaving)
+        && crate::moor::stalls_open(w)
+        && !w.fares.no_riders
+        && w.boat.count(Room::Bunk) == 0
+        && towns::here(w).is_some_and(|t| waiting(w, t.n).iter().any(Offer::is_rider))
+}
+
+/// Whether somebody on the quay of town `n` wants a ride, and the bunk for
+/// them is marked out with its goods aboard: the boat waits while it is built.
+pub fn bunk_to_come(w: &World, n: u32) -> bool {
+    if w.fares.no_riders || free_bunks(w) > 0 {
+        return false;
+    }
+    let ready = crate::plans::ready(&w.boat, &w.river, &w.plans);
+    let bunk = w.plans.iter().any(|p| {
+        let carried = (w.crew.iter())
+            .filter(|m| m.site == p.id)
+            .fold(w.stores, |sum, m| crate::plans::plus(&sum, &m.carry));
+        let mut owed = p.owed();
+        if owed.wood > 0 {
+            // What they keep back for the leaks does not go into it.
+            owed.wood += w.tuning.build.keep_wood;
+        }
+        p.tool == crate::build::Tool::Room(Room::Bunk)
+            && !p.done()
+            && ready.contains(&p.id)
+            && carried.has(&owed)
+    });
+    bunk && waiting(w, n).iter().any(Offer::is_rider)
+}
+
 /// Whether a passenger is on the plank or on the way to it, so the boat waits.
 pub fn on_the_move(w: &World) -> bool {
     w.fares.riders.iter().any(|r| r.stage != Stage::Aboard)

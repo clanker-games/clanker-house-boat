@@ -196,6 +196,27 @@ fn folk_left_on_the_quay_start_the_lesson_of_the_guest_bunk() {
 }
 
 #[test]
+fn at_the_first_quay_with_someone_waiting_the_bunk_is_taught_and_asked_for() {
+    let mut w = World::new(7, Tuning::default());
+    w.lessons.skip("first_trip");
+    w.lessons.skip("first_stop");
+    let mut at_quay = 0;
+    for _ in 0..24_000 {
+        go(&mut w, 1);
+        if house_boat::fares::wants_bunk(&w) {
+            at_quay += 1;
+            assert_eq!(w.fares.left_at, 0, "nobody was left behind yet");
+            if at_quay == 1200 {
+                break;
+            }
+        }
+    }
+    assert_eq!(at_quay, 1200, "never long at a quay by day");
+    assert_eq!(shown(&w), Some("first_bunk"));
+    assert!((w.asks.iter()).any(|a| a.why == house_boat::asks::Why::Guest));
+}
+
+#[test]
 fn a_few_miles_down_the_book_is_shown_and_its_pages_turned() {
     let mut w = World::new(5, Tuning::default());
     w.lessons.skip("first_trip");
