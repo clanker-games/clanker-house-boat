@@ -38,6 +38,23 @@ fn boarded(w: &World) -> bool {
 }
 
 #[test]
+fn no_two_who_wait_within_sixty_miles_share_a_name() {
+    for seed in 1..40 {
+        for first in (0..40).step_by(2) {
+            let mut names = Vec::new();
+            for n in (first..first + 32).step_by(2) {
+                for o in fares::offers(seed, n) {
+                    if let What::Rider { name, .. } = o.what {
+                        assert!(!names.contains(&name), "seed {seed}, town {n}: twice");
+                        names.push(name);
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn every_quay_has_someone_and_something_waiting_for_towns_further_down() {
     for seed in 1..40 {
         let mut ids = Vec::new();

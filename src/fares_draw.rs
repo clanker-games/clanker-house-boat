@@ -251,6 +251,14 @@ fn lines(w: &World) -> Vec<Line> {
     let x = w.boat.center().x;
     let miles = |n: u32| towns::of(w.river.seed, n).map_or(0.0, |t| ((t.x - x) / MILE).max(0.0));
     let place = |n: u32| fares::town_name(w, n).to_uppercase();
+    let here = towns::here(w).map(|t| t.n);
+    let way = |n: u32| {
+        if here == Some(n) {
+            "HERE".into()
+        } else {
+            format!("{:.1} MI", miles(n))
+        }
+    };
     out.push(Line {
         right: format!(
             "{} OF {} BUNKS, {} OF {} CRATES",
@@ -281,7 +289,7 @@ fn lines(w: &World) -> Vec<Line> {
         };
         out.push(Line {
             left: format!("{}, {}", r.m.name(), r.trade.a()),
-            right: format!("{} {:.1} MI  {}{more}", place(r.to), miles(r.to), r.fare),
+            right: format!("{} {}  {}{more}", place(r.to), way(r.to), r.fare),
             color: WHITE,
             icon: Some(What::Rider {
                 trade: r.trade,
@@ -294,7 +302,7 @@ fn lines(w: &World) -> Vec<Line> {
     for l in f.loads.iter().take(listed) {
         out.push(Line {
             left: l.kind.name().trim_start_matches("a ").to_string(),
-            right: format!("{} {:.1} MI  {}", place(l.to), miles(l.to), l.pays),
+            right: format!("{} {}  {}", place(l.to), way(l.to), l.pays),
             color: WHITE,
             icon: Some(What::Parcel(l.kind)),
         });
@@ -306,11 +314,7 @@ fn lines(w: &World) -> Vec<Line> {
     out.push(Line::words(String::new(), WHITE));
     let t = towns::here(w).unwrap_or_else(|| towns::ahead(w.river.seed, x));
     out.push(Line {
-        right: if towns::here(w).is_some() {
-            "HERE".into()
-        } else {
-            format!("{:.1} MI", miles(t.n))
-        },
+        right: way(t.n),
         ..Line::words(format!("WAITING AT {}", t.name.to_uppercase()), FIELD3)
     });
     let waiting = fares::waiting(w, t.n);

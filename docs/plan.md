@@ -331,4 +331,6 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 - A new boat played past its first town: the guest bunk it was told to build waited over a day for a third bolt of cloth, and the next town went by in the dark. The bunk is 4 wood, 1 scrap and 2 cloth, and the boat lies the night at a town where somebody waits with a bunk free for them. The first passenger is aboard by the second town.
 - The first lesson moves on once any piece is marked out, not only the bed.
 - Three boats alone for twelve hours each: none hungry or stuck (345 to 396 miles). The first and last to bed and the start of the tune have four lines each, and a boat without a lantern no longer speaks of one.
-- Check: tests/lessons.rs and tests/evening.rs.
+- Forty-eight names for passengers, none twice in sixty miles, and no stranger has the name of an old passenger whose letters still come.
+- Regions go on under the ragged edge of the next, so no green shows through the snow.
+- Check: tests/lessons.rs, tests/evening.rs, tests/seasons.rs, tests/fares.rs and tests/friends.rs.

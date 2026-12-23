@@ -141,6 +141,26 @@ fn an_old_passenger_waits_on_the_quay_again() {
 }
 
 #[test]
+fn a_stranger_never_has_the_name_of_an_old_passenger() {
+    let mut w = world(1, "fares0");
+    let t = towns::of(w.river.seed, 0).unwrap();
+    let names = |w: &World| -> Vec<u8> {
+        (fares::waiting(w, 0).iter())
+            .filter_map(|o| match o.what {
+                What::Rider { name, .. } => Some(name),
+                What::Parcel(_) => None,
+            })
+            .collect()
+    };
+    let first = names(&w)[0];
+    let mut r = rider(&w, 0, 0.9, Trade::Doctor);
+    r.m.name = first;
+    friends::set_down(&mut w, &r, &t);
+    assert_eq!(w.friends.met[0].name, first);
+    assert!(!names(&w).contains(&first), "two of one name");
+}
+
+#[test]
 fn one_who_came_back_stays_if_there_is_a_bed_and_only_then() {
     for beds in [false, true] {
         let mut w = world(1, "fares0");

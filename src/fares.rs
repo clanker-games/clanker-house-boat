@@ -30,7 +30,7 @@ pub const FIRST_ID: u32 = 100_000;
 pub const FROM_GUESTS: u8 = 100;
 
 /// What passengers are called.
-pub const GUESTS: [&str; 24] = [
+pub const GUESTS: [&str; 48] = [
     "Odette",
     "Barnaby",
     "Clementine",
@@ -55,6 +55,30 @@ pub const GUESTS: [&str; 24] = [
     "Verity",
     "Wilfred",
     "Yolanda",
+    "Ambrose",
+    "Beatrix",
+    "Cornelia",
+    "Dashiell",
+    "Eudora",
+    "Felix",
+    "Gwen",
+    "Harriet",
+    "Ignatius",
+    "Josephine",
+    "Konrad",
+    "Leopold",
+    "Marigold",
+    "Neville",
+    "Olive",
+    "Phineas",
+    "Quill",
+    "Rupert",
+    "Selma",
+    "Theodore",
+    "Ursula",
+    "Violet",
+    "Winifred",
+    "Zachary",
 ];
 
 /// What a passenger does for a living, and so what they are good for aboard.
@@ -211,6 +235,16 @@ pub fn price(rider: bool, miles: f32) -> u32 {
     (start + mile * (miles.min(8.0) + (miles - 8.0).max(0.0) * 0.5)).round() as u32
 }
 
+/// The name of the `k`th passenger at the town after landmark `n`: down the
+/// list from the river's own place in it, so none comes up twice in the towns
+/// of sixty miles.
+fn name_of(seed: u32, n: u32, k: u32) -> u8 {
+    let len = GUESTS.len() as u32;
+    let place = hash(seed, 0x9A3E) % len + (n / 2) % len * MOST_RIDERS + k;
+    // Five has no factor in common with the list, so this visits all of it.
+    (place * 5 % len) as u8
+}
+
 /// Everything waiting at the town after landmark `n`, passengers first.
 pub fn offers(seed: u32, n: u32) -> Vec<Offer> {
     let Some(t) = towns::of(seed, n) else {
@@ -230,9 +264,9 @@ pub fn offers(seed: u32, n: u32) -> Vec<Offer> {
         let x = towns::of(seed, to).map_or(t.x, |d| d.x);
         let what = if rider {
             What::Rider {
-                // Different trades and names on the one quay.
+                // Different trades on the one quay.
                 trade: Trade::ALL[((h >> 12) as usize + k as usize * 3) % Trade::ALL.len()],
-                name: (((h >> 16) as usize + k as usize * 5) % GUESTS.len()) as u8,
+                name: name_of(seed, n, k),
                 look: hash(g, 5),
             }
         } else {
@@ -442,6 +476,7 @@ pub fn waiting(w: &World, n: u32) -> Vec<Offer> {
         .into_iter()
         .filter(|o| !w.fares.taken.contains(&o.id))
         .collect();
+    friends::other_names(w, &mut left);
     friends::on_quay(w, n, &mut left);
     left
 }

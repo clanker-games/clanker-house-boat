@@ -129,6 +129,29 @@ impl Friends {
     }
 }
 
+/// Gives those on a quay other names than the old passengers' and the crew's,
+/// or a letter from one Ulric comes while another rides along.
+pub fn other_names(w: &World, offers: &mut [Offer]) {
+    let known = |name: u8| {
+        w.friends.met.iter().any(|f| f.name == name)
+            || (w.crew.iter()).any(|m| m.name == FROM_GUESTS + name)
+    };
+    for i in 0..offers.len() {
+        for _ in 0..GUESTS.len() {
+            let What::Rider { trade, name, look } = offers[i].what else {
+                break;
+            };
+            let twice = (offers[..i].iter())
+                .any(|o| matches!(o.what, What::Rider { name: other, .. } if other == name));
+            if !known(name) && !twice {
+                break;
+            }
+            let name = (name + 1) % GUESTS.len() as u8;
+            offers[i].what = What::Rider { trade, name, look };
+        }
+    }
+}
+
 /// Puts an old passenger in the place of the first there on the quay of town
 /// `n`, if one waits there.
 pub fn on_quay(w: &World, n: u32, offers: &mut [Offer]) {
