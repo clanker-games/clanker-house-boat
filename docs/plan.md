@@ -325,3 +325,10 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 
 - Four boats left alone for eight hours: none hungry or stuck (229 and 252 miles for the two that ran to the end). The log said the same few things late on, so bottles after the twelfth hold other things (coins in one of nine), the dog, the cat and castaways have more than one line, and nobody "is thirsty" with full barrels.
 - The book's dim text is a step brighter; the build bar's slots are 26 pixels high.
+
+### M52. The first days, and the late ones
+
+- A new boat played past its first town: the guest bunk it was told to build waited over a day for a third bolt of cloth, and the next town went by in the dark. The bunk is 4 wood, 1 scrap and 2 cloth, and the boat lies the night at a town where somebody waits with a bunk free for them. The first passenger is aboard by the second town.
+- The first lesson moves on once any piece is marked out, not only the bed.
+- Three boats alone for twelve hours each: none hungry or stuck (345 to 396 miles). The first and last to bed and the start of the tune have four lines each, and a boat without a lantern no longer speaks of one.
+- Check: tests/lessons.rs and tests/evening.rs.

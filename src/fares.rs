@@ -470,6 +470,11 @@ pub fn to_take(w: &World, n: u32) -> bool {
     next_rider(w, n).is_some() || next_parcel(w, n).is_some()
 }
 
+/// Whether somebody at town `n` wants a ride and there is a bunk for them.
+pub fn rider_waits(w: &World, n: u32) -> bool {
+    next_rider(w, n).is_some()
+}
+
 /// Whether a passenger is on the plank or on the way to it, so the boat waits.
 pub fn on_the_move(w: &World) -> bool {
     w.fares.riders.iter().any(|r| r.stage != Stage::Aboard)

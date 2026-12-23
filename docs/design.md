@@ -196,7 +196,7 @@ Slots (3). The game saves at each dawn and after each landmark. A save keeps the
 | Do chores do anything for the boat? (2026-12-21) | Hardly: they are there to watch. A watered planter grows a fortieth of a day further and a nap rests a little; a dirty deck costs nothing but its looks. |
 | When does the helm stop by itself? | Left alone, between 6:00 and 20:00, for a good under 70% of its room (90% for food), not within 15 s of the last stop, not near a landmark or with a steamer by. `shore.auto = false` in tuning.toml turns it off. |
 | Do passengers need the player's yes? (2026-12-23) | No. They come aboard while there is a free guest bunk, as the crew sell by themselves; the player decides by building bunks and crates, or turns either off on the FARES page. |
-| Where do passengers sleep, and parcels ride? | A guest bunk each (4 wood, 1 scrap, 3 cloth), never a crew bed; a parcel on a plain crate, which holds its goods all the same. |
+| Where do passengers sleep, and parcels ride? | A guest bunk each (4 wood, 1 scrap, 2 cloth, which a new boat has), never a crew bed; a parcel on a plain crate, which holds its goods all the same. |
 | What happens to a passenger whose town is missed? | They ride on to the next one and pay the plain fare. Nothing is lost and nobody is cross. |
 | Can a skill fade or a friendship sour? (2026-12-23) | No. It is a calm game: things only grow. |
 | Who does what? | The best at it, mostly: the others leave it to them while they are free, and do it anyway when they are not. The player is not asked to assign work. |
@@ -205,6 +205,6 @@ Slots (3). The game saves at each dawn and after each landmark. A save keeps the
 | May a passenger join the crew? (2026-12-23) | Yes, one who came back a second time and liked it, if the player has built a bed that stands free, and never past eight aboard. The crew do not grow without a bed, as before. |
 | Why are the coop, shelf, bath and flowers bought first? (2026-12-23) | So the coins have something to go to in the middle of a voyage and the bar is not all open on the first day. 60 to 140 coins each, once. |
 | What if a wish never comes true? (2026-12-23) | Nothing. After nine days they think of something else. A wish is a hint of what to do next, never a need. |
-| What if a passenger's town comes up at night? (2026-12-23) | The boat ties up and lies there till morning, then everyone goes about their business. With nobody for that town it drifts past, as before, unless it is the first town of the voyage or the one before was passed too: a boat two days apart from town to town could miss them all by night. |
+| What if a passenger's town comes up at night? (2026-12-23) | The boat ties up and lies there till morning, then everyone goes about their business. The same for somebody waiting on the quay with a bunk free for them. Otherwise it drifts past, as before, unless it is the first town of the voyage or the one before was passed too: a boat two days apart from town to town could miss them all by night. |
 | Must pairs share an edge? (2026-12-23) | No, a corner will do: pieces that cannot be walked over would wall in the deck otherwise. |
 | Does a noisy bed cost anything? | No. It rests as beds always have; a quiet one rests better. |

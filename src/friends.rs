@@ -10,6 +10,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::boat::Room;
 use crate::cooking::Dish;
 use crate::crew::{Job, Trip};
 use crate::fares::{FROM_GUESTS, GUESTS, Offer, Rider, Trade, What};
@@ -442,7 +443,12 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
     };
     let from = l.from();
     events.push(Event::Read { who });
-    w.say(format!("{name} reads out {from}'s letter by the lantern."));
+    let by = if w.boat.count(Room::Lantern) > 0 {
+        "lantern"
+    } else {
+        "stove"
+    };
+    w.say(format!("{name} reads out {from}'s letter by the {by}."));
 }
 
 /// How it shows: the letter in the reader's hands, over the crew.

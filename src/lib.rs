@@ -696,7 +696,26 @@ const HARVESTS: [&str; 8] = [
     "ties up a bunch of onions to dry.",
     "finds a marrow as long as an arm.",
 ];
-const FIRST_TO_BED: &str = "is the first to turn in.";
+/// Of the first to go to bed, and of the last.
+const FIRST_TO_BED: [&str; 4] = [
+    "is the first to turn in.",
+    "yawns, and is the first to go to bed.",
+    "is asleep before anybody else.",
+    "says goodnight first.",
+];
+const LAST_TO_BED: [&str; 4] = [
+    "blows out the lantern and turns in.",
+    "has one last look at the river and turns in.",
+    "banks the stove for the night, last of all.",
+    "is the last one up, and then nobody is.",
+];
+/// Of whoever starts the tune, before where they sit.
+const TUNES: [&str; 4] = [
+    "gets out the fiddle by",
+    "tunes the fiddle, more or less, by",
+    "starts a slow one on the fiddle by",
+    "plays the one everybody knows by",
+];
 
 /// The pages of the book opened with {shift}.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -1680,7 +1699,7 @@ impl World {
                 .log
                 .iter()
                 .any(|l| l.text.contains("wades for the bank"));
-            let k = self.tick as usize / 60 % 4;
+            let k = river::hash3(self.river.seed, self.tick as u32, 0xCA5) as usize % 4;
             self.say(if self.crew.len() < 3 || told {
                 "A castaway, dried off, wades for the bank. Build a bed to keep the next."
             } else {
@@ -2352,7 +2371,8 @@ impl World {
                     // Now and then, not each time: they do little else some days.
                     let told = |l: &LogLine| HARVESTS.iter().any(|h| l.text.ends_with(h));
                     if !self.log.iter().any(told) {
-                        let k = (self.tick / 60) as usize % HARVESTS.len();
+                        let k = river::hash3(self.river.seed, self.tick as u32, 0x4A2) as usize
+                            % HARVESTS.len();
                         said.push(format!("{name} {}", HARVESTS[k]));
                     }
                 }
@@ -2362,14 +2382,22 @@ impl World {
                         .iter()
                         .filter(|o| o.job != crew::Job::Sleep)
                         .count();
-                    let last = "blows out the lantern and turns in.";
-                    let told = |end: &str| self.log.iter().any(|l| l.text.ends_with(end));
+                    let told = |ends: &[&str]| {
+                        (self.log.iter()).any(|l| ends.iter().any(|e| l.text.ends_with(e)))
+                    };
+                    let k = river::hash3(self.river.seed, self.day, 0xBED) as usize;
+                    let lit = self.boat.count(Room::Lantern) > 0;
+                    // No lantern, none to blow out.
+                    let last = match k / 8 % 4 {
+                        0 if !lit => LAST_TO_BED[1],
+                        n => LAST_TO_BED[n],
+                    };
                     if i >= hands {
                         // A passenger goes when they please.
-                    } else if up == 0 && !told(last) {
+                    } else if up == 0 && !told(&LAST_TO_BED) {
                         said.push(format!("{name} {last}"));
-                    } else if up + 1 == hands && !told(FIRST_TO_BED) {
-                        said.push(format!("{name} {FIRST_TO_BED}"));
+                    } else if up + 1 == hands && !told(&FIRST_TO_BED) {
+                        said.push(format!("{name} {}", FIRST_TO_BED[k % 4]));
                     }
                 }
                 // On the way to a drink from a full barrel there is nothing to
@@ -2418,11 +2446,18 @@ impl World {
                 Some(Deed::Cooked(dish, stove)) => cooked.push((who, dish, stove)),
                 Some(Deed::StruckUp) => {
                     events.push(Event::Tune { who });
-                    let by = if tree.is_empty() { "lantern" } else { "tree" };
+                    let by = if !tree.is_empty() {
+                        "tree"
+                    } else if self.boat.count(Room::Lantern) > 0 {
+                        "lantern"
+                    } else {
+                        "stove"
+                    };
                     // Told once an evening, whoever takes it up again.
-                    let told = |l: &LogLine| l.text.contains(" gets out the fiddle ");
+                    let told = |l: &LogLine| TUNES.iter().any(|t| l.text.contains(t));
+                    let k = river::hash3(self.river.seed, self.day, 0x70E) as usize % 4;
                     if !self.log.iter().any(told) {
-                        said.push(format!("{name} gets out the fiddle by the {by}."));
+                        said.push(format!("{name} {} the {by}.", TUNES[k]));
                     }
                 }
                 _ => {}

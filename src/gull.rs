@@ -176,7 +176,7 @@ pub fn step(w: &mut World, events: &mut Vec<crate::Event>) {
         && w.pet.is_some()
         && crate::river::hash(w.river.seed, w.tick as u32).is_multiple_of(BARK_EVERY)
     {
-        let k = w.tick as usize / 60 % BARKS.len();
+        let k = crate::river::hash3(w.river.seed, w.tick as u32, 0xBA2C) as usize % BARKS.len();
         w.say(BARKS[k]);
     }
 }

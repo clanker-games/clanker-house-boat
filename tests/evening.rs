@@ -1,6 +1,7 @@
 //! Of an evening the crew gather by a lantern or the stove for a tune, and turn
 //! in when night falls.
 use engine::prelude::*;
+use house_boat::boat::Room;
 use house_boat::crew::Job;
 use house_boat::{Event, Tuning, World};
 
@@ -48,4 +49,36 @@ fn the_crew_gather_for_a_tune_of_an_evening_and_turn_in_at_dark() {
             "seed {seed}: still gathered after dark"
         );
     }
+}
+
+#[test]
+fn the_log_names_no_lantern_on_a_boat_without_one() {
+    let (mut tunes, mut last) = (0, 0);
+    for seed in [1, 2, 3] {
+        let mut tuning = Tuning::default();
+        tuning.day.start_hour = 17.5;
+        let script = Script::parse_inline("wait:20000").unwrap();
+        let mut runner = Run::<World>::new(seed, tuning, script).runner();
+        let mut told: Vec<String> = Vec::new();
+        for _ in 0..20_000 {
+            runner.step();
+            let w = runner.state();
+            assert_eq!(w.boat.count(Room::Lantern), 0, "seed {seed}: a lantern");
+            for l in &w.log {
+                if !told.contains(&l.text) {
+                    told.push(l.text.clone());
+                }
+            }
+        }
+        for t in &told {
+            assert!(!t.contains("by the lantern"), "seed {seed}: {t}");
+            assert!(!t.contains("blows out the lantern"), "seed {seed}: {t}");
+        }
+        tunes += told.iter().filter(|t| t.ends_with("by the stove.")).count();
+        last += (told.iter())
+            .filter(|t| t.contains("river and turns in") || t.contains("last"))
+            .count();
+    }
+    assert!(tunes > 0, "nobody played");
+    assert!(last > 0, "nobody was last to bed");
 }

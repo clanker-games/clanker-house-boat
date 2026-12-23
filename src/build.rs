@@ -69,7 +69,7 @@ impl Tool {
                 Room::Fishing => Stores::new(2, 1, 0, 0, 0),
                 Room::Planter => Stores::new(3, 0, 0, 1, 2),
                 Room::Bed => Stores::new(3, 0, 3, 0, 0),
-                Room::Bunk => Stores::new(4, 1, 3, 0, 0),
+                Room::Bunk => Stores::new(4, 1, 2, 0, 0),
                 Room::Table => Stores::new(4, 0, 1, 0, 0),
                 Room::Coop => Stores::new(5, 1, 0, 4, 0),
                 Room::Shelf => Stores::new(5, 0, 2, 0, 0),

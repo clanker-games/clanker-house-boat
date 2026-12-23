@@ -43,6 +43,37 @@ fn the_first_trip_walks_from_hook_to_leaving_it_be() {
     assert!(w.lessons.finished(lesson("first_trip")));
 }
 
+#[test]
+fn marking_out_another_piece_ends_the_ask_for_a_bed() {
+    use house_boat::build::Tool;
+    let mut w = World::new(5, Tuning::default());
+    go(&mut w, 2);
+    w.thrown = 1;
+    go(&mut w, 1);
+    w.build.open = true;
+    go(&mut w, 1);
+    assert_eq!(shown(&w), Some("first_bed"));
+    let crate_at = house_boat::build::BAR
+        .iter()
+        .position(|&t| t == Tool::Room(Room::Crate));
+    w.build.tool = crate_at.unwrap();
+    let press = Input {
+        a: true,
+        ..Input::default()
+    };
+    let mut events = Vec::new();
+    let spots = (0..12).flat_map(|c| (0..8).map(move |r| (c, r)));
+    let done = (spots.into_iter()).any(|at| {
+        w.build.cursor = at;
+        w.step(&press, &mut events);
+        w.step(&Input::default(), &mut events);
+        !w.plans.is_empty()
+    });
+    assert!(done, "no room for a crate");
+    assert_eq!(w.boat.count(Room::Bed), 0);
+    assert_eq!(shown(&w), Some("first_leave_it"));
+}
+
 fn lesson(name: &str) -> &'static Lesson<World> {
     LESSONS.iter().find(|l| l.name == name).unwrap()
 }

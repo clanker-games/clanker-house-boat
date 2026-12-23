@@ -41,9 +41,10 @@ fn bed_slot(w: &World) -> Option<Marker> {
     Some(Marker::Around(on_screen(w, build::slot_rect(i))))
 }
 
-/// A bed aboard, or one marked out for the crew to build.
-fn has_bed(w: &World) -> bool {
-    w.boat.count(Room::Bed) > 0 || w.plans.iter().any(|p| p.tool == Tool::Room(Room::Bed))
+/// A bed aboard, or any piece ever marked out for the crew to build, which
+/// only the player does: who picks another first has learned as much.
+fn marked_out(w: &World) -> bool {
+    w.boat.count(Room::Bed) > 0 || w.plan_ids > 0
 }
 
 const FIRST_TRIP: Lesson<World> = Lesson::new(
@@ -64,13 +65,13 @@ const FIRST_TRIP: Lesson<World> = Lesson::new(
         Step::new(
             "first_bed",
             "Pick the bed, then tap or click deck to mark it out",
-            has_bed,
+            marked_out,
         )
         .marker(bed_slot),
         Step::new(
             "first_leave_it",
             "Now leave it be: the crew steer, fish and build it",
-            |w| has_bed(w) && !w.build.open && w.idle >= w.tuning.camera.idle_helm,
+            |w| marked_out(w) && !w.build.open && w.idle >= w.tuning.camera.idle_helm,
         ),
     ],
 );

@@ -66,7 +66,7 @@ impl Ask {
     /// The ask in words, as the one who asked would put it.
     pub fn words(&self, name: &str, crew: usize) -> String {
         match self.why {
-            Why::NoBed => format!("{name} slept on the boards and asks for a bed."),
+            Why::NoBed => format!("{name} lies down on the boards and asks for a bed."),
             Why::Stove if crew <= STOVE_FEEDS => {
                 format!("{name} asks for a stove to cook on and to keep the night off.")
             }

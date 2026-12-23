@@ -363,14 +363,18 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
     if w.moor.is_none() {
         // A town with trading to do: the boat ties up and the crew go in,
         // watched or not, once a town, by day while the stalls are open.
-        // By night only for a passenger or a parcel that is for that town, or
+        // By night only for a passenger or a parcel that is for that town, for
+        // somebody waiting there with a bunk free for them, or
         // where the town before was passed too: never two missed in a row,
         // nor the first of a voyage.
         if let Some(t) = town_spot(w)
             && w.purse.docked < t.n + 1
             && (stalls_open(w) && (towns::trade_left(w, &t) || fares::to_take(w, t.n))
                 || fares::to_land(w, t.n)
-                || (!stalls_open(w) && (w.purse.docked == 0 || w.purse.docked + 1 < t.n)))
+                || (!stalls_open(w)
+                    && (w.purse.docked == 0
+                        || w.purse.docked + 1 < t.n
+                        || fares::rider_waits(w, t.n))))
         {
             tie_up_town(w, t, true, events);
         } else if auto_ok(w)
