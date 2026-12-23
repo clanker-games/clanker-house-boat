@@ -1811,8 +1811,7 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
     let free = w.free_stores();
     let planned = w.planned_boat();
     d.rect(panel, PANEL).tag("hud", 8);
-    // The lower row first: a lookout's flag stands up behind the upper one.
-    for (i, &tool) in build::BAR.iter().enumerate().rev() {
+    for (i, &tool) in build::BAR.iter().enumerate() {
         let r = build::slot_rect(i);
         let picked = i == w.build.tool;
         let can = free.has(&tool.cost());
@@ -1831,7 +1830,7 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
             },
         )
         .tag("slot", i as u32);
-        let cell_r = Rect::new((r.x + 2.0).floor(), r.y + 3.0, 16.0, 16.0);
+        let cell_r = Rect::new((r.x + 2.0).floor(), r.y + 5.0, 16.0, 16.0);
         let known = !matches!(tool, Tool::Room(room) if !crate::comforts::known(w, room));
         match tool {
             Tool::Hull => {
@@ -1841,7 +1840,7 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
             Tool::Room(room) => {
                 // A sail is taller than its cell: drawn small, it fits.
                 let cell_r = if room == Room::Sail {
-                    Rect::new(cell_r.x, r.y + 10.0, 16.0, 6.0)
+                    Rect::new(cell_r.x, r.y + 13.0, 16.0, 6.0)
                 } else {
                     cell_r
                 };
@@ -1863,6 +1862,10 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
                             WOOD4,
                         )
                         .tag("slot", i as u32);
+                    } else if room == Room::Lookout {
+                        // Nor its flag over the one above.
+                        d.sprite("lookout", vec2(cell_r.x, cell_r.y))
+                            .tag("slot", i as u32);
                     } else {
                         crate::boat_draw::room(w, d, cell_r, &cell);
                     }
@@ -1885,7 +1888,7 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
             let n = tool.cost().get(g);
             let at = vec2(
                 r.x.floor() + 19.0 + 16.0 * (k / 2) as f32,
-                r.y + 3.0 + 10.0 * (k % 2) as f32,
+                r.y + 4.0 + 11.0 * (k % 2) as f32,
             );
             good_icon(d, at, g);
             let color = if free.get(g) >= n { WHITE } else { ROOF3 };
@@ -1907,7 +1910,7 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
             .tag("slot_off", i as u32);
         }
         if !known {
-            d.text(vec2(r.x + 8.0, r.y + 7.0), "?", STONE3)
+            d.text(vec2(r.x + 7.0, r.y + 9.0), "?", STONE3)
                 .tag("slot_plans", i as u32);
         }
         // Asked for by the crew: a mark in its corner.

@@ -292,7 +292,7 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 
 ### M45. A bar for a thumb
 
-- The build bar is two rows of twelve, each slot 50 by 23 pixels (24 before), with the piece's cost on it; floor tabs are 15 pixels high.
+- The build bar is two rows of twelve, each slot 50 by 26 pixels (24 before), with the piece's cost on it; floor tabs are 15 pixels high.
 
 ### M46. Berries, and quieter evenings
 

@@ -693,7 +693,7 @@ fn hull_spot(boat: &Boat, river: &River) -> Option<(i32, i32)> {
 /// The build bar along the bottom of the screen, in canvas pixels: two rows,
 /// so that each slot is wide enough for a thumb.
 pub const SLOT_W: f32 = 52.5;
-pub const SLOT_H: f32 = 25.0;
+pub const SLOT_H: f32 = 28.0;
 pub const ROW: usize = BAR.len().div_ceil(2);
 pub const BAR_Y: f32 = crate::VIEW_H - 2.0 * SLOT_H - 1.0;
 
