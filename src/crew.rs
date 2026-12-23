@@ -388,6 +388,8 @@ pub struct Ship<'a> {
     pub crew: usize,
     /// The quiet hours after noon, when one may sit at a rod for the fun of it.
     pub afternoon: bool,
+    /// Whether a tale is being told.
+    pub story: bool,
     /// The places round the midwinter tree, while it stands.
     pub tree: &'a [Spot],
     /// The day, the hour and the weather, for the chores and pastimes.
@@ -549,7 +551,11 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
         put_back(m, ship);
     }
     // At nightfall, idle work stops so they can turn in.
-    if ship.night && (m.job.idle() || matches!(m.job, Job::Fish | Job::Gather)) && m.rest < 0.99 {
+    if ship.night
+        && (m.job.idle() || matches!(m.job, Job::Fish | Job::Gather))
+        && !(ship.story && m.job == Job::Gather)
+        && m.rest < 0.99
+    {
         m.job = Job::Free;
         m.path.clear();
     }
@@ -671,7 +677,8 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
             }
         }
         Job::Gather => {
-            if m.work > 900 || !ship.evening {
+            // Nobody gets up in the middle of a tale.
+            if (m.work > 900 || !ship.evening) && !ship.story {
                 m.job = Job::Free;
             }
         }

@@ -50,6 +50,7 @@ pub mod save;
 pub mod scenarios;
 pub mod shore;
 pub mod stores;
+pub mod tales;
 pub mod tolls;
 pub mod towns;
 pub mod towns_draw;
@@ -334,6 +335,10 @@ pub enum Event {
     Read {
         who: u32,
     },
+    /// Someone by the lantern began a tale.
+    Tale {
+        who: u32,
+    },
     /// A dog came aboard.
     Dog,
     /// The anchor went down, or came up.
@@ -602,6 +607,9 @@ pub struct World {
     /// Old passengers, and their letters.
     #[serde(default)]
     pub friends: friends::Friends,
+    /// The tales told of an evening.
+    #[serde(default)]
+    pub tales: tales::Tales,
     /// What each of the crew would love.
     #[serde(default)]
     pub wishes: wishes::Wishes,
@@ -2012,6 +2020,7 @@ impl World {
             events.push(Event::Mile { mile });
         }
         friends::step(self, events);
+        tales::step(self, events);
         growth::step(self, events);
         wishes::step(self, events);
         cooking::step(self);
@@ -2215,6 +2224,7 @@ impl World {
         } else {
             plans::ready(&self.boat, &self.river, &self.plans)
         };
+        let story = self.tales.telling.is_some();
         let tree = (midwinter::tree(self))
             .map(|t| midwinter::around(self, t))
             .unwrap_or_default();
@@ -2251,6 +2261,7 @@ impl World {
                 today,
                 help,
                 bonds: &self.growth.bonds,
+                story,
                 tree: &tree,
                 cook,
                 fish_wanted,
@@ -2349,7 +2360,11 @@ impl World {
                 Some(Deed::StruckUp) => {
                     events.push(Event::Tune { who });
                     let by = if tree.is_empty() { "lantern" } else { "tree" };
-                    said.push(format!("{name} gets out the fiddle by the {by}."));
+                    // Told once an evening, whoever takes it up again.
+                    let told = |l: &LogLine| l.text.contains(" gets out the fiddle ");
+                    if !self.log.iter().any(told) {
+                        said.push(format!("{name} gets out the fiddle by the {by}."));
+                    }
                 }
                 _ => {}
             }
@@ -2782,6 +2797,7 @@ impl Game for World {
             landed_sound: 0,
             growth: growth::Growth::default(),
             friends: friends::Friends::default(),
+            tales: tales::Tales::default(),
             wishes: wishes::Wishes::default(),
             kitchen: cooking::Kitchen::default(),
             pairs: None,
@@ -2922,6 +2938,7 @@ impl Game for World {
             | Event::Chore { .. }
             | Event::Pastime { .. }
             | Event::Read { .. }
+            | Event::Tale { .. }
             | Event::Tune { .. } => return None,
             Event::Post { .. } => "picked",
             Event::Cat { .. } | Event::Wished { .. } => "joined",
@@ -2973,7 +2990,9 @@ impl Game for World {
             .aboard()
             .any(|m| m.job == crew::Job::Gather && m.path.is_empty())
         {
-            voices.play("fiddle").level(0.6);
+            // Softly under a tale.
+            let told = self.tales.telling.is_some();
+            voices.play("fiddle").level(if told { 0.25 } else { 0.6 });
         }
     }
 

@@ -1008,6 +1008,9 @@ pub fn verb(w: &World, m: &Member) -> &'static str {
             "hearing a letter"
         };
     }
+    if let Some(v) = crate::tales::verb(w, m) {
+        return v;
+    }
     if crate::chores::opponent(m, w.aboard()).is_some() {
         return "playing cards";
     }

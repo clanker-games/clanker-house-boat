@@ -121,7 +121,8 @@ fn autumn_leaves_and_winter_snow_are_swept_off() {
 
 #[test]
 fn over_a_few_days_every_chore_and_pastime_comes_round_and_shows() {
-    let mut w = world("homestead", 1, 7.0, "clear");
+    // From the first day of spring, through the warm half of the year.
+    let mut w = world("homestead", 1, 12.0 * 24.0 + 7.0, "clear");
     w.pet = Some(house_boat::pet::Pet::new(&w.boat));
     let cells = w.boat.cells.len();
     let (mut chores_done, mut pastimes, mut shown) = (Vec::new(), Vec::new(), Vec::new());

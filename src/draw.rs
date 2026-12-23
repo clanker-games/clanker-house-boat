@@ -108,6 +108,7 @@ pub fn world(w: &World, d: &mut DrawList) {
     crate::growth_draw::over(w, d);
     crate::wishes::draw(w, d);
     crate::friends::draw(w, d);
+    crate::tales::draw(w, d);
     crate::asks::draw(w, d);
     d.camera(cam);
     hooks(w, d);

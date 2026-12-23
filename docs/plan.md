@@ -303,3 +303,9 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 ### M47. No town missed twice
 
 - Following a new voyage left alone: with towns two days apart, the first three could all come by at night and be passed, so a new player saw no town, no passenger and no lesson for twenty minutes. The boat now also waits the night out at the first town of a voyage and at any town after one it passed, and does not cast off while everybody is still in bed. The first stop comes after about four minutes on seeds 1 to 4; miles in three hours are as before (93 to 97).
+
+### M48. Tales by the lantern
+
+- `src/tales.rs`: once a night, between about 19:10 and 20:10, with two or more by the lantern and no letter to read, one of them tells a tale: twelve old ones, one for each trade of passenger, and the boat's own (the heaviest fish, the dog, the cat, an old passenger, midwinter). Three pictures over the teller, then what the hearers think. Nobody gets up in the middle of one; the fiddle plays softly under it. None of the last nine comes round again.
+- The log tells of the fiddle once an evening.
+- Check: tests/tales.rs (2).
