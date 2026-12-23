@@ -15,7 +15,7 @@ fn steamers_overtake_on_the_far_side_and_go() {
         let mut came = 0;
         let mut passed = 0;
         let mut was = false;
-        for step in 0..120_000u32 {
+        for step in 0..140_000u32 {
             w.step(&Input::default(), &mut events);
             passed += events
                 .iter()

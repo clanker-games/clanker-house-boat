@@ -302,7 +302,12 @@ pub fn tie_up_town(w: &mut World, t: Town, auto: bool, events: &mut Vec<Event>) 
         x: landing.x,
         y: landing.y,
     });
-    w.say(format!("We tie up at {} quay and go into town.", t.name));
+    let asleep = auto && !stalls_open(w);
+    w.say(if asleep {
+        format!("{} is asleep. We tie up at the quay till morning.", t.name)
+    } else {
+        format!("We tie up at {} quay and go into town.", t.name)
+    });
 }
 
 /// Whether the helm would tie up by itself now: the boat left alone, by day,
@@ -350,11 +355,14 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
     if w.moor.is_none() {
         // A town with trading to do: the boat ties up and the crew go in,
         // watched or not, once a town, by day while the stalls are open.
-        // By night only for a passenger or a parcel that is for that town.
+        // By night only for a passenger or a parcel that is for that town, or
+        // where the town before was passed too: never two missed in a row,
+        // nor the first of a voyage.
         if let Some(t) = town_spot(w)
             && w.purse.docked < t.n + 1
             && (stalls_open(w) && (towns::trade_left(w, &t) || fares::to_take(w, t.n))
-                || fares::to_land(w, t.n))
+                || fares::to_land(w, t.n)
+                || (!stalls_open(w) && (w.purse.docked == 0 || w.purse.docked + 1 < t.n)))
         {
             tie_up_town(w, t, true, events);
         } else if auto_ok(w)
@@ -485,21 +493,14 @@ fn step_town_stop(w: &mut World, n: u32, events: &mut Vec<Event>) {
     let day = stalls_open(w);
     // A stop the player asked for trades at any hour, as it always has.
     let open = day || w.moor.is_some_and(|m| !m.auto);
-    // Come in after dark for somebody or something to set down: the boat lies
-    // at the quay till morning, when the town is up.
-    let night_in = !day && w.moor.is_some_and(|m| m.auto && !m.leaving) && fares::to_land(w, n);
+    // Come in after dark, or with something to set down yet: the boat lies at
+    // the quay till morning, when the town is up.
+    let night_in = !day
+        && (w.moor).is_some_and(|m| m.auto && !m.leaving && (m.age <= 3 || fares::to_land(w, n)));
     if night_in && ashore == 0 && !fares::on_the_move(w) {
-        let mut told = false;
         if let Some(m) = &mut w.moor {
-            told = m.age == 2;
             m.idle = 0;
-            m.age = m.age.clamp(1, 3);
-        }
-        if told {
-            w.say(format!(
-                "{} is asleep. We lie at the quay till morning.",
-                t.name
-            ));
+            m.age = m.age.clamp(1, 2);
         }
         return;
     }
@@ -507,9 +508,11 @@ fn step_town_stop(w: &mut World, n: u32, events: &mut Vec<Event>) {
         || fares::carrying_left(w, n, day)
         || (day && fares::to_take(w, n))
         || fares::on_the_move(w);
+    // Nobody is up yet: it waits for them.
+    let abed = w.crew.iter().all(|c| c.job == Job::Sleep);
     let moving = fares::on_the_move(w);
     if let Some(m) = &mut w.moor {
-        if moving {
+        if moving || abed {
             m.idle = 0;
         }
         if !m.leaving

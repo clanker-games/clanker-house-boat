@@ -93,7 +93,7 @@ fn a_piece_waits_for_its_plans_and_a_town_sells_them() {
 fn the_hens_lay_and_someone_fetches_the_eggs() {
     let mut w = world(3, "comforts");
     let (mut fetched, mut eggs, mut out) = (0, 0, false);
-    day(&mut w, 3.0, |w, events| {
+    day(&mut w, 4.0, |w, events| {
         for e in events {
             fetched += u32::from(matches!(
                 e,
@@ -145,7 +145,7 @@ fn a_soak_rests_them_and_shows() {
 fn they_read_by_the_shelf_and_learn_from_it() {
     let mut w = world(5, "comforts");
     let (mut read, mut elsewhere) = (0, 0);
-    day(&mut w, 4.0, |w, _| {
+    day(&mut w, 7.0, |w, _| {
         for m in &w.crew {
             if m.job == Job::Pastime(Pastime::Read) && m.path.is_empty() {
                 if comforts::shelf_by(&w.boat, m.cell()).is_some() {

@@ -205,6 +205,6 @@ Slots (3). The game saves at each dawn and after each landmark. A save keeps the
 | May a passenger join the crew? (2026-12-23) | Yes, one who came back a second time and liked it, if the player has built a bed that stands free, and never past eight aboard. The crew do not grow without a bed, as before. |
 | Why are the coop, shelf, bath and flowers bought first? (2026-12-23) | So the coins have something to go to in the middle of a voyage and the bar is not all open on the first day. 60 to 140 coins each, once. |
 | What if a wish never comes true? (2026-12-23) | Nothing. After nine days they think of something else. A wish is a hint of what to do next, never a need. |
-| What if a passenger's town comes up at night? (2026-12-23) | The boat ties up and lies there till morning, then everyone goes about their business. With nobody for that town it drifts past, as before. |
+| What if a passenger's town comes up at night? (2026-12-23) | The boat ties up and lies there till morning, then everyone goes about their business. With nobody for that town it drifts past, as before, unless it is the first town of the voyage or the one before was passed too: a boat two days apart from town to town could miss them all by night. |
 | Must pairs share an edge? (2026-12-23) | No, a corner will do: pieces that cannot be walked over would wall in the deck otherwise. |
 | Does a noisy bed cost anything? | No. It rests as beds always have; a quiet one rests better. |

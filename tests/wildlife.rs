@@ -32,10 +32,10 @@ fn a_voyage_shows_ducks_deer_sheep_fish_birds_fireflies_the_moon_folk_otters_and
         "branch",
     ];
     let mut seen = [0u32; 15];
-    for step in 0..50_000u32 {
+    for step in 0..70_000u32 {
         w.step(&Input::default(), &mut events);
         events.clear();
-        if step % 30 == 0 {
+        if step % 45 == 0 {
             let mut d = DrawList::default();
             w.draw(&mut d);
             for (k, kind) in kinds.iter().enumerate() {
@@ -48,7 +48,7 @@ fn a_voyage_shows_ducks_deer_sheep_fish_birds_fireflies_the_moon_folk_otters_and
     for (k, kind) in kinds.iter().enumerate() {
         assert!(
             seen[k] > 0,
-            "no {kind} was drawn in a 50,000-step voyage: {seen:?}"
+            "no {kind} was drawn in a 70,000-step voyage: {seen:?}"
         );
     }
     println!(
@@ -69,7 +69,7 @@ fn children_run_along_the_bank_beside_the_boat() {
         let mut w = World::new(seed, t);
         let mut events = Vec::new();
         let mut last: Option<f32> = None;
-        for step in 0..45_000u32 {
+        for step in 0..60_000u32 {
             w.step(&Input::default(), &mut events);
             events.clear();
             if step % 20 != 0 {

@@ -18,7 +18,8 @@ fn a_boat_left_alone_stops_along_the_banks() {
             for e in &events {
                 match e {
                     Event::Moored { tied: true, .. } => {
-                        stops.push(w.moor.map(|m| m.slot).unwrap_or(i32::MIN))
+                        // A town is no patch.
+                        stops.extend(w.moor.filter(|m| m.town.is_none()).map(|m| m.slot))
                     }
                     Event::Picked { .. } => picked += 1,
                     _ => {}

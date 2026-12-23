@@ -205,6 +205,8 @@ fn by_night_the_boat_drifts_past_a_town_with_its_stalls_shut() {
     t.shore.auto = false;
     let mut w = World::new(4, t);
     let town = towns::of(w.river.seed, 2).unwrap();
+    // The town before was stopped at.
+    w.purse.docked = 1;
     let c = caps(&w.boat);
     for g in Good::ALL {
         *w.stores.get_mut(g) = c.get(g);
@@ -466,4 +468,24 @@ fn the_crew_keep_back_what_the_pieces_marked_out_wait_for() {
         w.boat.center().x > t.quay().1 + 10.0
     });
     assert!(!wood_sold, "wood the pieces wait for went to town");
+}
+
+#[test]
+fn a_town_come_to_by_night_is_waited_for_when_the_last_was_missed() {
+    let mut t = Tuning::default();
+    t.day.weather = "clear".into();
+    t.day.start_hour = 22.0;
+    t.start = "town2".into();
+    t.shore.auto = false;
+    let mut w = World::new(4, t);
+    assert_eq!(w.purse.docked, 0);
+    let c = caps(&w.boat);
+    for g in Good::ALL {
+        *w.stores.get_mut(g) = c.get(g);
+    }
+    run(&mut w, 8_000, |w| w.moor.is_some());
+    assert!(w.moor.is_some() && w.night(), "drifted by");
+    let events = run(&mut w, 9_000, |w| w.moor.is_none());
+    assert!((6.0..20.0).contains(&w.clock().1), "left {:?}", w.clock());
+    assert!(events.iter().any(|e| matches!(e, Event::Sold { .. })));
 }

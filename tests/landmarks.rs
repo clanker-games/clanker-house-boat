@@ -60,7 +60,7 @@ fn the_river_runs_straight_at_the_lock_the_bridge_and_the_ferry() {
 
 #[test]
 fn a_long_voyage_passes_every_landmark_in_order_and_each_does_its_thing() {
-    let (w, events) = run("auto", 95_000, 3);
+    let (w, events) = run("auto", 115_000, 3);
     let reached: Vec<u32> = events
         .iter()
         .filter_map(|e| {

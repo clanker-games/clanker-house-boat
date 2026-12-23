@@ -299,3 +299,7 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 - Left alone, the larder ran out of berries for good once the food was full, so porridge, pie, jam roll and the feast were never cooked. Of a morning with nothing marked out and fewer than three berries the helm now stops at a bush, and berries take the place of greens and dry goods in a full larder. All twelve dishes turn up in three hours (each 5 to 27 times on two seeds).
 - The helm starts no stop at the bank after 17:30.
 - The log tells one planter in several, in eight ways, and only the first to bed and the last.
+
+### M47. No town missed twice
+
+- Following a new voyage left alone: with towns two days apart, the first three could all come by at night and be passed, so a new player saw no town, no passenger and no lesson for twenty minutes. The boat now also waits the night out at the first town of a voyage and at any town after one it passed, and does not cast off while everybody is still in bed. The first stop comes after about four minutes on seeds 1 to 4; miles in three hours are as before (93 to 97).
