@@ -230,7 +230,7 @@ pub fn due(boat: &Boat, c: &BoatCell, today: &Today, washing: &[Spot]) -> Option
         _ => {}
     }
     if washing.contains(&c.spot()) {
-        if washing_out(c, today) && at(15.0, 18.0) {
+        if washing_out(c, today) && at(14.5, 18.0) {
             return Some(Chore::TakeIn);
         }
         if since >= 1 && today.drying() && at(7.0, 12.0) {
@@ -400,6 +400,41 @@ fn dealt(others: &[Member]) -> Option<&Member> {
             && o.work + 400 < o.spell
             && opponent(o, others).is_none()
     })
+}
+
+/// Someone at something quiet, with the cards out near them and nobody to play
+/// against: now and then they put it down and sit opposite. Returns whether
+/// they do.
+pub fn join_cards(m: &mut Member, others: &[Member], ship: &mut Ship) -> bool {
+    let quiet = match m.job {
+        Job::Pastime(p) => !matches!(p, Pastime::Cards | Pastime::Chat) && m.path.is_empty(),
+        Job::Wander => true,
+        _ => false,
+    };
+    if !quiet || !(ship.tick + u64::from(m.id) * 37).is_multiple_of(150) {
+        return false;
+    }
+    let Some(o) = dealt(others).filter(|_| ship.rng.u32().is_multiple_of(2)) else {
+        return false;
+    };
+    let sit = seats(ship.boat, others, &ship.today);
+    let (f, c, r) = o.target;
+    let opposite: Vec<Spot> = [(f, c + 1, r), (f, c - 1, r)]
+        .into_iter()
+        .filter(|s| sit.contains(s))
+        .collect();
+    let left = o.spell - o.work;
+    let from = m.cell();
+    !opposite.is_empty()
+        && start(
+            m,
+            ship.boat,
+            from,
+            Pastime::Cards,
+            &opposite,
+            left,
+            ship.rng,
+        )
 }
 
 /// Who `m` is playing cards with: the one sitting beside them at it too.
@@ -615,6 +650,23 @@ pub fn weather_the_deck(w: &mut World) {
 
 /// The dog stays put for whoever is coming to make a fuss of it.
 pub fn hold_the_dog(w: &mut World) {
+    // It had trotted off by the time they turned round: they leave it be.
+    if let Some(p) = &w.pet {
+        let at = (0, p.to.x.floor() as i32, p.to.y.floor() as i32);
+        let riders = w.fares.riders.iter_mut().map(|r| &mut r.m);
+        for m in w.crew.iter_mut().chain(riders) {
+            if m.job != Job::Pastime(Pastime::Dog) {
+                continue;
+            }
+            if m.target != at {
+                m.job = Job::Free;
+                m.path.clear();
+            } else if p.trotting() && m.path.is_empty() {
+                // It is still on its way: they wait for it.
+                m.work = 0;
+            }
+        }
+    }
     let called = w
         .aboard()
         .any(|m| m.job == Job::Pastime(Pastime::Dog) && m.land.is_none());

@@ -233,3 +233,10 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 - `src/growth.rs`: `Skills` on each `Member` (practice in seven things, five levels), a knack each, `Bond`s in the world, and `keenest`, `better_free` and `is_the_one`, which turn "best at" into "does it". A new pastime, `Chat`, with bubbles drawn in `src/growth_draw.rs`, and the CREW page.
 - Three-hour idle runs with the line marked out (seeds 1, 5, 9, 12): one clear fisher at level 3 or 4 and each other thing with someone at 2 or 3; the first level within minutes; about half the pairs friends; fish 208 to 250 (215 to 230 on main), tunes 44 (46 to 53).
 - Check: tests/growth.rs (10). The cards test now looks at four boats for a day each, as the talk is one more thing to choose.
+
+### M36. Cooking
+
+- `src/cooking.rs`: `Kitchen` (the larder by kind, which always adds up to `stores.food`, the recipes, the pot), twelve `Dish`es with a `Perk` each, `Job::Cook` and `Job::Dine`, and the perk on each `Member` (`fed`). `src/cooking_draw.rs`: the pot on the stove, the spoon, bowls, steam and the COOK page. A new room, the table. A recipe is an eighth ware on the TOWN page. One new sound, `supper`, a ladle on a pot, not heard by ear yet.
+- Three-hour idle runs with the line marked out (seeds 1, 5, 9): 88 to 90 potfuls, six to eleven different dishes; fish 192 to 217 (215 to 230 on main), tunes 47 to 58 (46 to 53), nobody out of food or water for more than 0.09% of the time.
+- To keep the other pastimes: the washing comes in from 14:30, and someone at a quiet pastime may get up to join a lone card player.
+- Check: tests/cooking.rs (12: the larder adding up, a potful and a bowl each, what is picked, no stove, no dearer than eating plain, the perks, every recipe found within eight towns, buying, working one out, the page, the save).

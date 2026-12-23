@@ -15,6 +15,8 @@ pub mod build;
 pub mod chores;
 pub mod chores_draw;
 pub mod colors;
+pub mod cooking;
+pub mod cooking_draw;
 pub mod country_draw;
 pub mod crew;
 pub mod draw;
@@ -201,6 +203,10 @@ pub enum Event {
     SetDown { fare: u32, tip: u32 },
     /// One of the crew took up a parcel on a quay.
     Loaded { x: f32, y: f32 },
+    /// A potful is ready.
+    Cooked { who: u32, dish: cooking::Dish },
+    /// The crew learned to make a dish.
+    Recipe { dish: cooking::Dish },
     /// One of the crew got better at something.
     Grew {
         who: u32,
@@ -450,6 +456,9 @@ pub struct World {
     /// How the crew get on with each other, and what they have just learned.
     #[serde(default)]
     pub growth: growth::Growth,
+    /// The larder, the recipes and the pot on the stove.
+    #[serde(default)]
+    pub kitchen: cooking::Kitchen,
     /// The wedding on deck, once it has been.
     #[serde(default)]
     pub wedding: Option<wedding::Wedding>,
@@ -528,16 +537,19 @@ pub enum BookPage {
     Fares,
     /// How good each of the crew is at what, and their friends.
     Crew,
+    /// The larder, the recipes and what to cook next.
+    Cook,
 }
 
 impl BookPage {
-    pub const ALL: [BookPage; 6] = [
+    pub const ALL: [BookPage; 7] = [
         BookPage::Map,
         BookPage::Log,
         BookPage::Fish,
         BookPage::Town,
         BookPage::Fares,
         BookPage::Crew,
+        BookPage::Cook,
     ];
 
     pub fn turn(self, by: i32) -> BookPage {
@@ -1016,6 +1028,9 @@ impl World {
             return true;
         }
         if self.page == BookPage::Fares && fares_draw::page_input(self, input, pressed) {
+            return true;
+        }
+        if self.page == BookPage::Cook && cooking_draw::page_input(self, input, pressed) {
             return true;
         }
         if pressed.a || pressed.b || pressed.shift || pressed.mouse_left {
@@ -1805,6 +1820,7 @@ impl World {
             events.push(Event::Mile { mile });
         }
         growth::step(self, events);
+        cooking::step(self);
         wedding::step(self, events);
         birthday::step(self, events);
         milestones::step(self, events);
@@ -1986,6 +2002,10 @@ impl World {
         };
         let hands = self.crew.len();
         let mut stowed: Vec<u32> = Vec::new();
+        let mut cooked: Vec<(u32, cooking::Dish, crew::Spot)> = Vec::new();
+        let cook = cooking::wanted(self);
+        let bowls = cooking::bowls(self);
+        let fish_wanted = self.kitchen.wants_fish(bowls);
         for i in 0..hands + self.fares.riders.len() {
             let me = if i < hands {
                 self.crew[i].id
@@ -2012,6 +2032,9 @@ impl World {
                 today,
                 help,
                 bonds: &self.growth.bonds,
+                cook,
+                fish_wanted,
+                pot: &mut self.kitchen.pot,
             };
             let m = if i < hands {
                 &mut self.crew[i]
@@ -2022,6 +2045,7 @@ impl World {
             let name = m.name();
             match crew::step(m, &others, &mut ship, &crew_t) {
                 Some(Deed::Fished) => {
+                    self.kitchen.note(cooking::Kind::Fish, 1);
                     events.push(Event::Fish { who });
                     let at = m.world(&self.boat) + vec2(10.0, 6.0);
                     self.flotsam.popups.push(flotsam::Popup {
@@ -2034,13 +2058,15 @@ impl World {
                 }
                 Some(Deed::LetGo) => {
                     events.push(Event::Fish { who });
-                    fished.push((who, name.to_string(), true));
+                    let kept = self.kitchen.swap_in_a_fish(bowls);
+                    fished.push((who, name.to_string(), !kept));
                 }
                 Some(Deed::Repaired) => {
                     events.push(Event::Repaired { who });
                     said.push(format!("{name} patched a leak."));
                 }
-                Some(Deed::Harvested) => {
+                Some(Deed::Harvested(n)) => {
+                    self.kitchen.note(cooking::Kind::Greens, n);
                     events.push(Event::Harvested { who });
                     said.push(format!("{name} picked the planter."));
                 }
@@ -2078,6 +2104,7 @@ impl World {
                     chores::tell(self, who, Job::Pastime(pastime));
                 }
                 Some(Deed::Stowed) => stowed.push(who),
+                Some(Deed::Cooked(dish, stove)) => cooked.push((who, dish, stove)),
                 Some(Deed::StruckUp) => {
                     events.push(Event::Tune { who });
                     said.push(format!("{name} gets out the fiddle by the lantern."));
@@ -2087,6 +2114,9 @@ impl World {
         }
         for who in stowed {
             fares::stowed(self, who);
+        }
+        for (who, dish, stove) in cooked {
+            cooking::served(self, who, dish, stove, events);
         }
         // What the crew catch goes in the fish book; a new kind or the biggest
         // yet is worth a line.
@@ -2137,7 +2167,8 @@ impl World {
     pub fn stove_lit(&self) -> bool {
         let (_, hour) = self.clock();
         let mealtime = (6.5..8.5).contains(&hour) || (17.5..20.5).contains(&hour);
-        mealtime || self.night() || self.crew.iter().any(|m| m.job == crew::Job::Eat)
+        let busy = |m: &Member| matches!(m.job, crew::Job::Eat | crew::Job::Cook);
+        mealtime || self.night() || self.aboard().any(busy)
     }
 
     /// Holds the boat at a closed lock gate until the lock has filled.
@@ -2502,6 +2533,7 @@ impl Game for World {
             milestones: None,
             landed_sound: 0,
             growth: growth::Growth::default(),
+            kitchen: cooking::Kitchen::default(),
             wedding: None,
             rod: fish::Rod::default(),
             book: fish::Book::default(),
@@ -2598,7 +2630,8 @@ impl Game for World {
             Event::Sold { .. } | Event::Restocked { .. } => "coins",
             Event::SetDown { .. } | Event::HandedIn { .. } => "coins",
             Event::Boarded { .. } | Event::Friends { .. } => "joined",
-            Event::Grew { .. } => "traded",
+            Event::Grew { .. } | Event::Recipe { .. } => "traded",
+            Event::Cooked { .. } => "supper",
             Event::Loaded { .. } => "delivered",
             Event::Egg { .. } => "picked",
             Event::Bought => "bought",

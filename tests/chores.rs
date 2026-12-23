@@ -129,7 +129,7 @@ fn over_a_few_days_every_chore_and_pastime_comes_round_and_shows() {
         "mop", "blanket", "can", "wipe", "rake", "net", "box", "cloth", "book", "whittle", "cards",
         "table", "legs", "spyglass", "petting",
     ];
-    for i in 0..4 * 14_400 {
+    for i in 0..7 * 14_400 {
         for e in step(&mut w, 1) {
             match e {
                 Event::Chore { chore, .. } if !chores_done.contains(&chore) => {

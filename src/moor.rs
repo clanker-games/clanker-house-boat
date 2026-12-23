@@ -782,6 +782,9 @@ fn board(w: &mut World, i: usize, pop_at: Option<Vec2>) {
         }
         let got = w.stores.add(g, n, &caps);
         brought += got;
+        if g == Good::Food && w.moor.is_some_and(|m| m.town.is_none()) {
+            w.kitchen.note(crate::cooking::Kind::Fruit, got);
+        }
         if let Some(at) = pop_at {
             w.flotsam.popups.push(Popup {
                 pos: at,

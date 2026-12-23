@@ -750,6 +750,7 @@ fn land(w: &mut World, kind: Kind, lb: f32, events: &mut Vec<Event>) {
         w.rod.landed += 1;
         let food = food_of(kind, lb);
         let got = w.stores.add(Good::Food, food, &caps);
+        w.kitchen.note(crate::cooking::Kind::Fish, got);
         if got > 0 {
             let at = w.boat.center();
             w.flotsam.popups.push(crate::flotsam::Popup {

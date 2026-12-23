@@ -1025,6 +1025,9 @@ fn enjoy(w: &mut World) {
         if settled && m.job == Job::Gather {
             gain += 1.6;
         }
+        if settled && m.job == Job::Dine {
+            gain += 2.5;
+        }
         if settled && matches!(m.job, Job::Pastime(_)) {
             gain += 0.3;
         }

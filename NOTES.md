@@ -15,9 +15,13 @@ v0.3, dated today, and commits nothing. -->
 - Passengers live aboard: they eat, sleep in their bunk and sit down for the tune, and the better the trip, the bigger the tip. Each has a trade that helps while they are along, such as a carpenter for the building or a doctor for the sleep. Hens lay an egg each morning.
 - The crew grow: each gets better at what they do, over five levels in seven things (fishing, building, the planters, the stove, gathering ashore, selling and the chores), and works faster for it. Everyone takes to one thing by nature, and whoever is best at a job tends to be the one who does it.
 - The crew make friends: they sit down for a talk, and time spent together at cards, at the tune or at work makes friends, who work faster side by side. The two who are closest are the ones wed.
+- Cooking: twice a day whoever is best at the stove cooks a potful, calls everyone, and they sit down with a bowl. Fish, berries and greens from the planters make different dishes, and each does those who eat it some good for half a day: the fish bite sooner, they build faster, tire less, and so on.
+- Twelve dishes, three known from the start. Towns sell recipes, a cook who rides along shows the crew one, and a crew member who gets good at the stove works out a few of their own.
+- A new piece, the TABLE: the crew eat round it.
 
 ## Interface
 
+- The book has a COOK page: what the larder is made of, every dish with what goes in it and what it does, and a way to ask for one.
 - The book has a CREW page: how good each of them is at what, and who their friends are.
 - The book has a FARES page: who and what is aboard, where they are bound, what they pay, and who waits at the next town. Say there if you would rather leave passengers or parcels on the quay. The map flags the towns they are for.
 - The game has its own icon, in its window and on the taskbar.

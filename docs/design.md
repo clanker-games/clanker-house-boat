@@ -79,6 +79,14 @@ After mile 13 the landmarks come round again, spaced wider, with small changes.
 - Whoever is most the one for a job is left it by the others seven times in ten while they have nothing pressing, so over three hours each has one thing they are clearly best at.
 - Friends come of time together: cards and talks most, building together, then a tune, the rods or a trip ashore. Some pairs take to each other faster. Friends work 12% faster side by side; the closest two are the ones wed. Nobody falls out.
 
+### Meals
+
+- Every bit of food is fish, berries, greens or dry goods, by where it came from. Eating as they come, and selling, takes from whichever there is most of.
+- From 6:00 and from 16:30 the one for the stove cooks a potful for as many as the stoves feed (four each), out of the same amount of food as a plain bite each; it fills a little better. It is called, everyone but those building or ashore comes for a bowl and sits down by a table, a lantern or the stove, and whoever was busy has theirs later. What is left goes back in the larder.
+- Twelve dishes. The cook picks one not had lately; the player can ask for one. A stew of anything only fills; the rest each do one thing for 8 hours of the clock, or 12 for a dish that was learned: walk, build, fish, tire, hunger or learning 20% better, or 10% of all for the river feast.
+- Three are known to any crew. Eight towns running have the eight others for 80 to 220 coins, a cook who rides along shows one, and a crew member works one out at each level at the stove from the second.
+- With the larder full but short of fresh fish for the pot, one still fishes, and the catch takes the place of something there is more of.
+
 ## Day, night and weather
 
 - A day is about 4 minutes. Night is dark with the lights layer; lanterns and the stove glow. Crew sleep at night if they have beds.
@@ -183,3 +191,5 @@ Slots (3). The game saves at each dawn and after each landmark. A save keeps the
 | What happens to a passenger whose town is missed? | They ride on to the next one and pay the plain fare. Nothing is lost and nobody is cross. |
 | Can a skill fade or a friendship sour? (2026-12-23) | No. It is a calm game: things only grow. |
 | Who does what? | The best at it, mostly: the others leave it to them while they are free, and do it anyway when they are not. The player is not asked to assign work. |
+| Does the player cook? (2026-12-23) | No, the crew do, as they do all upkeep. The player builds stoves and tables, buys recipes, and may ask for a dish. |
+| Can cooking go wrong or run the food out? | No. A potful takes no more food than eating plain, nothing burns, and leftovers go back in the larder. |

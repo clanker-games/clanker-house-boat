@@ -292,6 +292,25 @@ sprite bunk 0 0
 .BBBBBBBBBBBBBB.
 ................
 
+# A table with a cloth down the middle, a jug and a loaf.
+sprite table 0 0
+................
+................
+.BBBBBBBBBBBBBB.
+.BFFFWWWWWWFFEB.
+.BFEEWIIIIWEEDB.
+.BFEEWWWWWWEEDB.
+.BFECWWPPWWECDB.
+.BFEEWWPqWWEEDB.
+.BFEEWWWWoFEEDB.
+.BFECWIIIoEECDB.
+.BEDDWWWWWWDDDB.
+.BBBBBBBBBBBBBB.
+.BCB........BCB.
+.BCB........BCB.
+..BB........BB..
+................
+
 # An iron stove: cold with a kettle on, then lit, the fire in two shapes.
 sprite stove 0 0
 ..........xxxx..

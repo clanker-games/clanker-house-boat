@@ -4,6 +4,7 @@
 # ship_bell.wav, the boat's own bell struck twice coming into a town.
 
 landed = { preset = "thud", pitch = 0.85, energy = -33, vary = 1.0 }     # a wet crate dropped on the deck
+supper = { preset = "glass_ring", pitch = 0.7, stretch = 0.6, energy = -37, vary = 0.6 }  # a ladle on the rim of a pot: a meal is ready
 hook = { preset = "whoosh", pitch = 1.4, stretch = 0.6, energy = -40, vary = 1.0 }  # a line thrown
 built = { preset = "knock", energy = -31, vary = 1.0 }                  # a hammer on a plank
 planned = { preset = "drag", pitch = 2.2, stretch = 0.3, energy = -40, vary = 0.8 }  # a chalk line drawn on the boards

@@ -290,6 +290,7 @@ pub fn props(w: &World, d: &mut DrawList, m: &Member, p: Vec2) {
             }
             pastime(w, d, m, p, k);
         }
+        Job::Cook | Job::Dine => crate::cooking_draw::props(w, d, m, p),
         _ => {}
     }
 }

@@ -13,6 +13,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::cooking::Dish;
 use crate::forks;
 use crate::landmarks;
 use crate::river::hash;
@@ -241,6 +242,8 @@ pub enum Ware {
     Fit(Fitting),
     Supper,
     Fireworks,
+    /// How to make a dish.
+    Recipe(Dish),
 }
 
 /// What a supper costs for this many crew.
@@ -260,6 +263,8 @@ pub struct Town {
     pub stock: [Look; 3],
     /// The shipwright's two fittings.
     pub fits: [Fitting; 2],
+    /// The dish the cookshop would teach the crew.
+    pub recipe: Dish,
 }
 
 impl Town {
@@ -284,8 +289,9 @@ impl Town {
     }
 
     /// Everything on its page to buy, in order: the chandler's three looks,
-    /// the shipwright's two fittings, the cookshop's supper and fireworks.
-    pub fn wares(&self) -> [Ware; 7] {
+    /// the shipwright's two fittings, the cookshop's supper and recipe, and
+    /// fireworks.
+    pub fn wares(&self) -> [Ware; 8] {
         [
             Ware::Look(self.stock[0]),
             Ware::Look(self.stock[1]),
@@ -293,6 +299,7 @@ impl Town {
             Ware::Fit(self.fits[0]),
             Ware::Fit(self.fits[1]),
             Ware::Supper,
+            Ware::Recipe(self.recipe),
             Ware::Fireworks,
         ]
     }
@@ -344,6 +351,7 @@ pub fn of(seed: u32, n: u32) -> Option<Town> {
         wants: [w0, w1],
         stock: [Look::ALL[s0], Look::ALL[s1], Look::ALL[s2]],
         fits: [Fitting::ALL[f0], Fitting::ALL[f1]],
+        recipe: crate::cooking::at_town(seed, n),
     })
 }
 
@@ -598,6 +606,7 @@ pub fn ware_price(w: &World, ware: Ware) -> Option<u32> {
         }
         Ware::Supper => Some(supper_price(w.crew.len())),
         Ware::Fireworks => Some(FIREWORKS),
+        Ware::Recipe(d) => (!w.kitchen.knows(d)).then_some(d.price()),
     }
 }
 
@@ -648,6 +657,22 @@ pub fn buy_ware(w: &mut World, ware: Ware, events: &mut Vec<Event>) -> Result<()
                 t.name
             ));
         }
+        Ware::Recipe(d) => {
+            if w.kitchen.knows(d) {
+                return Err(NoSale::Owned);
+            }
+            if w.purse.coins < d.price() {
+                return Err(NoSale::Short);
+            }
+            w.purse.spend(d.price());
+            crate::cooking::learn(w, d);
+            w.say(format!(
+                "The cookshop at {} writes down how to make {}, for {} coins.",
+                t.name,
+                d.name(),
+                d.price()
+            ));
+        }
         Ware::Fireworks => {
             if w.purse.fireworks_at > t.n || w.purse.boxes >= BOXES_MOST {
                 return Err(NoSale::Owned);
@@ -677,6 +702,7 @@ pub fn sold_out(w: &World, t: &Town, ware: Ware) -> bool {
         Ware::Fit(f) => w.purse.grade(f) >= TOP_GRADE,
         Ware::Supper => w.purse.supper_at > t.n,
         Ware::Fireworks => w.purse.fireworks_at > t.n || w.purse.boxes >= BOXES_MOST,
+        Ware::Recipe(d) => w.kitchen.knows(d),
     }
 }
 

@@ -226,6 +226,7 @@ pub fn build(world: &mut World, name: &str) {
                     put(world, Tool::Room(Room::Bunk), 0, col, 3);
                 }
                 put(world, Tool::Room(Room::Crate), 0, 5, 3);
+                put(world, Tool::Room(Room::Table), 0, 9, 4);
             }
             world.idle = world.tuning.camera.idle_helm;
             move_to(world, n + 1);

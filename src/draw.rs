@@ -261,9 +261,12 @@ pub(crate) fn journal(w: &World, d: &mut DrawList) {
         crate::BookPage::Crew => {
             return crate::growth_draw::page(w, d, |d, p| book_head(w, d, p));
         }
+        crate::BookPage::Cook => {
+            return crate::cooking_draw::page(w, d, |d, p| book_head(w, d, p));
+        }
         crate::BookPage::Log => {}
     }
-    let wide = 420.0;
+    let wide = 440.0;
     let most = ((wide - 20.0) / 8.0) as usize;
     let mut lines: Vec<(String, Color)> = Vec::new();
     let (day, _) = w.clock();
@@ -405,6 +408,7 @@ fn book_head(w: &World, d: &mut DrawList, panel: Rect) {
             crate::BookPage::Town => "TOWN",
             crate::BookPage::Fares => "FARES",
             crate::BookPage::Crew => "CREW",
+            crate::BookPage::Cook => "COOK",
         };
         let on = *page == w.page;
         // An unseen box round the tab, so a tap or click on it turns there.
@@ -441,7 +445,7 @@ fn book_head(w: &World, d: &mut DrawList, panel: Rect) {
 /// never caught are only a shadow.
 fn fish_page(w: &World, d: &mut DrawList) {
     use crate::fish::Kind;
-    let wide = 420.0;
+    let wide = 440.0;
     let rows = Kind::FISH.len().div_ceil(2);
     let tall = 22.0 + 24.0 * rows as f32 + 18.0;
     let left = ((crate::VIEW_W - wide) * 0.5).floor();
@@ -2101,6 +2105,11 @@ fn crew_card(w: &World, d: &mut DrawList) {
     if let Some((s, level)) = m.skills.best() {
         let words = crate::growth::words(level);
         extra.push((format!("{words} {}", s.name()).to_uppercase(), FIELD3));
+    }
+    if let Some((p, until)) = m.fed
+        && w.tick < until
+    {
+        extra.push((format!("WELL FED: {}", p.name().to_uppercase()), FIRE2));
     }
     let friends = crate::growth::friends(w, m);
     if spouse.is_none()

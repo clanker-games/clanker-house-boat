@@ -940,6 +940,7 @@ pub fn room(w: &World, d: &mut DrawList, r: Rect, c: &BoatCell) {
         // Neighbors' quilts differ.
         Room::Bed => stand("bed", (c.col * 2 + c.row).rem_euclid(3) as u32),
         Room::Bunk => stand("bunk", 0),
+        Room::Table => stand("table", 0),
         Room::Fishing => {
             stand("fishing", 0);
             let t = w.tick as f32 / 60.0;
@@ -955,6 +956,7 @@ pub fn room(w: &World, d: &mut DrawList, r: Rect, c: &BoatCell) {
         Room::Stove => {
             let lit = w.stove_lit();
             stand("stove", if lit { 1 + (w.tick / 8 % 2) as u32 } else { 0 });
+            crate::cooking_draw::pot(w, d, r, c.spot());
             if lit {
                 // Smoke drifting off downstream.
                 let t = (w.tick % 120) as f32 / 120.0;

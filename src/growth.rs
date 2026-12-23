@@ -89,7 +89,7 @@ pub const TOP: u8 = 5;
 /// Practice each level takes, in points of a tenth of a second at the job.
 pub const LEVELS: [u32; TOP as usize] = [300, 2_000, 6_000, 12_000, 20_000];
 /// The practice a knack counts for when it comes to who does what.
-const HEAD_START: u32 = 1_500;
+const HEAD_START: u32 = 3_000;
 /// How much quicker each level makes them, in hundredths.
 const QUICKER: u32 = 8;
 /// And how much quicker friends are side by side.
@@ -219,8 +219,8 @@ pub enum Close {
 }
 
 /// The points each kind of closeness starts at.
-const PALS: u32 = 500;
-const FRIENDS: u32 = 1_800;
+const PALS: u32 = 400;
+const FRIENDS: u32 = 1_200;
 const DEAR: u32 = 4_500;
 
 /// What two of the crew are to each other, the lower id first.
@@ -290,6 +290,7 @@ fn practice(w: &World, m: &Member) -> Option<(Skill, u32)> {
         Job::Build | Job::Repair if there => (Skill::Carpentry, 10),
         // A planter is picked in a second.
         Job::Harvest if there => (Skill::Gardening, 120),
+        Job::Cook if there => (Skill::Cooking, 20),
         Job::Chore(Chore::Water) if there => (Skill::Gardening, 25),
         Job::Chore(_) if there => (Skill::Upkeep, 6),
         Job::Ashore if m.trip == Trip::Work && at_town => (Skill::Trading, 60),
@@ -311,6 +312,9 @@ fn together(a: &Member, b: &Member, all: &[Member]) -> u32 {
         || crate::chores::listener(b, all).is_some_and(|o| o.id == a.id)
     {
         return 3;
+    }
+    if crate::cooking::at_table(a, b) {
+        return 2;
     }
     match (a.job, b.job) {
         (Job::Build, Job::Build) if a.site == b.site => 2,
@@ -335,6 +339,7 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
     }
     let taught = w.fares.aboard(crate::fares::Trade::Teacher);
     let mut said = Vec::new();
+    let mut invents = None;
     for i in 0..w.crew.len() {
         let Some((s, n)) = practice(w, &w.crew[i]) else {
             continue;
@@ -347,6 +352,7 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
         if taught {
             n += n / 2;
         }
+        n += n * crate::cooking::helped(m, w.tick, crate::cooking::Perk::Merry) / 100;
         let had = m.skills.level(s);
         m.skills.0[s as usize] = m.skills.0[s as usize].saturating_add(n);
         let now = m.skills.level(s);
@@ -363,8 +369,22 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
                 level: now,
             });
             said.push(format!("{name} is {} {} now.", words(now), s.name()));
+            // A good cook works out a dish or two of their own.
+            if s == Skill::Cooking && now >= 2 {
+                invents = Some((name, u32::from(now)));
+            }
         }
     }
+    if let Some((name, level)) = invents
+        && let Some(d) = crate::cooking::invent(w, level)
+    {
+        events.push(Event::Recipe { dish: d });
+        said.push(format!(
+            "{name} tries something new at the stove: {}.",
+            d.name()
+        ));
+    }
+    let tick = w.tick;
     let crew = &w.crew;
     let bonds = &mut w.growth.bonds;
     for i in 0..crew.len() {
@@ -374,6 +394,10 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
             if n == 0 {
                 continue;
             }
+            let merry =
+                [a, b].map(|m| crate::cooking::helped(m, tick, crate::cooking::Perk::Merry));
+            // Over a merry meal it comes a little faster.
+            let n = n + n * (merry[0] + merry[1]) / 100;
             let (x, y) = (a.id.min(b.id), a.id.max(b.id));
             let k = match bonds.iter().position(|o| o.a == x && o.b == y) {
                 Some(k) => k,

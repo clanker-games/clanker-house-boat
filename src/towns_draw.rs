@@ -357,7 +357,7 @@ pub fn hud(w: &World, d: &mut DrawList, x: f32) {
 }
 
 pub const WIDE: f32 = 440.0;
-pub const TALL: f32 = 206.0;
+pub const TALL: f32 = 224.0;
 
 pub fn panel() -> Rect {
     Rect::new(
@@ -369,8 +369,8 @@ pub fn panel() -> Rect {
 }
 
 /// The rows on the town page: the chandler's three looks, the shipwright's
-/// two fittings, the cookshop's supper and the fireworks.
-pub const ROWS: usize = 7;
+/// two fittings, the cookshop's supper and recipe, and the fireworks.
+pub const ROWS: usize = 8;
 
 /// The row of ware `i` on the town page: a tap on it buys.
 pub fn row_rect(i: usize) -> Rect {
@@ -399,6 +399,7 @@ fn ware_name(w: &World, ware: Ware) -> String {
             }
         }
         Ware::Supper => format!("SUPPER FOR THE CREW OF {}", w.crew.len().max(1)),
+        Ware::Recipe(d) => format!("THE RECIPE FOR {}", d.name().to_uppercase()),
         Ware::Fireworks => match w.purse.boxes {
             0 => "A BOX OF FIREWORKS".to_string(),
             n => format!("A BOX OF FIREWORKS ({n} WAITING)"),
@@ -413,6 +414,9 @@ fn ware_does(ware: Ware) -> String {
         Ware::Fit(f) => f.does().to_uppercase(),
         Ware::Supper => "FOOD, DRINK AND A REST ALL ROUND".to_string(),
         Ware::Fireworks => "FROM THE DECK, THE NEXT FINE NIGHT".to_string(),
+        Ware::Recipe(d) => d.perk().map_or("A GOOD FILLER".to_string(), |p| {
+            format!("THEY {}", p.does().to_uppercase())
+        }),
     }
 }
 
@@ -430,6 +434,7 @@ fn tag_of(w: &World, t: &Town, ware: Ware) -> (String, Color) {
         let why = match ware {
             Ware::Fit(_) => "FULLY FITTED",
             Ware::Supper => "HAD HERE",
+            Ware::Recipe(_) => "KNOWN",
             Ware::Fireworks if w.purse.boxes >= towns::BOXES_MOST => "TWO WAITING",
             _ => "BOUGHT HERE",
         };
@@ -588,6 +593,18 @@ fn ware_icon(d: &mut DrawList, at: Vec2, ware: Ware, id: u32) {
             d.line(at + vec2(9.0, 4.0), at + vec2(8.0, 1.0), STONE3)
                 .tag(tag, id);
         }
+        Ware::Recipe(it) => {
+            // A card with the dish on it.
+            d.rect(Rect::new(at.x + 1.0, at.y, 12.0, 14.0), CLOTH2)
+                .tag(tag, id);
+            d.rect(Rect::new(at.x + 1.0, at.y + 13.0, 12.0, 1.0), CLOTH0)
+                .tag(tag, id);
+            crate::cooking_draw::dish(d, at + vec2(2.0, 0.0), it, tag, id);
+            for y in [10.0, 12.0] {
+                d.rect(Rect::new(at.x + 3.0, at.y + y, 8.0, 1.0), STONE2)
+                    .tag(tag, id);
+            }
+        }
         Ware::Fireworks => {
             d.line(at + vec2(4.0, 13.0), at + vec2(7.0, 6.0), WOOD2)
                 .tag(tag, id);
@@ -698,6 +715,7 @@ pub fn shop_input(w: &mut World, input: &Input, pressed: &Input, events: &mut Ve
                 "Two boxes of fireworks wait already.".to_string()
             }
             Ware::Fireworks => "This town's fireworks are bought.".to_string(),
+            Ware::Recipe(d) => format!("The crew know how to make {} already.", d.name()),
         }),
         Err(_) => {}
     }
