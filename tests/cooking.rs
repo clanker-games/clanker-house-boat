@@ -134,9 +134,9 @@ fn with_no_stove_nobody_cooks_and_they_still_eat() {
 
 #[test]
 fn a_meal_is_no_dearer_than_eating_as_it_comes() {
-    // Two boats left alone for six days, one with its stoves cold.
-    let eaten = |cold: bool| {
-        let mut w = world(5, "homestead", 6.0);
+    // Boats left alone for six days, half of them with their stoves cold.
+    let eaten = |seed: u64, cold: bool| {
+        let mut w = world(seed, "homestead", 6.0);
         w.tuning.shore.auto = false;
         if cold {
             for c in w.boat.cells.iter_mut() {
@@ -155,11 +155,17 @@ fn a_meal_is_no_dearer_than_eating_as_it_comes() {
         }
         gone
     };
-    let (cooked, plain) = (eaten(false), eaten(true));
+    // Several, since a bowl or two either way is how the days fell.
+    let runs: Vec<_> = (3..=8)
+        .map(|seed| std::thread::spawn(move || (eaten(seed, false), eaten(seed, true))))
+        .collect();
+    let all: Vec<(u32, u32)> = runs.into_iter().map(|r| r.join().unwrap()).collect();
+    let cooked: u32 = all.iter().map(|a| a.0).sum();
+    let plain: u32 = all.iter().map(|a| a.1).sum();
+    println!("cooked {cooked} plain {plain} {all:?}");
     assert!(
-        // A bowl or two either way is how the days fell.
         cooked <= plain + plain / 20,
-        "cooking took {cooked} food where plain took {plain}"
+        "cooking took {cooked} food where plain took {plain}: {all:?}"
     );
 }
 

@@ -186,8 +186,14 @@ pub fn town_spot(w: &World) -> Option<Town> {
     if x > t.x + towns::QUAY_AFTER - 60.0 || w.river.island_half(x) > 0.0 {
         return None;
     }
-    // From the bank where it comes nearest, as the helm steers by.
-    let bank = towns::bank(w, &t);
+    // From the bank beside it, for a short plank. Half past the quay, on a bend
+    // that bank may stay out of reach: then from where it comes nearest, as
+    // the helm steers by, and the plank is a long one.
+    let bank = match (x > t.x, t.top) {
+        (true, _) => towns::bank(w, &t),
+        (false, true) => w.river.top(x),
+        (false, false) => w.river.bottom(x),
+    };
     let gap = if t.top {
         hull.y - bank
     } else {
