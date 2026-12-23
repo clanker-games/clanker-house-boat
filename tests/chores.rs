@@ -213,20 +213,23 @@ fn chores_and_pastimes_wait_for_a_leak_and_for_building() {
 
 #[test]
 fn two_sit_down_to_cards_together_and_the_panel_says_so() {
-    let mut w = world("homestead", 1, 9.0, "clear");
     let mut together = 0;
-    for _ in 0..14_400 {
-        fill_the_larder(&mut w);
-        step(&mut w, 1);
-        for m in &w.crew {
-            if let Some(o) = chores::opponent(m, &w.crew) {
-                together += 1;
-                assert_eq!(chores::opponent(o, &w.crew).map(|x| x.id), Some(m.id));
-                assert_eq!(house_boat::moor::verb(&w, m), "playing cards");
+    // A few boats for a day each: one may take to other things.
+    for seed in 1..5 {
+        let mut w = world("homestead", seed, 9.0, "clear");
+        for _ in 0..14_400 {
+            fill_the_larder(&mut w);
+            step(&mut w, 1);
+            for m in &w.crew {
+                if let Some(o) = chores::opponent(m, &w.crew) {
+                    together += 1;
+                    assert_eq!(chores::opponent(o, &w.crew).map(|x| x.id), Some(m.id));
+                    assert_eq!(house_boat::moor::verb(&w, m), "playing cards");
+                }
             }
         }
     }
-    assert!(together > 600, "played together for {together} steps");
+    assert!(together > 1200, "played together for {together} steps");
 }
 
 #[test]

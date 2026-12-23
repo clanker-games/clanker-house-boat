@@ -375,7 +375,8 @@ fn pastime(w: &World, d: &mut DrawList, m: &Member, p: Vec2, k: Pastime) {
             d.rect(at(10.0, -2.0 + s, 2.0, 3.0), FIRE2)
                 .tag("spyglass", id);
         }
-        Pastime::Nap => {}
+        // The talk shows over their heads (`growth_draw`).
+        Pastime::Nap | Pastime::Chat => {}
         Pastime::Dog => {
             // A hand going back and forth over the dog, and a heart now and then.
             let c = w.boat.cell_rect(m.target.1, m.target.2).center() - w.boat.pos - m.at * CELL;

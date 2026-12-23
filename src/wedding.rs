@@ -40,6 +40,8 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
     let n = w.crew.len();
     let a = w.rng.u32() as usize % n;
     let b = (a + 1 + w.rng.u32() as usize % (n - 1)) % n;
+    // The two who are closest, once any are friends.
+    let (a, b) = crate::growth::closest(w).unwrap_or((a, b));
     // Two who share a name read as one: they wait for another evening.
     if w.crew[a].name() == w.crew[b].name() {
         return;

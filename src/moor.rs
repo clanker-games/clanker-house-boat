@@ -17,7 +17,7 @@ use crate::flotsam::Popup;
 use crate::shore::{Growth, Patch, TREES};
 use crate::stores::{self, Good, Stores};
 use crate::towns::{self, Town};
-use crate::{Event, World, fares};
+use crate::{Event, World, fares, growth};
 
 /// How close the hull's side comes to the water's edge to tie up, px.
 pub const REACH: f32 = 22.0;
@@ -435,7 +435,7 @@ fn send_ashore(w: &mut World, m: &Mooring) {
             && (c.job != Job::Free || c.path.is_empty())
     };
     let goal = (0u8, m.gangway.0, m.gangway.1);
-    let Some(i) = w.crew.iter().position(free) else {
+    let Some(i) = growth::keenest(&w.crew, growth::Skill::Foraging, free) else {
         return;
     };
     let from = w.crew[i].cell();
@@ -533,7 +533,7 @@ fn send_to_town(w: &mut World, m: &Mooring, t: &Town, open: bool) {
             && (c.job != Job::Free || c.path.is_empty())
     };
     let goal = (0u8, m.gangway.0, m.gangway.1);
-    let Some(i) = w.crew.iter().position(free) else {
+    let Some(i) = growth::keenest(&w.crew, growth::Skill::Trading, free) else {
         return;
     };
     let from = w.crew[i].cell();
@@ -690,6 +690,7 @@ fn step_ashore(w: &mut World, i: usize, speed: f32, events: &mut Vec<Event>) {
         return;
     };
     let deck = moor.deck_end(&w.boat);
+    let quick = growth::pace(&w.crew[i], growth::Skill::Foraging);
     let c = &mut w.crew[i];
     let tired = if c.food <= 0.0 || c.water <= 0.0 {
         0.5
@@ -728,7 +729,7 @@ fn step_ashore(w: &mut World, i: usize, speed: f32, events: &mut Vec<Event>) {
         Trip::Work => {
             c.work += 1;
             let g = moor.growth.good();
-            if c.work >= moor.growth.work() {
+            if c.work >= moor.growth.work() * 100 / quick {
                 c.work = 0;
                 if let Some(m) = &mut w.moor
                     && m.left > 0

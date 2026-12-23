@@ -24,6 +24,8 @@ pub mod figure_draw;
 pub mod fish;
 pub mod flotsam;
 pub mod forks;
+pub mod growth;
+pub mod growth_draw;
 pub mod gull;
 pub mod ice;
 pub mod landmarks;
@@ -199,6 +201,14 @@ pub enum Event {
     SetDown { fare: u32, tip: u32 },
     /// One of the crew took up a parcel on a quay.
     Loaded { x: f32, y: f32 },
+    /// One of the crew got better at something.
+    Grew {
+        who: u32,
+        skill: growth::Skill,
+        level: u8,
+    },
+    /// Two of the crew became friends, or close friends.
+    Friends { a: u32, b: u32 },
     /// A hen aboard laid an egg.
     Egg { x: f32, y: f32 },
     /// A parcel was handed in at its town and paid for.
@@ -437,6 +447,9 @@ pub struct World {
     /// The step the last haul that made a sound came aboard.
     #[serde(default)]
     pub landed_sound: u64,
+    /// How the crew get on with each other, and what they have just learned.
+    #[serde(default)]
+    pub growth: growth::Growth,
     /// The wedding on deck, once it has been.
     #[serde(default)]
     pub wedding: Option<wedding::Wedding>,
@@ -513,15 +526,18 @@ pub enum BookPage {
     Town,
     /// Who and what is aboard for a town further down, and who waits there.
     Fares,
+    /// How good each of the crew is at what, and their friends.
+    Crew,
 }
 
 impl BookPage {
-    pub const ALL: [BookPage; 5] = [
+    pub const ALL: [BookPage; 6] = [
         BookPage::Map,
         BookPage::Log,
         BookPage::Fish,
         BookPage::Town,
         BookPage::Fares,
+        BookPage::Crew,
     ];
 
     pub fn turn(self, by: i32) -> BookPage {
@@ -1006,6 +1022,14 @@ impl World {
             self.journal = false;
             return true;
         }
+        if self.page == BookPage::Crew {
+            let most = (self.crew.len() as u32).saturating_sub(1);
+            if pressed.down {
+                self.journal_skip = (self.journal_skip + 1).min(most);
+            } else if pressed.up {
+                self.journal_skip = self.journal_skip.saturating_sub(1);
+            }
+        }
         if self.page == BookPage::Log {
             // Up and down page through the notes found in bottles.
             let found = (self.notes as usize).min(flotsam::NOTES.len()) as u32;
@@ -1418,6 +1442,7 @@ impl World {
         let look = self.rng.u32();
         let mut m = crew::new_member(id, name, look, &self.boat);
         m.joined = self.clock().0;
+        m.knack = Some(growth::new_knack(&self.crew, river::hash(look, 0x5C1)));
         self.crew.push(m);
         id
     }
@@ -1779,6 +1804,7 @@ impl World {
             self.miles = mile;
             events.push(Event::Mile { mile });
         }
+        growth::step(self, events);
         wedding::step(self, events);
         birthday::step(self, events);
         milestones::step(self, events);
@@ -1985,6 +2011,7 @@ impl World {
                 afternoon,
                 today,
                 help,
+                bonds: &self.growth.bonds,
             };
             let m = if i < hands {
                 &mut self.crew[i]
@@ -2474,6 +2501,7 @@ impl Game for World {
             gull: None,
             milestones: None,
             landed_sound: 0,
+            growth: growth::Growth::default(),
             wedding: None,
             rod: fish::Rod::default(),
             book: fish::Book::default(),
@@ -2569,7 +2597,8 @@ impl Game for World {
             Event::Town { bell: false, .. } => "landmark",
             Event::Sold { .. } | Event::Restocked { .. } => "coins",
             Event::SetDown { .. } | Event::HandedIn { .. } => "coins",
-            Event::Boarded { .. } => "joined",
+            Event::Boarded { .. } | Event::Friends { .. } => "joined",
+            Event::Grew { .. } => "traded",
             Event::Loaded { .. } => "delivered",
             Event::Egg { .. } => "picked",
             Event::Bought => "bought",

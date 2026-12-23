@@ -227,7 +227,11 @@ fn a_trade_and_a_parcel_help_while_they_are_aboard() {
         .unwrap();
     let mut with = |t: Trade| {
         w.fares.riders[k].trade = t;
-        (w.help(), fares::green(&w), fares::haggle(&w, 20))
+        (
+            w.help(),
+            fares::green(&w),
+            fares::haggle(&w, &w.crew[0], 20),
+        )
     };
     assert!(with(Trade::Angler).0.fish > plain.fish);
     assert!(with(Trade::Carpenter).0.craft > plain.craft);

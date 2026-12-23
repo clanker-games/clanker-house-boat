@@ -73,6 +73,8 @@ pub struct Kept {
     /// The passengers and parcels aboard, and the tallies.
     #[serde(default)]
     pub fares: crate::fares::Fares,
+    #[serde(default)]
+    pub growth: crate::growth::Growth,
     /// The pieces marked out and not yet up.
     #[serde(default)]
     pub plans: Vec<crate::plans::Plan>,
@@ -136,6 +138,7 @@ impl Kept {
                 ..w.purse.clone()
             },
             fares: w.fares.clone(),
+            growth: w.growth.clone(),
             plans: w.plans.clone(),
             plan_ids: w.plan_ids,
             moor: w.moor,
@@ -176,6 +179,7 @@ impl Kept {
         w.matches_won = self.matches_won;
         w.purse = self.purse;
         w.fares = self.fares;
+        w.growth = self.growth;
         w.plans = self.plans;
         w.plan_ids = self.plan_ids;
         w.moor = self.moor;

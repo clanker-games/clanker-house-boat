@@ -13,9 +13,12 @@ v0.3, dated today, and commits nothing. -->
 
 - Passengers and parcels: folk wait on the quays for a ride to a town further down, and parcels wait to be carried there. Build a GUEST BUNK for each passenger; a parcel rides on a crate. They come aboard by themselves while the boat is tied up at a town by day, and pay when you get there.
 - Passengers live aboard: they eat, sleep in their bunk and sit down for the tune, and the better the trip, the bigger the tip. Each has a trade that helps while they are along, such as a carpenter for the building or a doctor for the sleep. Hens lay an egg each morning.
+- The crew grow: each gets better at what they do, over five levels in seven things (fishing, building, the planters, the stove, gathering ashore, selling and the chores), and works faster for it. Everyone takes to one thing by nature, and whoever is best at a job tends to be the one who does it.
+- The crew make friends: they sit down for a talk, and time spent together at cards, at the tune or at work makes friends, who work faster side by side. The two who are closest are the ones wed.
 
 ## Interface
 
+- The book has a CREW page: how good each of them is at what, and who their friends are.
 - The book has a FARES page: who and what is aboard, where they are bound, what they pay, and who waits at the next town. Say there if you would rather leave passengers or parcels on the quay. The map flags the towns they are for.
 - The game has its own icon, in its window and on the taskbar.
 

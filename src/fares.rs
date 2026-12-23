@@ -951,14 +951,14 @@ pub fn green(w: &World) -> u32 {
     pace
 }
 
-/// What the towns pay for `coins` worth of goods with a merchant aboard to
-/// talk them up.
-pub fn haggle(w: &World, coins: u32) -> u32 {
+/// What the towns pay `m` for `coins` worth of goods: more for someone who
+/// knows how to sell, and with a merchant aboard to talk them up.
+pub fn haggle(w: &World, m: &Member, coins: u32) -> u32 {
+    let mut pays = 100 + 4 * u32::from(m.skills.level(crate::growth::Skill::Trading));
     if w.fares.aboard(Trade::Merchant) {
-        (coins * 11).div_ceil(10)
-    } else {
-        coins
+        pays += 10;
     }
+    (coins * pays).div_ceil(100)
 }
 
 /// The hens in the coops lay, an egg each by morning.

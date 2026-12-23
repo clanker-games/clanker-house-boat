@@ -73,6 +73,12 @@ After mile 13 the landmarks come round again, spaced wider, with small changes.
 - The boat starts with a small stove. A meal fills more when cooked, and a stove cooks for four: past that, the meals fill less till there is another.
 - New crew join at landmarks and, rarely, from rescued castaways on the river. The crew size is limited by beds plus one.
 
+### How they grow
+
+- Seven skills: fishing, building, planters, stove, gathering ashore, selling, chores. A second at a job is a second's practice; five levels, each 8% quicker (selling pays 4% more, planters give more). A teacher aboard, and what someone takes to by nature, make it half as fast again. Nothing fades.
+- Whoever is most the one for a job is left it by the others seven times in ten while they have nothing pressing, so over three hours each has one thing they are clearly best at.
+- Friends come of time together: cards and talks most, building together, then a tune, the rods or a trip ashore. Some pairs take to each other faster. Friends work 12% faster side by side; the closest two are the ones wed. Nobody falls out.
+
 ## Day, night and weather
 
 - A day is about 4 minutes. Night is dark with the lights layer; lanterns and the stove glow. Crew sleep at night if they have beds.
@@ -175,3 +181,5 @@ Slots (3). The game saves at each dawn and after each landmark. A save keeps the
 | Do passengers need the player's yes? (2026-12-23) | No. They come aboard while there is a free guest bunk, as the crew sell by themselves; the player decides by building bunks and crates, or turns either off on the FARES page. |
 | Where do passengers sleep, and parcels ride? | A guest bunk each (4 wood, 1 scrap, 3 cloth), never a crew bed; a parcel on a plain crate, which holds its goods all the same. |
 | What happens to a passenger whose town is missed? | They ride on to the next one and pay the plain fare. Nothing is lost and nobody is cross. |
+| Can a skill fade or a friendship sour? (2026-12-23) | No. It is a calm game: things only grow. |
+| Who does what? | The best at it, mostly: the others leave it to them while they are free, and do it anyway when they are not. The player is not asked to assign work. |

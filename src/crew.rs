@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::boat::{Boat, CELL, FLOORS, GRID_H, GRID_W, Room};
 use crate::chores::{self, Chore, Pastime, Today};
+use crate::growth::{self, Bond, Skill, Skills};
 use crate::plans::{Plan, minus, total};
 use crate::stores::{Good, Stores};
 
@@ -144,6 +145,12 @@ pub struct Member {
     /// A passenger: they live aboard as the crew do, but never work.
     #[serde(default, skip_serializing_if = "is_false")]
     pub guest: bool,
+    /// What they have practiced, and so how good they are at it.
+    #[serde(default, skip_serializing_if = "Skills::none")]
+    pub skills: Skills,
+    /// What they take to by nature; `None` in a save from before it was kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub knack: Option<Skill>,
 }
 
 fn is_false(b: &bool) -> bool {
@@ -347,6 +354,8 @@ pub struct Ship<'a> {
     pub today: Today,
     /// What helps everyone along just now.
     pub help: Help,
+    /// How the crew get on with each other.
+    pub bonds: &'a [Bond],
 }
 
 /// What helps everyone aboard along: how much of a day's usual each kind of
@@ -419,6 +428,9 @@ pub enum Deed {
 /// Steps one member.
 pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) -> Option<Deed> {
     let day = ship.day_len.max(1) as f32;
+    // A good fisher waits less long, and so does one beside a friend.
+    let quick = growth::pace(m, Skill::Fishing) + growth::company(m, others, ship.bonds);
+    let fish_every = (t.fish_every * 100 / quick).max(1);
     // Asleep, hunger and thirst come on at a third of the rate.
     let slow = if m.job == Job::Sleep && m.arrived() {
         3.0
@@ -495,7 +507,7 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
         Job::Wander | Job::Pastime(_) => m.work >= 120,
         // With three or more aboard, the last one at the rods stays there.
         Job::Fish => {
-            m.work >= t.fish_every
+            m.work >= fish_every
                 && ship.stores.food * 3 >= ship.caps.food
                 && (mates(others) < 2 || others.iter().any(|o| o.job == Job::Fish))
         }
@@ -604,7 +616,7 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
             } else {
                 t.repair_steps
             } * 100
-                / ship.help.craft.max(1);
+                / (ship.help.craft + growth::pace(m, Skill::Carpentry) - 100).max(1);
             if m.work >= need {
                 m.work = 0;
                 if ship.stores.wood > 0
@@ -626,7 +638,9 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
                     && cell.fill >= GROWN
                 {
                     cell.fill = 0;
-                    ship.stores.add(Good::Food, 3, &ship.caps);
+                    // Someone good with plants gets more off one.
+                    let more = u32::from(m.skills.level(Skill::Gardening) / 2);
+                    ship.stores.add(Good::Food, 3 + more, &ship.caps);
                     deed = Some(Deed::Harvested);
                 }
                 m.job = Job::Free;
@@ -644,7 +658,9 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
         Job::Pastime(p) => deed = chores::pass_time(m, p),
         Job::Build => {
             if let Some(p) = ship.plans.iter_mut().find(|p| p.id == m.site) {
-                p.work += steps_at(ship.tick, ship.help.craft);
+                let pace = ship.help.craft + growth::pace(m, Skill::Carpentry) - 100
+                    + growth::company(m, others, ship.bonds);
+                p.work += steps_at(ship.tick, pace);
                 if (m.work + m.id * 7).is_multiple_of(60) {
                     deed = Some(Deed::Hammered);
                 }
@@ -660,7 +676,7 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
         }
         Job::Fish => {
             let full = ship.stores.food >= ship.caps.food;
-            if m.work > 0 && m.work.is_multiple_of(t.fish_every.max(1)) {
+            if m.work > 0 && m.work.is_multiple_of(fish_every) {
                 chores::soil(ship.boat, m.cell(), chores::SCALES);
                 deed = Some(if ship.stores.add(Good::Food, 1, &ship.caps) > 0 {
                     Deed::Fished
@@ -669,8 +685,10 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
                 });
             }
             // A break now and then, to see to needs; with the larder full,
-            // after a fish or two.
-            if m.work > t.fish_every * 4 || (full && m.work > t.fish_every) {
+            // after a fish or two; and the rod goes to a better hand that is free.
+            let over =
+                m.work.is_multiple_of(fish_every) && growth::better_free(m, others, Skill::Fishing);
+            if m.work > fish_every * 4 || (full && m.work > fish_every) || over {
                 m.job = Job::Free;
             }
         }
@@ -740,6 +758,8 @@ fn claimed(others: &[Member], job: Job, s: Spot) -> bool {
 /// Picks the most pressing job and the walk to it.
 fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) -> Option<Deed> {
     let from = m.cell();
+    // Seven times in ten, work someone better has the time for is left to them.
+    let roll = ship.rng.u32() % 10;
     let boat = &*ship.boat;
     // Left standing on something that cannot be walked on, a crate or a
     // planter: first climb down onto the nearest open boards.
@@ -875,10 +895,16 @@ fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) ->
     if let Some(deed) = take_first(m, boat, from, tries) {
         return deed;
     }
+    // What someone better at it has the time for is mostly left to them.
     // With three or more aboard, nobody at the rods and the food under two
     // thirds of its room, one goes fishing before the building: the boat is
     // never all hammering.
+    let leave = |s: Skill| roll < 7 && growth::better_free(m, others, s);
+    let leave_rod = leave(Skill::Fishing);
+    let leave_work = leave(Skill::Carpentry);
+    let leave_planters = leave(Skill::Gardening);
     let keep_rod = mates(others) >= 2
+        && !leave_rod
         && ship.stores.food * 3 < ship.caps.food * 2
         && !others.iter().any(|o| o.job == Job::Fish)
         && m.rest >= 0.2
@@ -890,7 +916,7 @@ fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) ->
         }
         rest = other;
     }
-    if let Some((job, site, target, path)) = works.into_iter().next() {
+    if !leave_work && let Some((job, site, target, path)) = works.into_iter().next() {
         m.job = job;
         m.site = site;
         m.target = target;
@@ -899,12 +925,14 @@ fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) ->
         return None;
     }
     let (rods, planters): (Vec<_>, Vec<_>) = rest.into_iter().partition(|(j, _)| *j == Job::Fish);
-    if let Some(deed) = take_first(m, boat, from, planters) {
+    if !leave_planters && let Some(deed) = take_first(m, boat, from, planters) {
         return deed;
     }
     // Chores come before the rods, but one keeps at them while there is room for
     // food, or of an afternoon; alone aboard, only till it is three quarters full.
-    let first_rod = !others.iter().any(|o| o.job == Job::Fish)
+    let first_rod = !leave_rod
+        && (!others.iter().any(|o| o.job == Job::Fish)
+            || growth::is_the_one(m, others, Skill::Fishing))
         && (leisure || mates(others) > 0 || ship.stores.food * 4 < ship.caps.food * 3);
     if first_rod && let Some(deed) = take_first(m, boat, from, rods.clone()) {
         return deed;
@@ -1157,6 +1185,8 @@ pub fn new_member(id: u32, name: u8, look: u32, boat: &Boat) -> Member {
         spell: 0,
         last: None,
         guest: false,
+        skills: Skills::default(),
+        knack: None,
     }
 }
 

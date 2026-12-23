@@ -800,7 +800,7 @@ pub fn sell_load(w: &mut World, i: usize, t: &Town, at: Vec2, events: &mut Vec<E
         if n == 0 {
             continue;
         }
-        let coins = crate::fares::haggle(w, n * t.pays(g));
+        let coins = crate::fares::haggle(w, &w.crew[i], n * t.pays(g));
         got += coins;
         let dear = if t.wants(g) { ", a good price" } else { "" };
         let name = w.crew[i].name();

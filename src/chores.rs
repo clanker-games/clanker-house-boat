@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use crate::World;
 use crate::boat::{Boat, BoatCell, Room};
 use crate::crew::{Deed, GROWN, Job, Member, Ship, Spot, standable, walk_to};
+use crate::growth;
 use crate::river::hash3;
 use crate::weather::{Season, Weather};
 
@@ -54,10 +55,12 @@ pub enum Pastime {
     Nap,
     /// A fuss of the ship's dog.
     Dog,
+    /// Sitting down by someone for a talk.
+    Chat,
 }
 
 impl Pastime {
-    pub const ALL: [Pastime; 7] = [
+    pub const ALL: [Pastime; 8] = [
         Pastime::Read,
         Pastime::Whittle,
         Pastime::Cards,
@@ -65,6 +68,7 @@ impl Pastime {
         Pastime::Spyglass,
         Pastime::Nap,
         Pastime::Dog,
+        Pastime::Chat,
     ];
 }
 
@@ -327,7 +331,7 @@ pub fn still_there(cell: &BoatCell, job: Job) -> bool {
 /// next one along, up to a few in a go.
 pub fn work(m: &mut Member, others: &[Member], ship: &mut Ship, chore: Chore) -> Option<Deed> {
     let rub = matches!(chore, Chore::Scrub | Chore::Sweep) && m.work % 70 == 30;
-    if m.work < chore.steps() {
+    if m.work < chore.steps() * 100 / growth::pace(m, growth::Skill::Upkeep) {
         return rub.then_some(Deed::Rubbed(chore));
     }
     m.work = 0;
@@ -411,6 +415,22 @@ pub fn opponent<'a>(m: &Member, all: impl IntoIterator<Item = &'a Member>) -> Op
     })
 }
 
+/// Who `m` is having a talk with: whoever sits right beside them, at
+/// something quiet or at the talk too.
+pub fn listener<'a>(m: &Member, all: impl IntoIterator<Item = &'a Member>) -> Option<&'a Member> {
+    if m.job != Job::Pastime(Pastime::Chat) || !m.path.is_empty() {
+        return None;
+    }
+    let near = |o: &&Member| {
+        o.id != m.id
+            && o.path.is_empty()
+            && o.target.0 == m.target.0
+            && (o.target.1 - m.target.1).abs() + (o.target.2 - m.target.2).abs() == 1
+            && matches!(o.job, Job::Pastime(_) | Job::Fish)
+    };
+    all.into_iter().filter(near).min_by_key(|o| o.id)
+}
+
 /// Sets `m` to a pastime that suits the day and the boat, not the one they did
 /// last, and their own favorite twice as often. Returns whether they found one;
 /// if not they look at the view, as they sometimes choose to anyway.
@@ -434,6 +454,26 @@ pub fn take_pastime(m: &mut Member, others: &[Member], ship: &mut Ship) -> bool 
             .collect();
         let left = o.spell - o.work;
         if !opposite.is_empty() && start(m, boat, from, Pastime::Cards, &opposite, left, ship.rng) {
+            return true;
+        }
+    }
+    // Or someone sits quietly by themselves: now and then they join them.
+    if m.last != Some(Pastime::Chat)
+        && ship.rng.u32() % 10 < if favorite(m) == Pastime::Chat { 6 } else { 4 }
+        && let Some(o) = growth::chat_with(m, others, ship.bonds, ship.rng)
+    {
+        let (f, c, r) = o.target;
+        let beside: Vec<Spot> = Boat::neighbours(c, r)
+            .into_iter()
+            .map(|(c, r)| (f, c, r))
+            .filter(|s| sit.contains(s))
+            .collect();
+        let left = if o.job == Job::Fish {
+            900
+        } else {
+            o.spell - o.work
+        };
+        if !beside.is_empty() && start(m, boat, from, Pastime::Chat, &beside, left, ship.rng) {
             return true;
         }
     }
@@ -467,6 +507,7 @@ pub fn take_pastime(m: &mut Member, others: &[Member], ship: &mut Ship) -> bool 
                 .map(BoatCell::spot)
                 .collect(),
             Pastime::Dog => today.dog.into_iter().collect(),
+            // A talk was offered above.
             _ => Vec::new(),
         };
         if spots.is_empty() || m.last == Some(p) {
@@ -607,6 +648,10 @@ pub fn tell(w: &mut World, who: u32, job: Job) {
             Some(o) => format!("{name} sits down to cards with {}.", o.name()),
             None => return,
         },
+        Job::Pastime(Pastime::Chat) => match listener(m, w.aboard()) {
+            Some(o) => format!("{name} sits down by {} for a talk.", o.name()),
+            None => return,
+        },
         Job::Pastime(Pastime::Paddle) => format!("{name} dangles their feet in the river."),
         Job::Pastime(Pastime::Nap) => format!("{name} dozes off in the sun."),
         Job::Pastime(Pastime::Whittle) => format!("{name} whittles a stick."),
@@ -627,5 +672,6 @@ pub fn pastime_verb(p: Pastime) -> &'static str {
         Pastime::Spyglass => "at the spyglass",
         Pastime::Nap => "dozing in the sun",
         Pastime::Dog => "petting the dog",
+        Pastime::Chat => "having a chat",
     }
 }

@@ -104,6 +104,7 @@ pub fn world(w: &World, d: &mut DrawList) {
     crate::boat_draw::fairy_lights(w, d);
     weather(w, d);
     // The crew's asks over the dark and the rain, so they are seen.
+    crate::growth_draw::over(w, d);
     crate::asks::draw(w, d);
     d.camera(cam);
     hooks(w, d);
@@ -257,6 +258,9 @@ pub(crate) fn journal(w: &World, d: &mut DrawList) {
         crate::BookPage::Fares => {
             return crate::fares_draw::page(w, d, |d, p| book_head(w, d, p));
         }
+        crate::BookPage::Crew => {
+            return crate::growth_draw::page(w, d, |d, p| book_head(w, d, p));
+        }
         crate::BookPage::Log => {}
     }
     let wide = 420.0;
@@ -400,6 +404,7 @@ fn book_head(w: &World, d: &mut DrawList, panel: Rect) {
             crate::BookPage::Fish => "FISH",
             crate::BookPage::Town => "TOWN",
             crate::BookPage::Fares => "FARES",
+            crate::BookPage::Crew => "CREW",
         };
         let on = *page == w.page;
         // An unseen box round the tab, so a tap or click on it turns there.
@@ -2092,6 +2097,16 @@ fn crew_card(w: &World, d: &mut DrawList) {
     }
     if let Some(name) = &spouse {
         extra.push((format!("WED TO {}", name.to_uppercase()), FIRE1));
+    }
+    if let Some((s, level)) = m.skills.best() {
+        let words = crate::growth::words(level);
+        extra.push((format!("{words} {}", s.name()).to_uppercase(), FIELD3));
+    }
+    let friends = crate::growth::friends(w, m);
+    if spouse.is_none()
+        && let Some((o, _)) = friends.first()
+    {
+        extra.push((format!("FRIENDS WITH {}", o.name().to_uppercase()), STONE3));
     }
     if crate::birthday::today(w, m) {
         extra.push(("BIRTHDAY TODAY".to_string(), FIRE1));

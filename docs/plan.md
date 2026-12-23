@@ -227,3 +227,9 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 - A new room, the guest bunk (`Room::Bunk`), a book page, flags on the map, an ask, three milestones, hats and bags, eight parcels drawn in `tools/art/things.txt`.
 - What they do for the boat goes through one place, `World::help` (`crew::Help`), which the next milestones add to.
 - Check: tests/fares.rs (12: something for every quay and never upstream, a whole trip aboard and paid, passengers never working, the ask, both switches, a missed town, what cannot be cleared, every trade, the eggs, the save, the page by tap). `--set start=fares0` is a boat with two bunks just before the first town.
+
+### M35. The crew grow and make friends
+
+- `src/growth.rs`: `Skills` on each `Member` (practice in seven things, five levels), a knack each, `Bond`s in the world, and `keenest`, `better_free` and `is_the_one`, which turn "best at" into "does it". A new pastime, `Chat`, with bubbles drawn in `src/growth_draw.rs`, and the CREW page.
+- Three-hour idle runs with the line marked out (seeds 1, 5, 9, 12): one clear fisher at level 3 or 4 and each other thing with someone at 2 or 3; the first level within minutes; about half the pairs friends; fish 208 to 250 (215 to 230 on main), tunes 44 (46 to 53).
+- Check: tests/growth.rs (10). The cards test now looks at four boats for a day each, as the talk is one more thing to choose.
