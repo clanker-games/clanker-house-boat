@@ -231,3 +231,46 @@ fn a_long_voyage_with_bunks_brings_letters() {
         w.mile()
     );
 }
+
+#[test]
+fn nobody_on_the_quay_turns_into_the_next_old_passenger() {
+    // Two old passengers wait at once: once the first has come aboard, the
+    // others on the quay are who they were.
+    let names = |w: &World, n: u32| -> Vec<(u32, u8, u32)> {
+        (fares::waiting(w, n).iter())
+            .filter_map(|o| match o.what {
+                What::Rider { name, look, .. } => Some((o.id, name, look)),
+                What::Parcel(_) => None,
+            })
+            .collect()
+    };
+    let mut seen = 0;
+    for seed in 1..30 {
+        let mut w = world(seed, "fares0");
+        if names(&w, 0).len() < 2 {
+            continue;
+        }
+        let t = towns::of(w.river.seed, 0).unwrap();
+        for (name, look) in [(40, 1), (41, 2)] {
+            let mut r = rider(&w, 0, 0.9, Trade::Doctor);
+            (r.m.name, r.m.look) = (name, look);
+            friends::set_down(&mut w, &r, &t);
+        }
+        for f in &mut w.friends.met {
+            f.again = Some(0);
+        }
+        let mut last = names(&w, 0);
+        let mut events = Vec::new();
+        for _ in 0..4000 {
+            w.step(&Input::NONE, &mut events);
+            let now = names(&w, 0);
+            for (id, name, look) in &now {
+                let was = last.iter().find(|l| l.0 == *id);
+                assert_eq!(was, Some(&(*id, *name, *look)), "seed {seed}");
+            }
+            last = now;
+        }
+        seen += u32::from(w.friends.back > 0);
+    }
+    assert!(seen > 3, "only {seen} came back");
+}

@@ -335,5 +335,6 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 - At a quay with somebody waiting and no bunk aboard the lesson and the ask for one come at once, one hand stays aboard to build it, and the boat waits for it: in a new game the first passenger can board at the first town, on day 2.
 - The build bar is four rows of six in the middle, with two lines on the picked piece over it, clear of the engine's touch controller where that lies over the game (a tablet, a 16:9 phone); the camera holds the boat above it.
 - Folk ashore walk along the bank round a bend, not over the water (`moor::walk_ashore`).
+- A third close read found seven small faults, all fixed: a town left at dusk with a bunk half built or people waiting, a lesson that could hang after it, a wood stop with its first tree over the water, one old passenger turning into another on the quay, and three lines of text. The crew buy water at a quay below two for each aboard.
 - Regions go on under the ragged edge of the next, so no green shows through the snow.
 - Check: tests/lessons.rs, tests/evening.rs, tests/seasons.rs, tests/fares.rs and tests/friends.rs.

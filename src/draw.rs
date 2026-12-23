@@ -1974,7 +1974,7 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
             }
         }
         (None, None, None) => match crate::asks::for_tool(w, tool)
-            .filter(|_| !crate::pairs_draw::makes(w, &planned))
+            .filter(|a| a.why == crate::asks::Why::Guest || !crate::pairs_draw::makes(w, &planned))
         {
             Some(a) => (
                 a.short(w.member(a.who).map_or("someone", |m| m.name())),

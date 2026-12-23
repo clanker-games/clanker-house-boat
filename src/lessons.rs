@@ -35,7 +35,9 @@ fn bed_slot(w: &World) -> Option<Marker> {
     let i = build::BAR
         .iter()
         .position(|&t| t == Tool::Room(Room::Bed))?;
-    if w.build.tool() == Tool::Room(Room::Bed) {
+    // Nor when what is picked is something the crew have asked for.
+    let picked = w.build.tool();
+    if picked == Tool::Room(Room::Bed) || crate::asks::for_tool(w, picked).is_some() {
         return None;
     }
     Some(Marker::Around(on_screen(w, build::slot_rect(i))))
@@ -64,7 +66,7 @@ const FIRST_TRIP: Lesson<World> = Lesson::new(
         .marker(|w| Some(Marker::Around(on_screen(w, build::button_rect())))),
         Step::new(
             "first_bed",
-            "Pick the bed, then tap or click deck to mark it out",
+            "Pick a piece, say the bed, then tap or click deck to mark it out",
             marked_out,
         )
         .marker(bed_slot),

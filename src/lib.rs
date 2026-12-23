@@ -2401,9 +2401,10 @@ impl World {
                         (self.log.iter()).any(|l| ends.iter().any(|e| l.text.ends_with(e)))
                     };
                     let lit = self.boat.count(Room::Lantern) > 0;
-                    // No lantern, none to blow out.
+                    // No lantern, none to blow out, and no stove, none to bank.
                     let last = match self.line_tonight(0xBED) {
                         0 if !lit => LAST_TO_BED[1],
+                        2 if self.boat.count(Room::Stove) == 0 => LAST_TO_BED[3],
                         n => LAST_TO_BED[n],
                     };
                     if i >= hands {

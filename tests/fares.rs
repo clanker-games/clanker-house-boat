@@ -525,3 +525,36 @@ fn a_bunk_marked_out_at_the_quay_is_built_there_for_one_who_waits() {
         assert!(boarded(&w), "seed {seed}: cast off without the passenger");
     }
 }
+
+#[test]
+fn a_stop_begun_just_before_dark_goes_on_in_the_morning() {
+    use house_boat::build::Tool;
+    use house_boat::plans::Plan;
+    for seed in [1, 2, 7] {
+        let mut t = tuning("town0");
+        t.day.start_hour = 19.3;
+        let mut w = World::new(seed, t);
+        let mut events = Vec::new();
+        assert!(
+            until(&mut w, &mut events, 3000, |w| w.moor.is_some()),
+            "seed {seed}: no stop"
+        );
+        let free = (w.boat.cells.iter())
+            .find(|c| c.floor == 0 && c.room == Room::Deck)
+            .map(|c| c.spot())
+            .expect("bare deck");
+        w.stores.wood = 20;
+        w.stores.scrap = 20;
+        w.stores.cloth = 5;
+        w.plan_ids += 1;
+        let tool = Tool::Room(Room::Bunk);
+        let plan = Plan::new(w.plan_ids, tool, free, false, &w.tuning.build);
+        w.plans.push(plan);
+        let sailed = |w: &World| w.moor.is_none();
+        assert!(
+            until(&mut w, &mut events, 16_000, |w| boarded(w) || sailed(w)),
+            "seed {seed}: still at the quay"
+        );
+        assert!(boarded(&w), "seed {seed}: cast off without the passenger");
+    }
+}

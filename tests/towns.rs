@@ -529,3 +529,19 @@ fn folk_ashore_keep_to_the_bank_where_the_river_bends() {
     assert!(steps > 10_000, "only {steps} steps ashore");
     assert!(wet * 50 < steps, "{wet} of {steps} steps in the water");
 }
+
+#[test]
+fn a_walk_to_a_spot_in_the_water_ends_on_the_bank_beside_it() {
+    use house_boat::moor::walk_ashore;
+    let w = World::new(3, Tuning::default());
+    let mut ends = 0;
+    for k in 0..400 {
+        let x = 2000.0 + k as f32 * 120.0;
+        let to = vec2(x, w.river.bottom(x) - 12.0);
+        let mut at = vec2(x - 60.0, w.river.bottom(x - 60.0) + 8.0);
+        let there = (0..2000).any(|_| walk_ashore(&w.river, &mut at, to, 0.6));
+        assert!(there, "never there, at {at:?} for {to:?}");
+        ends += u32::from(w.river.dry_distance(at.x, at.y) > 0.0);
+    }
+    assert!(ends > 300, "only {ends} ended on dry land");
+}

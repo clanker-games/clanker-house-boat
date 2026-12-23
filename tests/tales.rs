@@ -37,7 +37,8 @@ fn one_tale_a_night_with_its_pictures_and_what_they_think() {
                     let t = w.tales.telling.unwrap();
                     assert_eq!(t.who, *who);
                     kinds.insert(format!("{:?}", t.tale));
-                    assert!(w.log.last().unwrap().text.contains(" tells of "));
+                    let new = w.log.iter().rev().take(3);
+                    assert!(new.into_iter().any(|l| l.text.contains(" tells of ")));
                 }
             }
             if let Some(t) = w.tales.telling {

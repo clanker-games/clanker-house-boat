@@ -15,6 +15,7 @@ v0.3, dated today, and commits nothing. -->
 - Berries last the year: of a morning, with nothing to build and no berries left, the helm ties up by a bush, and what they pick takes the place of plainer food when the larder is full. The helm makes no such stops late in the day, so there is time for supper and the tune.
 - The log says less of the planters and of bedtime, and says it in more ways.
 - The crew and the passengers keep to the bank on their way along a quay. Where the river bends they used to cut across the water.
+- A stop at a town begun just before dark goes on in the morning, and the crew top up the water before a boat with many aboard casts off.
 - In winter, no more green grass shows through the snow where one region gives way to the next.
 - Passengers live aboard: they eat, sleep in their bunk and sit down for the tune, and the better the trip, the bigger the tip. Each has a trade that helps while they are along, such as a carpenter for the building or a doctor for the sleep. Hens lay an egg each morning, and a goat strays about the deck and eats what it should not. Coming in after dark with somebody for a town or a bunk free for one who waits there, or at the first town of a voyage, or having missed the last one, the boat lies at the quay till morning; SLEEP there sleeps the night through.
 - Midwinter: once a year, in the middle of the snow, someone sets a little tree on deck. The crew sit round it of an evening, and at seven each has a present from a shipmate.

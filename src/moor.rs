@@ -32,6 +32,9 @@ pub const WHILE_BUILDING: usize = 1;
 /// The most of the crew ashore at once, when no piece waits to be built.
 pub const MOST_ASHORE: usize = 3;
 
+/// A stop at a town begun so few steps before dark goes on in the morning.
+pub const LATE: u32 = 1200;
+
 /// Steps tied up before they call it a day and come back, whatever is left.
 pub const LONGEST: u32 = 60 * 90;
 
@@ -506,10 +509,15 @@ fn step_town_stop(w: &mut World, n: u32, events: &mut Vec<Event>) {
     let day = stalls_open(w);
     // A stop the player asked for trades at any hour, as it always has.
     let open = day || w.moor.is_some_and(|m| !m.auto);
-    // Come in after dark, or with something to set down yet: the boat lies at
-    // the quay till morning, when the town is up.
+    let bunk = fares::bunk_to_come(w, n);
+    // Come in after dark or just before it, or with something to set down yet
+    // or somebody to take on: the boat lies at the quay till morning, when the
+    // town is up.
     let night_in = !day
-        && (w.moor).is_some_and(|m| m.auto && !m.leaving && (m.age <= 3 || fares::to_land(w, n)));
+        && (w.moor).is_some_and(|m| {
+            let stays = m.age <= LATE || bunk || fares::to_land(w, n) || fares::rider_waits(w, n);
+            m.auto && !m.leaving && stays
+        });
     if night_in && ashore == 0 && !fares::on_the_move(w) {
         if let Some(m) = &mut w.moor {
             m.idle = 0;
@@ -517,7 +525,6 @@ fn step_town_stop(w: &mut World, n: u32, events: &mut Vec<Event>) {
         }
         return;
     }
-    let bunk = fares::bunk_to_come(w, n);
     let left = (open && towns::trade_left(w, &t))
         || fares::carrying_left(w, n, day)
         || (day && fares::to_take(w, n))
@@ -553,9 +560,7 @@ fn step_town_stop(w: &mut World, n: u32, events: &mut Vec<Event>) {
         && w.crew.iter().all(|c| c.job != Job::Ashore)
         && !fares::on_the_move(w)
     {
-        if day {
-            fares::left_behind(w, &t);
-        }
+        fares::left_behind(w, &t);
         cast_off(w, events);
     }
 }
@@ -749,6 +754,10 @@ pub fn walk_ashore(river: &River, at: &mut Vec2, to: Vec2, speed: f32) -> bool {
     }
     if at.distance(to) < DRY + 3.0 || river.dry_distance(at.x, at.y) >= DRY {
         return false;
+    }
+    // What they make for stands in the water: this is as near as they get.
+    if (at.x - to.x).abs() <= speed.max(1.0) && river.dry_distance(to.x, to.y) < DRY {
+        return true;
     }
     let mid = river.center(at.x);
     let side = if at.y < mid { -1.0 } else { 1.0 };

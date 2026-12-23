@@ -156,6 +156,12 @@ pub fn other_names(w: &World, offers: &mut [Offer]) {
 /// `n`, if one waits there.
 pub fn on_quay(w: &World, n: u32, offers: &mut [Offer]) {
     let Some(f) = w.friends.waits(n) else { return };
+    // One a town: the next to come does not take the place of whoever stands
+    // there once the first has set off for the boat.
+    let mut here = w.fares.riders.iter().filter(|r| r.from == n);
+    if here.any(|r| w.friends.knows(r.m.name, r.m.look)) {
+        return;
+    }
     if let Some(o) = offers.iter_mut().find(|o| o.is_rider()) {
         o.what = What::Rider {
             trade: f.trade,

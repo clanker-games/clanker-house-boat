@@ -789,12 +789,21 @@ pub fn to_sell(w: &World, t: &Town) -> Option<(Good, u32)> {
 }
 
 /// The good the crew would buy at a town because it runs low, if they can
-/// pay: food or water under a fifth of its cap.
+/// pay: food or water under a fifth of its cap, or less water than two for
+/// everyone aboard, since nothing drifts in while the boat lies at a quay.
 pub fn to_buy(w: &World, t: &Town) -> Option<(Good, u32, u32)> {
     let caps = stores::caps(&w.boat);
     [Good::Water, Good::Food]
         .into_iter()
-        .filter(|&g| w.stores.get(g) * 5 < caps.get(g))
+        .filter(|&g| {
+            let each = if g == Good::Water { 2 } else { 0 };
+            let heads = (w.crew.len() + w.fares.riders.len()) as u32;
+            let low = caps
+                .get(g)
+                .div_ceil(5)
+                .max((each * heads).min(caps.get(g) / 2));
+            w.stores.get(g) < low
+        })
         .find_map(|g| {
             let each = t.sells(g)?;
             let n = (w.purse.coins / each).min(6);
