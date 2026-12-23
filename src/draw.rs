@@ -609,17 +609,21 @@ fn ragged(river: &River, row: i32) -> f32 {
     (broad * 44.0 + rough * 7.0).floor()
 }
 
-/// The ground of each region the screen shows.
+/// Further than the ragged edge between two regions ever goes to either side.
+const RAGGED: f32 = 30.0;
+
+/// The ground of each region the screen shows. Each goes on under the ragged
+/// edge of the next, or bare ground would show between them.
 fn land(w: &World, d: &mut DrawList, houses: &[(Rect, u32)]) {
     let cam = w.camera;
     let size = crate::river::MILE * crate::river::REGION_MILES;
-    let first = index_of(cam.x.max(0.0), size);
-    let last = index_of((cam.x + VIEW_W).max(0.0), size);
+    let first = index_of((cam.x - RAGGED).max(0.0), size);
+    let last = index_of((cam.x + VIEW_W + RAGGED).max(0.0), size);
     for n in first..=last {
         let region = w.river.region(n as f32 * size + 1.0);
         let colors = land_colors(region, w.season());
         let x0 = (n as f32 * size).max(cam.x - 40.0);
-        let x1 = ((n + 1) as f32 * size).min(cam.x + VIEW_W + 40.0);
+        let x1 = ((n + 1) as f32 * size + RAGGED).min(cam.x + VIEW_W + 40.0);
         if n == first {
             d.noise(
                 Rect::new(x0, cam.y - 8.0, x1 - x0, VIEW_H + 16.0),

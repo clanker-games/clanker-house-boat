@@ -1827,8 +1827,31 @@ fn otters(w: &World, d: &mut DrawList) {
                     let r = 2.0 + k * 0.12;
                     let fade = (1.0 - k / 60.0).clamp(0.0, 1.0);
                     let c = Color::rgba(168, 208, 204, (150.0 * fade) as u8);
-                    d.rect_outline(Rect::new(p.x - r + 4.0, p.y - r * 0.6, r * 2.0, r * 1.2), c)
-                        .tag("otter_rings", id);
+                    let ring = Rect::new(p.x - r + 4.0, p.y - r * 0.6, r * 2.0, r * 1.2);
+                    // Its corners cut, or it reads as a box on the water.
+                    let (x, y) = (ring.x.floor(), ring.y.floor());
+                    let (wide, tall) = (ring.w.floor().max(4.0), ring.h.floor().max(3.0));
+                    let cut = if tall >= 6.0 { 2.0 } else { 1.0 };
+                    for (rx, ry, rw, rh) in [
+                        (cut, 0.0, wide - cut * 2.0, 1.0),
+                        (cut, tall - 1.0, wide - cut * 2.0, 1.0),
+                        (0.0, cut, 1.0, tall - cut * 2.0),
+                        (wide - 1.0, cut, 1.0, tall - cut * 2.0),
+                    ] {
+                        d.rect(Rect::new(x + rx, y + ry, rw, rh), c)
+                            .tag("otter_rings", id);
+                    }
+                    if cut > 1.0 {
+                        for (cx, cy) in [
+                            (1.0, 1.0),
+                            (wide - 2.0, 1.0),
+                            (1.0, tall - 2.0),
+                            (wide - 2.0, tall - 2.0),
+                        ] {
+                            d.rect(Rect::new(x + cx, y + cy, 1.0, 1.0), c)
+                                .tag("otter_rings", id);
+                        }
+                    }
                 }
             }
         }

@@ -128,3 +128,45 @@ fn spring_rain_floods_the_river_high_fast_and_brown() {
     t.day.weather = "rain".into();
     assert!(!World::new(6, t).flood());
 }
+
+/// Every row of the screen has land from edge to edge where one region gives
+/// way to the next: a gap shows as bare green, plain to see in the snow.
+#[test]
+fn no_bare_ground_shows_between_two_regions() {
+    use house_boat::river::{MILE, REGION_MILES};
+    use house_boat::{VIEW_H, VIEW_W};
+    let mut w = World::new(1, Tuning::default());
+    for border in 1..=6 {
+        // Borders across the screen, and just off either side of it.
+        for off in [-VIEW_W - 5.0, -320.0, -100.0, 10.0] {
+            w.camera.x = border as f32 * MILE * REGION_MILES + off;
+            let mut d = DrawList::default();
+            w.draw(&mut d);
+            let land: Vec<Rect> = d
+                .tagged("land")
+                .filter_map(|c| match &c.op {
+                    Op::Noise { rect, .. } => Some(*rect),
+                    _ => None,
+                })
+                .collect();
+            for row in 0..VIEW_H as i32 / 2 {
+                let y = w.camera.y + row as f32 * 2.0 + 1.0;
+                let mut parts: Vec<(f32, f32)> = (land.iter())
+                    .filter(|r| r.y <= y && y < r.bottom())
+                    .map(|r| (r.x, r.right()))
+                    .collect();
+                parts.sort_by(|a, b| a.0.total_cmp(&b.0));
+                let to = (parts.iter()).fold(
+                    w.camera.x,
+                    |to, &(a, b)| {
+                        if a <= to { to.max(b) } else { to }
+                    },
+                );
+                assert!(
+                    to >= w.camera.x + VIEW_W,
+                    "border {border} at {off}: a gap in row {row}"
+                );
+            }
+        }
+    }
+}
