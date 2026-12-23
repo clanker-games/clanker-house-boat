@@ -251,7 +251,7 @@ pub fn page(w: &World, d: &mut DrawList, head: impl Fn(&mut DrawList, Rect)) {
             .best()
             .map_or("a hand aboard", |(s, _)| s.title())
             .to_string();
-        d.text(vec2(p.x + 22.0, y + 12.0), title, SAND2)
+        d.text(vec2(p.x + 22.0, y + 12.0), title, SAND3)
             .tag("crew_page", id);
         let friends = growth::friends(w, m);
         let x = p.x + LEFT + 40.0;

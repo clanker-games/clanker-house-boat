@@ -320,3 +320,8 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 - Ten more small faults from a review of M43 to M49, all fixed: ice or a slanting bank could still carry the boat past a town (the quay now comes before ice it is already clear of, and the reach is measured as the helm steers); people got up in the middle of a tale; a letter was read during one; a tale of an old passenger who was aboard again; seats round the tree on a lantern; why somebody is glad; the goat jumped at nightfall; a berry stop with nothing to make room; milk told of with no room for it; berries called food.
 - The eggs are fetched first thing, with the washing.
 - Check: tests/fares.rs (17) runs two seeds over an hour each and no two towns in a row are missed.
+
+### M51. One more round
+
+- Four boats left alone for eight hours: none hungry or stuck (229 and 252 miles for the two that ran to the end). The log said the same few things late on, so bottles after the twelfth hold other things (coins in one of nine), the dog, the cat and castaways have more than one line, and nobody "is thirsty" with full barrels.
+- The book's dim text is a step brighter; the build bar's slots are 26 pixels high.

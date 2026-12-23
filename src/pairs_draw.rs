@@ -233,7 +233,7 @@ pub fn page(w: &World, d: &mut DrawList, head: impl Fn(&mut DrawList, Rect)) {
         d.text(
             vec2(p.x + 48.0, y + 11.0),
             k.does(),
-            if n > 0 { FIELD3 } else { STONE2 },
+            if n > 0 { FIELD3 } else { STONE3 },
         )
         .tag("pairs_row", id);
         let right = match n {
@@ -244,7 +244,7 @@ pub fn page(w: &World, d: &mut DrawList, head: impl Fn(&mut DrawList, Rect)) {
         d.text(
             vec2(p.right() - 8.0 - 8.0 * right.len() as f32, y + 6.0),
             right,
-            if n > 0 { FIRE2 } else { STONE1 },
+            if n > 0 { FIRE2 } else { STONE2 },
         )
         .tag("pairs_count", id);
     }

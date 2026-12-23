@@ -217,14 +217,14 @@ pub fn page(w: &World, d: &mut DrawList, head: impl Fn(&mut DrawList, Rect)) {
         let knows = w.kitchen.knows(it);
         let y = r.y + 5.0;
         if !knows {
-            d.text(vec2(r.x + 14.0, y), it.name(), STONE1)
+            d.text(vec2(r.x + 14.0, y), it.name(), STONE2)
                 .tag("cook_name", id);
             let at = if town.recipe == it {
                 format!("{} has the recipe, {}", town.name, it.price())
             } else {
                 "not learned yet".to_string()
             };
-            let color = if town.recipe == it { FIRE2 } else { STONE1 };
+            let color = if town.recipe == it { FIRE2 } else { STONE2 };
             d.text(vec2(r.x + 168.0, y), at, color).tag("cook_does", id);
             continue;
         }
@@ -274,7 +274,7 @@ pub fn page(w: &World, d: &mut DrawList, head: impl Fn(&mut DrawList, Rect)) {
             )
             .tag("cook_asked", id);
         }
-        d.text(vec2(rx, y), right, if asked { FIRE2 } else { STONE2 })
+        d.text(vec2(rx, y), right, if asked { FIRE2 } else { STONE3 })
             .tag("cook_asked", id);
     }
     d.text(

@@ -387,7 +387,7 @@ pub(crate) fn journal(w: &World, d: &mut DrawList) {
         (line, WHITE)
     });
     let notes = crate::flotsam::NOTES[..bottles].iter().rev();
-    let notes = notes.map(|n| (n.to_string(), SAND1));
+    let notes = notes.map(|n| (n.to_string(), SAND3));
     for (text, color) in mail.chain(notes).skip(skip) {
         let parts = wrap(&text, most);
         if lines.len() + parts.len() > room {
@@ -457,7 +457,7 @@ fn book_head(w: &World, d: &mut DrawList, panel: Rect) {
         d.text(
             vec2(x, panel.y + 4.0),
             name,
-            if on { FIRE1 } else { STONE1 },
+            if on { FIRE1 } else { STONE3 },
         )
         .tag("journal", 0);
         if on {
@@ -506,13 +506,13 @@ fn fish_page(w: &World, d: &mut DrawList) {
             d.text(
                 vec2(x + 34.0, y + 11.0),
                 format!("{} CAUGHT BEST {:.1} LB", page.caught, page.best),
-                SAND1,
+                SAND3,
             )
             .tag("fish_page", i as u32);
         } else {
-            d.text(vec2(x + 10.0, y + 6.0), "?", STONE1)
+            d.text(vec2(x + 10.0, y + 6.0), "?", STONE2)
                 .tag("fish_page", i as u32);
-            d.text(vec2(x + 34.0, y + 6.0), "NOT CAUGHT YET", STONE1)
+            d.text(vec2(x + 34.0, y + 6.0), "NOT CAUGHT YET", STONE2)
                 .tag("fish_page", i as u32);
         }
     }
@@ -2191,7 +2191,7 @@ fn crew_card(w: &World, d: &mut DrawList) {
     let mut extra: Vec<(String, Color)> = Vec::new();
     if let Some(r) = w.fares.riders.iter().find(|r| r.m.id == m.id) {
         let to = crate::fares::town_name(w, r.to);
-        extra.push((r.trade.a().to_uppercase(), SAND1));
+        extra.push((r.trade.a().to_uppercase(), SAND3));
         extra.push((format!("BOUND FOR {}", to.to_uppercase()), STONE3));
     } else if m.joined > 0 {
         let days = w.clock().0.saturating_sub(m.joined);

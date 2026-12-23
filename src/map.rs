@@ -128,7 +128,7 @@ pub fn draw(w: &World, d: &mut DrawList, head: impl Fn(&mut DrawList, Rect)) {
         if b > a {
             let color = match region {
                 crate::river::Region::Highland => STONE2,
-                crate::river::Region::Pines => LEAF1,
+                crate::river::Region::Pines => LEAF3,
                 crate::river::Region::Farmland => FIELD2,
                 crate::river::Region::Town => ROOF1,
                 crate::river::Region::Marsh => MARSH2,
@@ -237,13 +237,13 @@ pub fn draw(w: &World, d: &mut DrawList, head: impl Fn(&mut DrawList, Rect)) {
         d.text(
             vec2(tx, s.y + 68.0),
             name,
-            if passed { STONE1 } else { ROOF3 },
+            if passed { STONE2 } else { ROOF3 },
         )
         .tag("map_town", i as u32);
         d.text(
             vec2(tx, s.y + 78.0),
             wants,
-            if passed { STONE1 } else { FIELD3 },
+            if passed { STONE2 } else { FIELD3 },
         )
         .tag("map_town", i as u32);
     }
@@ -263,19 +263,19 @@ pub fn draw(w: &World, d: &mut DrawList, head: impl Fn(&mut DrawList, Rect)) {
                     .tag("map_way", i as u32 * 2 + (side > 0) as u32);
             }
             let name = way.name().trim_start_matches("the ").to_uppercase();
-            let color = if on { WHITE } else { STONE1 };
+            let color = if on { WHITE } else { STONE2 };
             d.text(vec2(r.x + 4.0, r.y + 2.0), name, color)
                 .tag("map_way", i as u32 * 2 + (side > 0) as u32);
             d.text(
                 vec2(r.x + 4.0, r.y + 12.0),
                 way.brings().to_uppercase(),
-                if on { FIELD3 } else { STONE1 },
+                if on { FIELD3 } else { STONE2 },
             )
             .tag("map_way", i as u32 * 2 + (side > 0) as u32);
             if crate::tolls::toll_side(w.river.seed, f) == Some(side) {
                 let toll = format!("TOLL {}", crate::tolls::price(w, crate::tolls::Toll::Way));
                 let at = vec2(r.right() - 4.0 - 8.0 * toll.len() as f32, r.y + 12.0);
-                d.text(at, toll, if on { FIRE2 } else { STONE1 })
+                d.text(at, toll, if on { FIRE2 } else { STONE2 })
                     .tag("map_toll", i as u32 * 2 + (side > 0) as u32);
             }
         }
