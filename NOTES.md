@@ -27,9 +27,14 @@ v0.3, dated today, and commits nothing. -->
 - The book has a COOK page: what the larder is made of, every dish with what goes in it and what it does, and a way to ask for one.
 - The book has a CREW page: how good each of them is at what, and who their friends are.
 - The book has a FARES page: who and what is aboard, where they are bound, what they pay, and who waits at the next town. Say there if you would rather leave passengers or parcels on the quay. The map flags the towns they are for.
-- The game has its own icon, in its window and on the taskbar.
 
 ## Fixes
+
+# v0.5 · 2026-12-23
+
+## Interface
+
+- The game has its own icon, in its window and on the taskbar.
 
 # v0.4 · 2026-12-22
 
