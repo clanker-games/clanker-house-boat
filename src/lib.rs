@@ -77,6 +77,8 @@ use weather::Weather;
 /// The canvas: 640 by 360, shown ×2 in a 1280 by 720 window.
 pub const VIEW_W: f32 = 640.0;
 pub const VIEW_H: f32 = 360.0;
+/// The two lines along the top of the screen.
+const HUD_H: f32 = 24.0;
 
 /// The numbers a person tunes while watching. `tuning.toml` is the only place they live.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -1086,7 +1088,7 @@ impl World {
         self.floor_shown(was);
         // The pointer over the bar or a floor's tab is not over the boat.
         let tab = at.and_then(|p| (0..floors).find(|&f| build::floor_rect(f).contains(p)));
-        let on_bar = tab.is_some() || at.is_some_and(|p| build::panel_rect().contains(p));
+        let on_bar = tab.is_some() || at.is_some_and(build::on_bar);
         if let Some(p) = at
             && !on_bar
             && input.pointer != self.prev_input.pointer
@@ -1526,7 +1528,12 @@ impl World {
     fn step_camera(&mut self) {
         let c = self.boat.center();
         let ahead = self.river.center(c.x + 260.0);
-        let aim = c.y * 0.65 + ahead * 0.35 - VIEW_H * 0.5;
+        // Build mode holds the boat in the middle of what its bar leaves free.
+        let aim = if self.build.open {
+            c.y - (HUD_H + build::HINTS.band.y) * 0.5
+        } else {
+            c.y * 0.65 + ahead * 0.35 - VIEW_H * 0.5
+        };
         self.camera_y += (aim - self.camera_y) * self.tuning.camera.follow;
         // Rounded as the engine rounds the boat's own corners, so the boat
         // holds one place on the screen as it drifts and never flips a pixel

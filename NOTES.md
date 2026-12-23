@@ -32,7 +32,7 @@ v0.3, dated today, and commits nothing. -->
 ## Interface
 
 - The book's fainter words are brighter, so they read on a small screen.
-- The build bar stands in two rows, with slots twice as wide to tap and what each piece costs written on it.
+- The build bar stands in the middle in four rows of six, with slots twice as wide to tap, what each piece costs written on it, and none of it under the touch buttons on a tablet. The boat moves up clear of it while it is open.
 - Build mode draws a chain between pieces that work together, and shows what the piece in hand would make where you hold it.
 - The book has a BOAT page: every pair of rooms that work together, what it does, and which the boat has.
 - The book has a COOK page: what the larder is made of, every dish with what goes in it and what it does, and a way to ask for one.

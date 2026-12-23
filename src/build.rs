@@ -94,8 +94,8 @@ impl Tool {
     pub fn about(self, floor: u8) -> &'static str {
         match self {
             Tool::Hull if floor == 0 => "more deck: must touch the boat",
-            Tool::Hull => "starts over STAIRS, then spreads over the boat below",
-            Tool::Remove => "takes a room or bare deck away: half its cost back",
+            Tool::Hull => "starts over STAIRS, then spreads from there",
+            Tool::Remove => "clears a room or deck: half its cost back",
             Tool::Room(r) => match r {
                 Room::Deck => "open deck",
                 Room::Crate => "holds more of all, and a parcel for a town",
@@ -164,7 +164,7 @@ impl Refusal {
             Refusal::NotTouching => "must touch the boat",
             Refusal::OnLand => "too near the bank",
             Refusal::NothingBelow => "needs a cell below",
-            Refusal::NoStairs => "STAIRS first: mark them below, then lay floor over them",
+            Refusal::NoStairs => "STAIRS first: mark them below, FLOOR on them",
             Refusal::NoCell => "build hull or floor here first",
             Refusal::NotDeck => "clear this cell first: REMOVE, or right click",
             Refusal::CabinUp => "cabins go on a floor above the deck",
@@ -180,7 +180,7 @@ impl Refusal {
             Refusal::Splits => "that would split the boat",
             Refusal::KeepHull => "the boat needs at least 4 cells",
             Refusal::OnlyStairs => "the only way up to the floor above",
-            Refusal::Landing => "the top of the stairs: keep it clear to walk on",
+            Refusal::Landing => "the top of the stairs: keep it clear",
             Refusal::Fare => "kept for a fare aboard: wait till its town",
         }
     }
@@ -690,37 +690,50 @@ fn hull_spot(boat: &Boat, river: &River) -> Option<(i32, i32)> {
     best.map(|(_, c, r)| (c, r))
 }
 
-/// The build bar along the bottom of the screen, in canvas pixels: two rows,
-/// so that each slot is wide enough for a thumb.
-pub const SLOT_W: f32 = 52.5;
+/// The build bar at the bottom of the screen, in canvas pixels: four rows of
+/// six in the middle, each slot wide enough for a thumb. On a tablet the touch
+/// controller lies over the game's bottom corners: its d-pad takes a finger up
+/// to 153 across, and B from 481.
+pub const SLOT_W: f32 = 54.0;
 pub const SLOT_H: f32 = 28.0;
-pub const ROW: usize = BAR.len().div_ceil(2);
-pub const BAR_Y: f32 = crate::VIEW_H - 2.0 * SLOT_H - 1.0;
+pub const ROW: usize = 6;
+pub const BAR_Y: f32 = crate::VIEW_H - (BAR.len() / ROW) as f32 * SLOT_H - 1.0;
 
-/// The panel behind the bar and the picked piece's line over it.
+/// The panel behind the slots.
 pub fn panel_rect() -> Rect {
     let first = slot_rect(0);
-    let last = slot_rect(BAR.len() - 1);
     Rect::new(
         first.x - 4.0,
-        first.y - 14.0,
-        last.right() - first.x + 8.0,
-        crate::VIEW_H - first.y + 14.0,
+        first.y - 2.0,
+        SLOT_W * ROW as f32 + 6.0,
+        crate::VIEW_H - first.y + 2.0,
     )
+}
+
+/// The two lines on the picked piece over the slots, wider than they are, up
+/// to where the controller's Shift and A take a finger.
+pub fn header_rect() -> Rect {
+    let p = panel_rect();
+    Rect::new(p.x, p.y - 24.0, 524.0 - p.x, 24.0)
+}
+
+/// Whether a point on the screen is on the bar or the lines over it.
+pub fn on_bar(p: Vec2) -> bool {
+    panel_rect().contains(p) || header_rect().contains(p)
 }
 
 /// The button that shuts build mode, at the right of the picked piece's line.
 pub fn done_rect() -> Rect {
-    let p = panel_rect();
+    let p = header_rect();
     Rect::new(p.right() - 86.0, p.y + 1.0, 84.0, 11.0)
 }
 
-/// The tab of floor `f`, in a stack over the right end of the bar: the deck
-/// at the bottom, each floor above it.
+/// The tab of floor `f`, in a stack over the right end of the picked piece's
+/// lines: the deck at the bottom, each floor above it.
 pub fn floor_rect(f: u8) -> Rect {
-    let p = panel_rect();
+    let p = header_rect();
     Rect::new(
-        p.right() - 76.0,
+        p.right() - 80.0,
         p.y - 16.0 - 16.0 * f32::from(f),
         76.0,
         15.0,
@@ -733,7 +746,7 @@ pub const HINTS: HintBar = HintBar {
     key_color: crate::colors::FIRE2,
     text_color: crate::colors::WHITE,
     tag: ("build_hints", 0),
-    ..HintBar::new(Rect::new(8.0, BAR_Y - 27.0, 340.0, 11.0))
+    ..HintBar::new(Rect::new(8.0, BAR_Y - 39.0, 430.0, 11.0))
 };
 
 /// What the buttons do in build mode right now.

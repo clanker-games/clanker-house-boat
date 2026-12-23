@@ -125,7 +125,7 @@ fn wants(r: Room) -> Option<&'static str> {
         Room::Bed => "crew sleep here; best away from the noise",
         Room::Tub => "a good soak; warm beside a stove",
         Room::Shelf => "they learn from it, more by a lantern",
-        Room::Flowers => "cheers everyone; the bees like a planter by it",
+        Room::Flowers => "cheers everyone; bees like a planter by it",
         _ => return None,
     })
 }

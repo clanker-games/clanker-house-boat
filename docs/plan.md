@@ -332,5 +332,6 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 - The first lesson moves on once any piece is marked out, not only the bed.
 - Three boats alone for twelve hours each: none hungry or stuck (345 to 396 miles). The first and last to bed and the start of the tune have four lines each, and a boat without a lantern no longer speaks of one.
 - Forty-eight names for passengers, none twice in sixty miles, and no stranger has the name of an old passenger whose letters still come.
+- The build bar is four rows of six in the middle, with two lines on the picked piece over it, clear of the engine's touch controller where that lies over the game (a tablet, a 16:9 phone); the camera holds the boat above it.
 - Regions go on under the ragged edge of the next, so no green shows through the snow.
 - Check: tests/lessons.rs, tests/evening.rs, tests/seasons.rs, tests/fares.rs and tests/friends.rs.

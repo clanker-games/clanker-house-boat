@@ -316,3 +316,84 @@ fn the_slots_are_wide_enough_for_a_thumb_and_all_on_the_screen() {
         }
     }
 }
+
+/// Where the engine's touch controller takes a finger on a tablet, where it
+/// lies over the game's corners: the centre and the reach of the d-pad, A, B,
+/// Shift, Start and the menu.
+const TOUCH: [(f32, f32, f32); 6] = [
+    (72.0, 288.0, 81.0),
+    (595.0, 279.0, 38.0),
+    (519.4, 315.0, 38.0),
+    (559.2, 203.4, 38.0),
+    (546.4, 36.0, 25.2),
+    (604.0, 36.0, 25.2),
+];
+
+#[test]
+fn nothing_to_tap_in_build_mode_lies_under_the_touch_controller() {
+    let slots = (0..build::BAR.len()).map(build::slot_rect);
+    let tabs = (0..3).map(build::floor_rect);
+    for r in slots.chain(tabs).chain([build::done_rect()]) {
+        for (x, y, reach) in TOUCH {
+            let near = vec2(x.clamp(r.x, r.right()), y.clamp(r.y, r.bottom()));
+            assert!(
+                near.distance(vec2(x, y)) >= reach,
+                "{r:?} is under the button at {x}, {y}"
+            );
+        }
+    }
+}
+
+#[test]
+fn every_line_on_a_piece_fits_over_the_slots() {
+    let mut w = World::new(3, Tuning::default());
+    let mut events = Vec::new();
+    w.step(&Input::default(), &mut events);
+    w.build.open = true;
+    let header = build::header_rect();
+    for floor in 0..build::floors_shown(&w.boat) {
+        w.build.floor = floor;
+        for tool in 0..build::BAR.len() {
+            w.build.tool = tool;
+            let mut d = DrawList::default();
+            w.draw(&mut d);
+            for c in d.tagged("hud") {
+                if let Op::Text { pos, text, .. } = &c.op
+                    && header.contains(*pos)
+                {
+                    let end = pos.x + 8.0 * text.chars().count() as f32;
+                    assert!(end <= header.right(), "\"{text}\" runs out of the bar");
+                }
+            }
+        }
+    }
+    for t in build::BAR {
+        for f in 0..2 {
+            assert!(t.about(f).len() <= 45, "{}", t.about(f));
+        }
+    }
+}
+
+#[test]
+fn the_boat_stands_clear_of_the_bar_while_it_is_open() {
+    for seed in 1..8 {
+        let mut w = World::new(seed, Tuning::default());
+        let mut events = Vec::new();
+        for _ in 0..600 {
+            w.step(&Input::default(), &mut events);
+        }
+        w.build.open = true;
+        for _ in 0..240 {
+            w.step(&Input::default(), &mut events);
+        }
+        assert!(w.build.open);
+        // The whole grid, so there is room to add on every side.
+        let top = w.boat.cell_rect(0, 0).y - w.camera.y;
+        let bottom = (w.boat.cell_rect(0, house_boat::boat::GRID_H - 1)).bottom() - w.camera.y;
+        assert!(top >= 24.0, "seed {seed}: the top row at {top}");
+        assert!(
+            bottom <= build::HINTS.band.y,
+            "seed {seed}: the bottom row at {bottom}"
+        );
+    }
+}

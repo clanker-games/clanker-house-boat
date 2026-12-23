@@ -1809,12 +1809,12 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
         return;
     }
     let f = w.build.floor;
-    let first = build::slot_rect(0);
-    let panel = build::panel_rect();
+    let header = build::header_rect();
     // What the stores can still pay for, and the boat as planned.
     let free = w.free_stores();
     let planned = w.planned_boat();
-    d.rect(panel, PANEL).tag("hud", 8);
+    d.rect(build::panel_rect(), PANEL).tag("hud", 8);
+    d.rect(header, PANEL).tag("hud", 8);
     for (i, &tool) in build::BAR.iter().enumerate() {
         let r = build::slot_rect(i);
         let picked = i == w.build.tool;
@@ -1925,12 +1925,12 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
     }
     // The picked tool: its name, its cost, what it is for, or why it was refused.
     let tool = w.build.tool();
-    let y = first.y - 11.0;
+    let (y, below) = (header.y + 3.0, vec2(header.x + 4.0, header.y + 15.0));
     let name = tool.name(f).to_uppercase();
-    d.text(vec2(first.x, y), name.clone(), WHITE).tag("hud", 9);
-    let mut x = cost_line(
+    d.text(vec2(below.x, y), name.clone(), WHITE).tag("hud", 9);
+    cost_line(
         d,
-        vec2(first.x + 8.0 * name.len() as f32 + 8.0, y),
+        vec2(below.x + 8.0 * name.len() as f32 + 8.0, y),
         &tool.cost(),
         &free,
     );
@@ -1963,11 +1963,10 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
                 (format!("{what}: nothing comes back"), STONE3)
             } else {
                 let words = format!("{what} gives back");
-                d.text(vec2(x + 4.0, y), words.clone(), STONE3)
-                    .tag("hud", 10);
-                x = cost_line(
+                d.text(below, words.clone(), STONE3).tag("hud", 10);
+                cost_line(
                     d,
-                    vec2(x + 4.0 + 8.0 * words.len() as f32 + 8.0, y),
+                    below + vec2(8.0 * words.len() as f32 + 8.0, 0.0),
                     &back,
                     &back,
                 );
@@ -1998,7 +1997,7 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
             }
         },
     };
-    d.text(vec2(x + 4.0, y), line, color).tag("hud", 10);
+    d.text(below, line, color).tag("hud", 10);
     // The button that shuts build mode, for the mouse.
     let r = build::done_rect();
     d.rect(r, INK).tag("build_done", 0);
