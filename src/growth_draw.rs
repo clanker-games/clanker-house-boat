@@ -13,7 +13,7 @@ use crate::river::hash3;
 use crate::{VIEW_H, VIEW_W, World};
 
 /// A small heart, five pixels wide, from its top left corner.
-fn heart(d: &mut DrawList, at: Vec2, c: Color, tag: &'static str, id: u32) {
+pub(crate) fn heart(d: &mut DrawList, at: Vec2, c: Color, tag: &'static str, id: u32) {
     for (x, y, w) in [
         (0.0, 0.0, 2.0),
         (3.0, 0.0, 2.0),

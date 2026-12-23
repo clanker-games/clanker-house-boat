@@ -259,3 +259,9 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 - The LOG page names the last eight milestones, so there is room for the letters.
 - A three-hour idle run with the line marked out: 11 letters and 6 to 8 old passengers back.
 - Check: tests/friends.rs (6).
+
+### M40. A cat
+
+- `src/cat.rs`: from the third town on, by day, a black cat walks along the quay and up the plank (`Mood::Coming`). It walks over crates and tables and by the stairs (`crew::clamber`), and picks what to do by the hour: beds, crates, the table and the woodpile by day, beside the stove in the cold, beside an angler for the smallest fish, at the lantern of an evening, on a sleeper's feet or against the dog at night, and after the gull whenever it sits. A stretch after every nap. It changes nothing but a passenger's pleasure in the trip.
+- Six frames in `tools/art/things.txt`.
+- Check: tests/cat.rs (5).

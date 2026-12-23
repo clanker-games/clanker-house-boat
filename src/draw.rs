@@ -292,6 +292,10 @@ pub(crate) fn journal(w: &World, d: &mut DrawList) {
     if w.pet.is_some() {
         aboard.push_str(", and Biscuit the dog");
     }
+    if w.cat.as_ref().is_some_and(|c| c.land.is_none()) {
+        let name = crate::cat::name(w.river.seed);
+        aboard.push_str(&format!(", and {name} the cat"));
+    }
     aboard.push('.');
     if !w.fares.riders.is_empty() {
         let guests: Vec<String> = w

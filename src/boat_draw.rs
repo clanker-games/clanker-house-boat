@@ -60,6 +60,7 @@ pub fn boat(w: &World, d: &mut DrawList) {
         plans_on_floor(w, d, f, off);
         crate::fares_draw::on_floor(w, d, f, off);
         crew_on_floor(w, d, f, off);
+        crate::cat::draw(w, d, f, off);
     }
     // Pieces marked out on a floor the boat does not have yet.
     for f in b.top_floor() + 1..crate::boat::FLOORS {

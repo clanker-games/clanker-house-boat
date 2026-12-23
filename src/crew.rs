@@ -290,6 +290,17 @@ pub fn walk_to_site(boat: &Boat, from: Spot, site: Spot) -> Option<Vec<Spot>> {
         .or_else(|| search(boat, from, &far, climb))
 }
 
+/// The shortest way for something small and sure-footed: by any cell that
+/// `fits`, over crates and tables, and by the stairs between floors.
+pub fn clamber(
+    boat: &Boat,
+    from: Spot,
+    goal: impl Fn(Spot) -> bool,
+    fits: impl Fn(&Boat, Spot) -> bool,
+) -> Option<Vec<Spot>> {
+    search(boat, from, goal, fits)
+}
+
 fn search(
     boat: &Boat,
     from: Spot,

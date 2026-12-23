@@ -175,3 +175,7 @@ png art.png 0 605 16 16
 sprite parcel
 origin 6 6
 png art.png 0 621 12 12 8
+
+sprite cat
+origin 7 6
+png art.png 0 633 14 11 6

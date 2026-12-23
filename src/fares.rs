@@ -1026,6 +1026,10 @@ fn eggs(w: &mut World, events: &mut Vec<Event>) {
 fn enjoy(w: &mut World) {
     let day = w.tuning.day.length.max(1) as f32 / 60.0;
     let sights = w.landmark_near();
+    // Everyone likes a cat beside them.
+    let cat = (w.cat.as_ref())
+        .filter(|c| c.there())
+        .map(|c| (c.floor, c.at));
     let deck: Vec<u32> = w
         .boat
         .cells
@@ -1068,6 +1072,9 @@ fn enjoy(w: &mut World) {
         }
         if sights {
             gain += 0.4;
+        }
+        if cat.is_some_and(|c| c.0 == m.floor && (m.at - c.1).length() < 1.6) {
+            gain += 0.5;
         }
         if clean {
             gain += 0.1;

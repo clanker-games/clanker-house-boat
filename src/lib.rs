@@ -12,6 +12,7 @@ pub const LANDED_GAP: u64 = 12;
 pub mod boat;
 pub mod boat_draw;
 pub mod build;
+pub mod cat;
 pub mod chores;
 pub mod chores_draw;
 pub mod colors;
@@ -318,6 +319,11 @@ pub enum Event {
     Post {
         who: u32,
     },
+    /// The cat has come aboard.
+    Cat {
+        x: f32,
+        y: f32,
+    },
     Read {
         who: u32,
     },
@@ -536,6 +542,9 @@ pub struct World {
     pub anchor: Anchor,
     /// The ship's dog, once it has come aboard.
     pub pet: Option<pet::Pet>,
+    /// The boat's cat, once it has walked aboard.
+    #[serde(default)]
+    pub cat: Option<cat::Cat>,
     /// The mile at which a dog next shows up in the river, while there is none.
     pub dog_mile: u32,
     /// Which bushes and reeds along the banks were picked lately.
@@ -1955,6 +1964,7 @@ impl World {
             p.step(&self.boat, &mut self.rng, night);
         }
         gull::step(self, events);
+        cat::step(self, events);
         let mile = self.mile().floor() as u32;
         if mile > self.miles {
             self.miles = mile;
@@ -2278,6 +2288,7 @@ impl World {
         let mut weighed = Vec::new();
         for (who, name, let_go) in fished {
             let (kind, lb, line) = fish::crew_catch(self, who, &name);
+            cat::caught(self, who);
             if let Some(mut line) = line {
                 if let_go {
                     line.push_str(" It went back: the larder is full.");
@@ -2679,6 +2690,7 @@ impl Game for World {
             thrown: 0,
             anchor: Anchor::default(),
             pet: None,
+            cat: None,
             dog_mile: pet::FIRST_MILE,
             shore: shore::Shore::default(),
             ice: ice::Ice::default(),
@@ -2830,6 +2842,7 @@ impl Game for World {
             | Event::Read { .. }
             | Event::Tune { .. } => return None,
             Event::Post { .. } => "picked",
+            Event::Cat { .. } => "joined",
         })
     }
 
@@ -2842,6 +2855,7 @@ impl Game for World {
             | Event::Moored { x, y, .. }
             | Event::Loaded { x, y }
             | Event::Egg { x, y }
+            | Event::Cat { x, y }
             | Event::Paired { x, y }
             | Event::Steamer { x, y }
             | Event::Plop { x, y }

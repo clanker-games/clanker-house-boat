@@ -31,6 +31,8 @@ pub struct Kept {
     pub lessons: engine::prelude::Lessons,
     #[serde(default)]
     pub pet: Option<crate::pet::Pet>,
+    #[serde(default)]
+    pub cat: Option<crate::cat::Cat>,
     #[serde(default = "first_dog_mile")]
     pub dog_mile: u32,
     /// Where the next steamer comes; one going by is not kept.
@@ -124,6 +126,7 @@ impl Kept {
             thrown: w.thrown,
             lessons: w.lessons.clone(),
             pet: w.pet.clone(),
+            cat: w.cat.clone(),
             dog_mile: w.dog_mile,
             steamer_mile: w.steamer_mile,
             dressed: w.dressed,
@@ -172,6 +175,7 @@ impl Kept {
         w.thrown = self.thrown;
         w.lessons = self.lessons;
         w.pet = self.pet;
+        w.cat = self.cat;
         w.dog_mile = self.dog_mile;
         w.steamer_mile = self.steamer_mile;
         w.dressed = self.dressed;
