@@ -49,6 +49,18 @@ pub fn given(w: &World) -> bool {
     tree(w).is_some() && (!today(w) || w.clock().1 >= GIFTS)
 }
 
+/// Why `m` is glad, when they are: a wish that came true in the last days, or
+/// else what they had at midwinter.
+pub fn why_glad(w: &World, m: &crate::crew::Member) -> &'static str {
+    let day = w.clock().0;
+    let wished = (w.wishes.had.iter()).any(|&(who, on)| who == m.id && day <= on + 3);
+    if wished || day <= day_of(w) {
+        "glad: a wish came true"
+    } else {
+        "glad of a present"
+    }
+}
+
 /// The deck cell the tree stands on while it does: the bare cell under the
 /// open sky with the most room to sit round it, not the snowman's.
 pub fn tree(w: &World) -> Option<(i32, i32)> {
@@ -88,8 +100,13 @@ pub fn around(w: &World, (col, row): (i32, i32)) -> Vec<Spot> {
     (sides.into_iter())
         .map(|(c, r)| (col + c, row + r))
         .filter(|&(c, r)| {
-            (w.boat.cell(0, c, r))
-                .is_some_and(|c| c.room.walkable() && !matches!(c.room, Room::Stairs))
+            (w.boat.cell(0, c, r)).is_some_and(|c| {
+                c.room.walkable()
+                    && !matches!(
+                        c.room,
+                        Room::Stairs | Room::Lantern | Room::Bed | Room::Bunk
+                    )
+            })
         })
         .map(|(c, r)| (0, c, r))
         .collect()

@@ -219,7 +219,7 @@ pub fn due(boat: &Boat, c: &BoatCell, today: &Today, washing: &[Spot]) -> Option
         Room::Bed | Room::Bunk => {
             return (c.dirt > 0 && at(6.0, 13.0)).then_some(Chore::Bed);
         }
-        Room::Coop => return (c.fill > 0 && at(6.5, 14.0)).then_some(Chore::Eggs),
+        Room::Coop => return (c.fill > 0 && at(6.5, 18.0)).then_some(Chore::Eggs),
         Room::Flowers => {
             let dry = since >= 1 && today.season != Season::Winter;
             return (dry && !(today.weather.wet() && open) && at(8.0, 18.0))
@@ -289,8 +289,8 @@ fn at_hand(boat: &Boat, chore: Chore, t: Spot, s: Spot) -> bool {
         && (!on_a_bed || chore == Chore::Bed)
 }
 
-/// Sets `m` to the nearest chore that is due, the washing before the rest. Now and then, with some left to
-/// do, they put it off for a pastime. Returns whether there is one in hand.
+/// Sets `m` to the nearest chore that is due, the washing and the eggs before
+/// the rest. Now and then, with some left to do, they put it off for a pastime. Returns whether there is one in hand.
 pub fn take_chore(m: &mut Member, others: &[Member], ship: &mut Ship) -> bool {
     let boat = &*ship.boat;
     let washing = washing_cells(boat);
@@ -307,11 +307,12 @@ pub fn take_chore(m: &mut Member, others: &[Member], ship: &mut Ship) -> bool {
     let walk = |wash: bool| {
         walk_to(boat, from, |s| {
             dues.iter().any(|&(k, t)| {
-                at_hand(boat, k, t, s) && (!wash || matches!(k, Chore::HangOut | Chore::TakeIn))
+                at_hand(boat, k, t, s)
+                    && (!wash || matches!(k, Chore::HangOut | Chore::TakeIn | Chore::Eggs))
             })
         })
     };
-    // The washing first: it wants the best of the day.
+    // The washing and the eggs first: they want the best of the day.
     let Some(path) = walk(true).or_else(|| walk(false)) else {
         return false;
     };

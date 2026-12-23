@@ -54,7 +54,7 @@ fn one_tale_a_night_with_its_pictures_and_what_they_think() {
         }
     }
     assert!(told >= 8, "{told} tales in 16 nights");
-    assert!(heard * 4 >= told * 3, "{heard} of {told} heard out");
+    assert_eq!(heard, told, "cut short");
     assert!(kinds.len() >= 4, "{kinds:?}");
 }
 

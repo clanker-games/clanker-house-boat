@@ -436,3 +436,42 @@ fn a_goat_strays_about_the_deck_and_lies_down_at_night() {
     assert!(spots.len() >= 4, "{spots:?}");
     assert_eq!(lines, 1, "one line a morning");
 }
+
+#[test]
+fn left_alone_no_two_towns_in_a_row_are_missed_winter_or_not() {
+    // Seeds that once went by three on end, with ice about and round a bend.
+    let runs: Vec<_> = [3u64, 9]
+        .into_iter()
+        .map(|seed| {
+            std::thread::spawn(move || {
+                let mut w = World::new(
+                    seed,
+                    Tuning {
+                        start: "fares0".into(),
+                        ..Tuning::default()
+                    },
+                );
+                let mut events = Vec::new();
+                let mut stops = Vec::new();
+                for _ in 0..240_000 {
+                    events.clear();
+                    w.step(&Input::NONE, &mut events);
+                    let tied = events
+                        .iter()
+                        .any(|e| matches!(e, Event::Moored { tied: true, .. }));
+                    if tied {
+                        stops.extend(w.moor.and_then(|m| m.town));
+                    }
+                }
+                (seed, stops)
+            })
+        })
+        .collect();
+    for r in runs {
+        let (seed, stops) = r.join().unwrap();
+        assert!(stops.len() >= 6, "seed {seed}: {stops:?}");
+        for two in stops.windows(2) {
+            assert!(two[1] - two[0] <= 4, "seed {seed}: {stops:?}");
+        }
+    }
+}

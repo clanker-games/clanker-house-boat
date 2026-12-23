@@ -466,7 +466,7 @@ pub fn page(w: &World, d: &mut DrawList, head: impl Fn(&mut DrawList, Rect)) {
     head(d, p);
     let (t, at_quay) = shown(w);
     let title = if at_quay {
-        format!("{} QUAY", t.name.to_uppercase())
+        t.quay_name().to_uppercase()
     } else {
         let miles = ((t.x - w.boat.center().x) / crate::river::MILE).max(0.0);
         format!("NEXT TOWN: {}, {:.1} MI", t.name.to_uppercase(), miles)

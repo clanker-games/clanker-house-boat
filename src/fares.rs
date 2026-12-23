@@ -1027,7 +1027,7 @@ fn goat(w: &mut World) {
     let town = town_name(w, l.to);
     let line = match h % 8 {
         0 => format!("The goat has eaten the end off {name}'s scarf."),
-        1 => format!("The goat gave some milk, and ate {name}'s breakfast."),
+        1 if milk > 0 => format!("The goat gave some milk, and ate {name}'s breakfast."),
         2 => format!("{name} wakes up nose to nose with the goat."),
         3 => "The goat has eaten yesterday's page of the log.".to_string(),
         4 => format!("The goat has eaten its label. It said {town}."),

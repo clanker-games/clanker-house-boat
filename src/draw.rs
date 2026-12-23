@@ -2222,12 +2222,8 @@ fn crew_card(w: &World, d: &mut DrawList) {
         ));
     }
     if m.glad > 0 {
-        let of = if crate::midwinter::given(w) {
-            "GLAD OF A PRESENT"
-        } else {
-            "GLAD: A WISH CAME TRUE"
-        };
-        extra.push((of.to_string(), FIRE2));
+        let why = crate::midwinter::why_glad(w, m);
+        extra.push((why.to_uppercase(), FIRE2));
     }
     if crate::birthday::today(w, m) {
         extra.push(("BIRTHDAY TODAY".to_string(), FIRE1));

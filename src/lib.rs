@@ -778,8 +778,14 @@ impl World {
                 .as_ref()
                 .and_then(|s| s.keep_clear(&self.boat, &self.river));
             let want = clear
-                .or_else(|| self.ice.dodge(&self.boat, &self.river))
-                .or_else(|| towns::alongside(self))
+                .or_else(|| {
+                    // Clear of the ice already, a town's quay comes first.
+                    let quay = towns::alongside(self);
+                    let y = self.boat.hull_rect().center().y;
+                    (self.ice.dodge(&self.boat, &self.river))
+                        .filter(|&to| to != y || quay.is_none())
+                        .or(quay)
+                })
                 // The bank first: a stop there is where most goods come from.
                 .or_else(|| {
                     // Round an island, only the bank of the way taken.
@@ -1299,11 +1305,13 @@ impl World {
             24.0 - hour + dawn
         };
         let len = self.tuning.day.length.max(1) as f32;
-        self.tick += (hours / 24.0 * len).ceil() as u64;
+        let slept = (hours / 24.0 * len).ceil() as u32;
+        self.tick += u64::from(slept);
         // The anchor held all night and holds a while yet, for the morning.
         self.anchor.held = 0;
         for m in &mut self.crew {
             m.rest = 1.0;
+            m.glad = m.glad.saturating_sub(slept);
         }
         fares::slept(self, hours / 24.0);
         self.woke = WAKE_STEPS;

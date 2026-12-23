@@ -108,8 +108,8 @@ pub fn on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
     }
 }
 
-/// A goat has its hay on the crate and strays about the deck by day; at night
-/// and in the wet it lies down beside it.
+/// A goat has its hay on the crate and strays about the deck; at night and in
+/// the wet it lies down wherever it stops.
 fn goat(w: &World, d: &mut DrawList, l: &Load, hay: Vec2, off: Vec2) {
     let f = l.spot.0;
     let id = l.offer;
@@ -128,18 +128,13 @@ fn goat(w: &World, d: &mut DrawList, l: &Load, hay: Vec2, off: Vec2) {
         parcel(d, hay - vec2(0.0, 6.0), l.kind, w.tick, "goat", id);
         return;
     }
-    let (p, right, frame) = if w.night() || w.weather().wet() {
-        let (x, y) = yard[id as usize % yard.len()];
-        let p = w.boat.cell_rect(x, y).center() - vec2(0.0, lift(f));
-        (p, id.is_multiple_of(2), 3)
+    let (p, going, right, into) = crate::comforts::stray(w, f, &yard, id);
+    let frame = if going {
+        (w.tick / 8 % 2) as u32
+    } else if w.night() || w.weather().wet() {
+        3
     } else {
-        let (p, going, right, into) = crate::comforts::stray(w, f, &yard, id);
-        let frame = if going {
-            (w.tick / 8 % 2) as u32
-        } else {
-            2 * u32::from((into / 40) % 4 < 2)
-        };
-        (p, right, frame)
+        2 * u32::from((into / 40) % 4 < 2)
     };
     let p = fl(p + off);
     d.rect(Rect::new(p.x - 5.0, p.y + 3.0, 11.0, 2.0), INK)

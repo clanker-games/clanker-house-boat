@@ -288,6 +288,15 @@ impl Town {
         (!self.wants(g)).then_some(price(g) * 2)
     }
 
+    /// The name of its quay: "Marram quay", and "Hollin Quay" as it is.
+    pub fn quay_name(&self) -> String {
+        if self.name.ends_with("Quay") {
+            self.name.to_string()
+        } else {
+            format!("{} quay", self.name)
+        }
+    }
+
     /// The span of river its quay works over.
     pub fn quay(&self) -> (f32, f32) {
         (self.x - QUAY_BEFORE, self.x + QUAY_AFTER)
@@ -528,10 +537,19 @@ pub fn alongside(w: &World) -> Option<f32> {
     if w.river.island_half(x) > 0.0 {
         return None;
     }
-    // The bank where it comes nearest along the boat and a little ahead, so
-    // a bend does not bring a jetty under the hull.
+    let half = w.boat.hull_rect().h * 0.5;
+    let near = bank(w, &t);
+    Some(if t.top {
+        near + JETTY + half + 10.0
+    } else {
+        near - JETTY - half - 10.0
+    })
+}
+
+/// Where the bank of town `t` comes nearest along the boat and a little ahead,
+/// so a bend does not bring a jetty under the hull.
+pub fn bank(w: &World, t: &Town) -> f32 {
     let hull = w.boat.hull_rect();
-    let half = hull.h * 0.5;
     let mut x = hull.x - 16.0;
     let mut near = if t.top { f32::MIN } else { f32::MAX };
     while x < hull.right() + 80.0 {
@@ -542,11 +560,7 @@ pub fn alongside(w: &World) -> Option<f32> {
         };
         x += 16.0;
     }
-    Some(if t.top {
-        near + JETTY + half + 10.0
-    } else {
-        near - JETTY - half - 10.0
-    })
+    near
 }
 
 /// How far a town's jetties reach out into the water.
@@ -806,8 +820,8 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
         w.purse.arrived = w.tick;
         w.purse.pick = 0;
         w.say(format!(
-            "{} quay. They pay three times the going rate here for {}.",
-            t.name,
+            "{}. They pay three times the going rate here for {}.",
+            t.quay_name(),
             t.wants_words()
         ));
         events.push(Event::Town {

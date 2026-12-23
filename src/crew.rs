@@ -560,7 +560,10 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
         m.path.clear();
     }
     // Hungry or thirsty with something aboard to eat or drink: idle work waits.
+    // A tale is heard out first, here and when a meal is called.
+    let rapt = ship.story && m.job == Job::Gather;
     if (m.job.idle() || matches!(m.job, Job::Fish | Job::Gather))
+        && !rapt
         && (m.food < 0.15 && ship.stores.food > 0 || m.water < 0.15 && ship.stores.water > 0)
     {
         m.job = Job::Free;
@@ -582,6 +585,7 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
     }
     // Called to a meal: idle work and the rods wait, and a tune.
     if looks
+        && !rapt
         && (m.job.idle() || matches!(m.job, Job::Fish | Job::Gather))
         && m.rest >= 0.1
         && ship

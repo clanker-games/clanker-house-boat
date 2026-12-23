@@ -244,9 +244,14 @@ fn choose(w: &World, m: &Member) -> Tale {
     if w.cat.as_ref().is_some_and(|c| c.there()) {
         own.push(Tale::Cat);
     }
-    let met = w.friends.met.len();
-    if met > 0 {
-        own.push(Tale::Guest(((h >> 4) as usize % met) as u8));
+    // An old passenger, not one who is aboard again.
+    let away: Vec<u8> = (0u8..)
+        .zip(&w.friends.met)
+        .filter(|(_, f)| w.aboard().all(|m| m.look != f.look))
+        .map(|(k, _)| k)
+        .collect();
+    if !away.is_empty() {
+        own.push(Tale::Guest(away[(h >> 4) as usize % away.len()]));
     }
     if (w.clock().0 - 1) > crate::midwinter::day_of(w) + 1 {
         own.push(Tale::Midwinter);

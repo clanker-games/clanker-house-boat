@@ -236,7 +236,7 @@ pub fn stay(w: &mut World, k: usize, town: &str, events: &mut Vec<Event>) {
     w.crew.push(m);
     events.push(Event::Joined { who });
     w.say(format!(
-        "{name} looks at {town} quay, then at the boat, and asks to stay. One of the crew now!"
+        "{name} looks at {town}, then at the boat, and asks to stay. One of the crew now!"
     ));
 }
 
@@ -418,7 +418,7 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
         }
         return;
     }
-    if w.friends.unread == 0 || !w.tick.is_multiple_of(30) {
+    if w.friends.unread == 0 || w.tales.telling.is_some() || !w.tick.is_multiple_of(30) {
         return;
     }
     // Once there is someone to read it to, or nobody else aboard.

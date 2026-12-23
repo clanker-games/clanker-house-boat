@@ -299,6 +299,12 @@ impl Kitchen {
         self.of(Kind::Fruit) < 3 && self.of(Kind::Plain) + self.of(Kind::Greens) >= 12
     }
 
+    /// Whether a full larder can still take berries: they are few, and there is
+    /// plainer food to make way.
+    pub fn takes_fruit(&self) -> bool {
+        self.of(Kind::Fruit) < 10 && self.of(Kind::Plain) + self.of(Kind::Greens) > 0
+    }
+
     /// Berries brought aboard with no room left take the place of dry goods and
     /// greens. Returns how many did.
     pub fn swap_in_fruit(&mut self, n: u32) -> u32 {

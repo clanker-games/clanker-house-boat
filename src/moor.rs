@@ -186,10 +186,12 @@ pub fn town_spot(w: &World) -> Option<Town> {
     if x > t.x + towns::QUAY_AFTER - 60.0 || w.river.island_half(x) > 0.0 {
         return None;
     }
+    // From the bank where it comes nearest, as the helm steers by.
+    let bank = towns::bank(w, &t);
     let gap = if t.top {
-        hull.y - w.river.top(x)
+        hull.y - bank
     } else {
-        w.river.bottom(x) - hull.bottom()
+        bank - hull.bottom()
     };
     (gap <= QUAY_REACH && gangway(&w.boat, t.top, t.x).is_some()).then_some(t)
 }
@@ -306,7 +308,7 @@ pub fn tie_up_town(w: &mut World, t: Town, auto: bool, events: &mut Vec<Event>) 
     w.say(if asleep {
         format!("{} is asleep. We tie up at the quay till morning.", t.name)
     } else {
-        format!("We tie up at {} quay and go into town.", t.name)
+        format!("We tie up at {} and go into town.", t.quay_name())
     });
 }
 
@@ -390,7 +392,7 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
     let good = m.growth.good();
     // Berries find room in a full larder: they take the place of plainer food.
     let full = w.stores.get(good) >= caps.get(good)
-        && !(m.growth == Growth::Berries && w.kitchen.of(cooking::Kind::Fruit) < 10);
+        && !(m.growth == Growth::Berries && w.kitchen.takes_fruit());
     let ashore = w.crew.iter().filter(|c| c.job == Job::Ashore).count();
     m.idle = if ashore == 0 { m.idle + 1 } else { 0 };
     if !m.leaving
@@ -559,8 +561,10 @@ fn send_to_town(w: &mut World, m: &Mooring, t: &Town, open: bool) {
     {
         return;
     }
+    // Nobody is sent off in the middle of a tale.
+    let told = w.tales.telling.is_some();
     let free = |c: &Member| {
-        (c.job.idle() || matches!(c.job, Job::Free | Job::Fish | Job::Gather))
+        (c.job.idle() || matches!(c.job, Job::Free | Job::Fish) || (c.job == Job::Gather && !told))
             && c.land.is_none()
             && crate::plans::total(&c.carry) == 0
             && c.food > 0.35
@@ -870,7 +874,10 @@ fn cast_off(w: &mut World, events: &mut Vec<Event>) {
     }
     w.shore.pick(m.slot);
     w.moor_wait = AUTO_WAIT;
-    let what = m.growth.good().name();
+    let what = match m.growth {
+        Growth::Berries => "berries",
+        g => g.good().name(),
+    };
     w.say(if m.got > 0 {
         format!("All aboard with {} {what}. We cast off.", m.got)
     } else {

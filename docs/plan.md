@@ -314,3 +314,9 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 
 - A ninth parcel: the goat has its hay on the crate and strays about the deck by day, eats, lies down at night and in the wet, gives some milk of a morning and eats what it should not, a line a day.
 - Check: tests/fares.rs (16).
+
+### M50. A second close read
+
+- Ten more small faults from a review of M43 to M49, all fixed: ice or a slanting bank could still carry the boat past a town (the quay now comes before ice it is already clear of, and the reach is measured as the helm steers); people got up in the middle of a tale; a letter was read during one; a tale of an old passenger who was aboard again; seats round the tree on a lantern; why somebody is glad; the goat jumped at nightfall; a berry stop with nothing to make room; milk told of with no room for it; berries called food.
+- The eggs are fetched first thing, with the washing.
+- Check: tests/fares.rs (17) runs two seeds over an hour each and no two towns in a row are missed.
