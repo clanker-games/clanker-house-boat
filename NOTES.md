@@ -11,6 +11,14 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Interface
+
+## Fixes
+
+# v0.6 · 2026-12-23
+
+## Gameplay
+
 - Passengers and parcels: folk wait on the quays for a ride to a town further down, and parcels wait to be carried there. Build a GUEST BUNK for each passenger; a parcel rides on a crate. They come aboard by themselves while the boat is tied up at a town by day, and pay when you get there.
 - Berries last the year: of a morning, with nothing to build and no berries left, the helm ties up by a bush, and what they pick takes the place of plainer food when the larder is full. The helm makes no such stops late in the day, so there is time for supper and the tune.
 - The log says less of the planters and of bedtime, and says it in more ways.
@@ -42,8 +50,6 @@ v0.3, dated today, and commits nothing. -->
 - The book has a CREW page: how good each of them is at what, and who their friends are.
 - The book has a FARES page: who and what is aboard, where they are bound, what they pay, and who waits at the next town. Say there if you would rather leave passengers or parcels on the quay. The map flags the towns they are for.
 - Two short lessons on a new voyage: the guest bunk, the first time folk are left on a quay, and the book with its pages.
-
-## Fixes
 
 # v0.5 · 2026-12-23
 
