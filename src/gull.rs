@@ -176,9 +176,19 @@ pub fn step(w: &mut World, events: &mut Vec<crate::Event>) {
         && w.pet.is_some()
         && crate::river::hash(w.river.seed, w.tick as u32).is_multiple_of(BARK_EVERY)
     {
-        w.say("Biscuit barks at the gull on the rail. The gull doesn't care.");
+        let k = w.tick as usize / 60 % BARKS.len();
+        w.say(BARKS[k]);
     }
 }
+
+/// What comes of it.
+pub const BARKS: [&str; 5] = [
+    "Biscuit barks at the gull on the rail. The gull doesn't care.",
+    "Biscuit barks at a gull. The gull says something back.",
+    "Biscuit and a gull stare at each other until one of them yawns.",
+    "Biscuit sees a gull off the rail, and is very proud of it.",
+    "A gull lands on the rail. Biscuit thinks about it, and lies down again.",
+];
 
 /// One gull in this many gets barked at.
 pub const BARK_EVERY: u32 = 3;

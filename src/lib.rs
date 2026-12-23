@@ -1620,12 +1620,11 @@ impl World {
                 self.rescue(events);
             }
             if l.kind == flotsam::Kind::Bottle {
-                let note = flotsam::NOTES
-                    .get(self.notes as usize)
-                    .copied()
-                    .unwrap_or("Another bottle. The note inside is too washed out to read.");
+                match flotsam::NOTES.get(self.notes as usize) {
+                    Some(note) => self.say(format!("A note in a bottle: {note}")),
+                    None => self.another_bottle(),
+                }
                 self.notes += 1;
-                self.say(format!("A note in a bottle: {note}"));
             }
             if l.kind == flotsam::Kind::Dog && self.pet.is_none() {
                 self.pet = Some(pet::Pet::new(&self.boat));
@@ -1676,8 +1675,51 @@ impl World {
                 "{name} was pulled from the water and stays aboard."
             ));
         } else {
-            self.say("A castaway, dried off, wades for the bank. Build a bed to keep the next.");
+            // The first few say what would keep the next.
+            let told = self
+                .log
+                .iter()
+                .any(|l| l.text.contains("wades for the bank"));
+            let k = self.tick as usize / 60 % 4;
+            self.say(if self.crew.len() < 3 || told {
+                "A castaway, dried off, wades for the bank. Build a bed to keep the next."
+            } else {
+                [
+                    "A castaway, dried off, wades for the bank. Build a bed to keep the next.",
+                    "A castaway, fed and dry, wades for the bank and waves the boat off.",
+                    "A castaway comes aboard, tells a tall story and wades for the bank.",
+                    "A castaway, in a borrowed shirt, wades for the bank.",
+                ][k]
+            });
         }
+    }
+
+    /// A bottle after the last of the notes: a few coins in one, or something
+    /// else to look at.
+    fn another_bottle(&mut self) {
+        let k = self.notes as usize;
+        let name = match self.crew.len() {
+            0 => "Somebody",
+            n => self.crew[k * 7 % n].name(),
+        };
+        let line = match k % 9 {
+            0 => {
+                let coins = 4 + k as u32 % 5;
+                self.purse.coins += coins;
+                format!("A bottle with {coins} coins in it, and a note: \"For luck.\"")
+            }
+            1 => format!("A bottle: \"Hello, downstream!\" {name} writes one back and lets it go."),
+            2 => "A bottle with a child's drawing of a boat in it. It goes up by the stove.".into(),
+            3 => format!("An empty bottle. {name} finds a flower for it."),
+            4 => "A bottle with a map in it, of some other river.".into(),
+            5 => "Another bottle. The note inside is too washed out to read.".into(),
+            6 => format!("A bottle with a recipe in it. {name} says it is for glue."),
+            7 => "A bottle with a smaller bottle in it. That one is empty.".into(),
+            _ => format!(
+                "A bottle: \"Whoever finds this, it is your turn to cook.\" {name} hides it."
+            ),
+        };
+        self.say(line);
     }
 
     /// How many crew the boat has room for: one more than its beds.
@@ -2330,11 +2372,20 @@ impl World {
                         said.push(format!("{name} {FIRST_TO_BED}"));
                     }
                 }
-                Some(Deed::Hungry { food, water }) => said.push(match (food, water) {
-                    (true, true) => format!("{name} is hungry and thirsty."),
-                    (true, false) => format!("{name} is hungry."),
-                    _ => format!("{name} is thirsty."),
-                }),
+                // On the way to a drink from a full barrel there is nothing to
+                // tell: only when there is little left.
+                Some(Deed::Hungry { food, water }) => {
+                    let few = 2 * hands as u32;
+                    match (
+                        food && self.stores.food < few,
+                        water && self.stores.water < few,
+                    ) {
+                        (true, true) => said.push(format!("{name} is hungry and thirsty.")),
+                        (true, false) => said.push(format!("{name} is hungry.")),
+                        (false, true) => said.push(format!("{name} is thirsty.")),
+                        _ => {}
+                    }
+                }
                 Some(Deed::Delivered) => {
                     let at = m.world(&self.boat);
                     events.push(Event::Delivered { x: at.x, y: at.y });

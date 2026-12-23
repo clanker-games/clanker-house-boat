@@ -95,7 +95,6 @@ fn no_gulls_come_at_night() {
 
 #[test]
 fn the_dog_barks_at_some_gulls_and_not_before_there_is_a_dog() {
-    let bark = "Biscuit barks at the gull on the rail. The gull doesn't care.";
     for with_dog in [true, false] {
         let mut w = world(4);
         w.pet = with_dog.then(|| house_boat::pet::Pet::new(&w.boat));
@@ -114,7 +113,7 @@ fn the_dog_barks_at_some_gulls_and_not_before_there_is_a_dog() {
             barks += w
                 .log
                 .iter()
-                .filter(|l| l.tick == w.tick && l.text == bark)
+                .filter(|l| l.tick == w.tick && house_boat::gull::BARKS.contains(&l.text.as_str()))
                 .count();
             if dogless {
                 dogless_barks = barks;

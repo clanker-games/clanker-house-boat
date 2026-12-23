@@ -389,7 +389,12 @@ pub fn caught(w: &mut World, who: u32) {
     c.treat = 150;
     if c.told < day {
         c.told = day + 1;
-        w.say(format!("{person} throws {name} the smallest one."));
+        w.say(match w.tick / 60 % 4 {
+            0 => format!("{name} gets the head, and leaves with the tail as well."),
+            1 => format!("{person} looks away for a moment, and there is one fish less."),
+            2 => format!("{name} sits by {person} until the smallest one is handed over."),
+            _ => format!("{person} throws {name} the smallest one."),
+        });
     }
 }
 

@@ -32,10 +32,11 @@ fn bottles_float_by_now_and_then() {
 }
 
 #[test]
-fn the_notes_come_in_order_and_then_wash_out() {
+fn the_notes_come_in_order_and_then_other_things() {
     let mut w = World::new(5, Tuning::default());
     let mut events = Vec::new();
-    for n in 0..NOTES.len() + 1 {
+    let coins = w.purse.coins;
+    for n in 0..NOTES.len() + 9 {
         let at = w.boat.center();
         w.flotsam.put(Kind::Bottle, at, n as u32);
         w.step(&Input::default(), &mut events);
@@ -46,14 +47,16 @@ fn the_notes_come_in_order_and_then_wash_out() {
             .find(|l| !l.text.starts_with("Milestone"))
             .expect("nothing in the log")
             .text;
-        assert!(last.starts_with("A note in a bottle"), "{last}");
         if let Some(note) = NOTES.get(n) {
+            assert!(last.starts_with("A note in a bottle"), "{last}");
             assert!(last.contains(note));
         } else {
-            assert!(last.contains("washed out"));
+            assert!(last.contains("bottle"), "{last}");
+            assert!(last.len() <= 78, "too long: {last}");
         }
     }
-    assert_eq!(w.notes as usize, NOTES.len() + 1);
+    assert_eq!(w.notes as usize, NOTES.len() + 9);
+    assert!(w.purse.coins > coins, "one has coins in it");
 }
 
 #[test]
