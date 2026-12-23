@@ -299,7 +299,7 @@ const ROW: f32 = 12.0;
 
 /// The page's panel, as tall as what it has to say.
 pub fn panel(w: &World) -> Rect {
-    let tall = 22.0 + ROW * lines(w).len() as f32 + 4.0 + 2.0 * 14.0 + 16.0;
+    let tall = 22.0 + ROW * lines(w).len() as f32 + 4.0 + 2.0 * 18.0 + 16.0;
     Rect::new(
         ((VIEW_W - WIDE) * 0.5).floor(),
         ((VIEW_H - tall) * 0.5 + 8.0).floor(),
@@ -313,9 +313,9 @@ pub fn choice_rect(w: &World, i: usize) -> Rect {
     let p = panel(w);
     Rect::new(
         p.x + 8.0,
-        p.bottom() - 16.0 - 14.0 * (2 - i) as f32,
+        p.bottom() - 16.0 - 18.0 * (2 - i) as f32,
         p.w - 16.0,
-        13.0,
+        17.0,
     )
 }
 
@@ -366,7 +366,7 @@ pub fn page(w: &World, d: &mut DrawList, head: impl Fn(&mut DrawList, Rect)) {
             format!("{what}: TAKE ON WHAT THERE IS ROOM FOR")
         };
         d.text(
-            vec2(r.x + 6.0, r.y + 3.0),
+            vec2(r.x + 6.0, r.y + 5.0),
             line,
             if on { WHITE } else { STONE3 },
         )

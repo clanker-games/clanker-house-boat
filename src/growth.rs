@@ -337,6 +337,14 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
     if !w.tick.is_multiple_of(60) || w.crew.is_empty() {
         return;
     }
+    // A crew from before they had a bent for anything: one each, as they come.
+    for i in 0..w.crew.len() {
+        if w.crew[i].knack.is_none() {
+            let (had, m) = (&w.crew[..i], &w.crew[i]);
+            let k = new_knack(had, hash(m.look, 0x5C1));
+            w.crew[i].knack = Some(k);
+        }
+    }
     let taught = w.fares.aboard(crate::fares::Trade::Teacher);
     let mut said = Vec::new();
     let mut invents = None;

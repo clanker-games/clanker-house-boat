@@ -157,7 +157,7 @@ pub fn props(w: &World, d: &mut DrawList, m: &Member, p: Vec2) {
 }
 
 pub const WIDE: f32 = 440.0;
-const ROW: f32 = 14.0;
+const ROW: f32 = 17.0;
 
 pub fn panel() -> Rect {
     let tall = 52.0 + ROW * Dish::ALL.len() as f32 + 16.0;
@@ -215,7 +215,7 @@ pub fn page(w: &World, d: &mut DrawList, head: impl Fn(&mut DrawList, Rect)) {
             d.rect_outline(r, FIRE2).tag("cook_row", id);
         }
         let knows = w.kitchen.knows(it);
-        let y = r.y + 3.0;
+        let y = r.y + 5.0;
         if !knows {
             d.text(vec2(r.x + 14.0, y), it.name(), STONE1)
                 .tag("cook_name", id);
@@ -228,7 +228,7 @@ pub fn page(w: &World, d: &mut DrawList, head: impl Fn(&mut DrawList, Rect)) {
             d.text(vec2(r.x + 168.0, y), at, color).tag("cook_does", id);
             continue;
         }
-        dish(d, vec2(r.x + 2.0, r.y + 2.0), it, "cook_dish", id);
+        dish(d, vec2(r.x + 2.0, r.y + 4.0), it, "cook_dish", id);
         d.text(
             vec2(r.x + 14.0, y),
             it.name(),

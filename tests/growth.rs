@@ -230,3 +230,20 @@ fn a_save_keeps_what_they_know_and_who_their_friends_are() {
         assert_eq!(a.skills, b.skills);
     }
 }
+
+#[test]
+fn everyone_has_a_bent_and_a_crew_of_seven_a_different_one_each() {
+    let mut w = world(11, "homestead");
+    while w.crew.len() < 7 {
+        w.add_crew();
+    }
+    // As in a save from before there was such a thing.
+    for m in &mut w.crew {
+        m.knack = None;
+    }
+    run(&mut w, 60);
+    let mut all: Vec<u8> = w.crew.iter().map(|m| growth::knack(m) as u8).collect();
+    all.sort_unstable();
+    all.dedup();
+    assert_eq!(all.len(), 7);
+}

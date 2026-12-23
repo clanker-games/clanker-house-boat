@@ -2822,6 +2822,15 @@ impl Game for World {
         if !self.boat.connected(0) {
             return Err("the hull is in two pieces".into());
         }
+        fares::check(self)?;
+        let larder: u32 = self.kitchen.larder.iter().sum();
+        // An old save, or a new game, is only counted at its first step.
+        if larder != self.stores.food && self.kitchen != cooking::Kitchen::default() {
+            return Err(format!(
+                "the larder holds {larder} and the stores {} food",
+                self.stores.food
+            ));
+        }
         Ok(())
     }
 

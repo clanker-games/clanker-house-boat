@@ -1083,3 +1083,29 @@ pub fn left_behind(w: &mut World, t: &Town) {
     };
     w.say(line);
 }
+
+/// What holds at the end of every step: a bunk for each passenger, and each
+/// parcel on a crate of its own, in someone's arms or still on the quay.
+pub fn check(w: &World) -> Result<(), String> {
+    let f = &w.fares;
+    if f.riders.len() > w.boat.count(Room::Bunk) {
+        return Err(format!(
+            "{} passengers and {} bunks",
+            f.riders.len(),
+            w.boat.count(Room::Bunk)
+        ));
+    }
+    for (i, l) in f.loads.iter().enumerate() {
+        let on = w.boat.cell(l.spot.0, l.spot.1, l.spot.2);
+        if on.is_none_or(|c| c.room != Room::Crate) {
+            return Err(format!("{} has no crate at {:?}", l.kind.name(), l.spot));
+        }
+        if f.loads[i + 1..].iter().any(|o| o.spot == l.spot) {
+            return Err(format!("two parcels for the crate at {:?}", l.spot));
+        }
+        if l.place == Place::Arms && w.member(l.who.wrapping_sub(1)).is_none() {
+            return Err(format!("{} is in nobody's arms", l.kind.name()));
+        }
+    }
+    Ok(())
+}
