@@ -2311,6 +2311,7 @@ impl World {
 impl Game for World {
     const NAME: &'static str = "house_boat";
     const TITLE: &'static str = "House Boat";
+    const ICON: Option<&'static [u8]> = Some(include_bytes!("../icon.png"));
     const CANVAS_SIZE: (u32, u32) = (640, 360);
     const POINTER: bool = true;
     const KEYS: bool = true;
