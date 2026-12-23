@@ -137,3 +137,45 @@ fn the_name_of_the_game_shows_as_a_voyage_begins_then_fades() {
     }
     assert_eq!(shown(&w), 0, "the title is still up");
 }
+
+#[test]
+fn folk_left_on_the_quay_start_the_lesson_of_the_guest_bunk() {
+    let mut w = World::new(5, Tuning::default());
+    w.lessons.skip("first_trip");
+    w.lessons.skip("first_stop");
+    go(&mut w, 2);
+    assert_eq!(shown(&w), None);
+    w.fares.left_at = 1;
+    w.fares.left_tick = w.tick;
+    go(&mut w, 1);
+    assert_eq!(shown(&w), Some("first_bunk"));
+    // One marked out will do.
+    w.boat.set_room(0, 8, 4, Room::Bunk);
+    go(&mut w, 1);
+    assert!(w.lessons.finished(lesson("first_fares")));
+
+    // And a boat that is only watched is let be after a while.
+    let mut w = World::new(5, Tuning::default());
+    w.fares.left_at = 1;
+    go(&mut w, 1);
+    assert!(!w.lessons.finished(lesson("first_fares")));
+    w.tick += 60 * 200;
+    go(&mut w, 1);
+    assert!(w.lessons.finished(lesson("first_fares")));
+}
+
+#[test]
+fn a_few_miles_down_the_book_is_shown_and_its_pages_turned() {
+    let mut w = World::new(5, Tuning::default());
+    w.lessons.skip("first_trip");
+    w.lessons.skip("first_stop");
+    w.miles = 3;
+    go(&mut w, 1);
+    assert_eq!(shown(&w), Some("first_book_open"));
+    w.journal = true;
+    go(&mut w, 1);
+    assert_eq!(shown(&w), Some("first_book_turn"));
+    w.page = w.page.turn(1);
+    go(&mut w, 1);
+    assert!(w.lessons.finished(lesson("first_book")));
+}

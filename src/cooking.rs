@@ -478,12 +478,13 @@ pub fn served(w: &mut World, who: u32, dish: Dish, stove: Spot, events: &mut Vec
         "supper"
     };
     w.say(match dish.perk() {
-        Some(p) => format!(
+        // What it does is told the first few times; after that they know.
+        Some(p) if w.kitchen.made(dish) <= 3 => format!(
             "{name} calls {meal}: {}. Those who eat {}.",
             dish.name(),
             good(p)
         ),
-        None => format!("{name} calls {meal}: {}.", dish.name()),
+        _ => format!("{name} calls {meal}: {}.", dish.name()),
     });
     shown_by_a_cook(w, events);
 }

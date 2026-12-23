@@ -129,7 +129,7 @@ fn over_a_few_days_every_chore_and_pastime_comes_round_and_shows() {
         "mop", "blanket", "can", "wipe", "rake", "net", "box", "cloth", "book", "whittle", "cards",
         "table", "legs", "spyglass", "petting",
     ];
-    for i in 0..7 * 14_400 {
+    for i in 0..9 * 14_400 {
         for e in step(&mut w, 1) {
             match e {
                 Event::Chore { chore, .. } if !chores_done.contains(&chore) => {
@@ -215,7 +215,7 @@ fn chores_and_pastimes_wait_for_a_leak_and_for_building() {
 fn two_sit_down_to_cards_together_and_the_panel_says_so() {
     let mut together = 0;
     // A few boats for a day each: one may take to other things.
-    for seed in 1..5 {
+    for seed in 1..9 {
         let mut w = world("homestead", seed, 9.0, "clear");
         for _ in 0..14_400 {
             fill_the_larder(&mut w);

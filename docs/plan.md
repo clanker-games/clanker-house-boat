@@ -246,3 +246,9 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 - `src/pairs.rs`: nine `Pair`s worked out from the cells each time (`partner`, `all`, `would_make`, `would_wake`), the log's word the first time the boat has each kind, and `src/pairs_draw.rs`: the chains in build mode, the bar's line and the BOAT page. `build::best_spot` leans toward a place that makes a pair.
 - Three-hour idle runs with the line marked out (seeds 1, 5, 9): as M36, but 202 to 215 planters picked where it was 109 to 133, since two of them now go up by a barrel; the stores are as full.
 - Check: tests/pairs.rs (11).
+
+### M38. The four together
+
+- Rows of the FARES and COOK pages are taller, for a thumb; two lessons (the guest bunk, the book); a crew from an old save gets its bents; what a dish does is told the first three times; the first level takes a little longer; a lone card player is joined more often and an afternoon nap is likelier.
+- `check_invariants` also holds the passengers to their bunks, the parcels to their crates and the larder to the stores.
+- Check: 180 fuzz runs from a fares start, a late boat and a quay with none broken; saves of main and of three hours in load and go on; tests/lessons.rs, tests/growth.rs.

@@ -581,7 +581,9 @@ pub fn step(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) 
     {
         m.job = Job::Free;
     }
-    chores::join_cards(m, others, ship);
+    if m.job != Job::Free {
+        chores::join_cards(m, others, ship);
+    }
     let mut deed = None;
     if m.job == Job::Free {
         deed = choose(m, others, ship, t);
@@ -1096,6 +1098,9 @@ fn choose(m: &mut Member, others: &[Member], ship: &mut Ship, t: &CrewTuning) ->
         && (leisure || mates(others) > 0 || ship.stores.food * 4 < ship.caps.food * 3);
     if first_rod && let Some(deed) = take_first(m, boat, from, rods.clone()) {
         return deed;
+    }
+    if !tune && !ship.night && chores::join_cards(m, others, ship) {
+        return None;
     }
     if !tune && !ship.night && !m.guest && chores::take_chore(m, others, ship) {
         return None;

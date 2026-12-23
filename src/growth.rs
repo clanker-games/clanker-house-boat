@@ -87,7 +87,7 @@ impl Skill {
 /// The most anyone can learn.
 pub const TOP: u8 = 5;
 /// Practice each level takes, in points of a tenth of a second at the job.
-pub const LEVELS: [u32; TOP as usize] = [300, 2_000, 6_000, 12_000, 20_000];
+pub const LEVELS: [u32; TOP as usize] = [500, 2_000, 6_000, 12_000, 20_000];
 /// The practice a knack counts for when it comes to who does what.
 const HEAD_START: u32 = 3_000;
 /// How much quicker each level makes them, in hundredths.

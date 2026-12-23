@@ -95,6 +95,46 @@ const FIRST_STOP: Lesson<World> = Lesson::new(
     ],
 );
 
+/// How long the lesson of the guest bunk waits before it lets the boat be.
+const BUNK_STEPS: u64 = 60 * 90;
+
+/// The first time folk on a quay are left behind for want of a guest bunk.
+const FIRST_FARES: Lesson<World> = Lesson::new(
+    "first_fares",
+    |w| w.tuning.start == "voyage" && w.fares.left_at > 0,
+    &[Step::new(
+        "first_bunk",
+        "Folk on the quays pay for a ride: mark out a GUEST BUNK",
+        |w| {
+            w.fares.no_riders
+                || w.planned_boat().count(Room::Bunk) > 0
+                || w.tick > w.fares.left_tick + BUNK_STEPS
+        },
+    )
+    .marker(|w| slot_of(w, Tool::Room(Room::Bunk)))],
+);
+
+/// A mile or so down, once the crew have cooked and got to know the work: what
+/// is in the book. It goes by itself, for a boat that is only watched.
+const FIRST_BOOK: Lesson<World> = Lesson::new(
+    "first_book",
+    |w| w.tuning.start == "voyage" && w.miles >= 3,
+    &[
+        Step::new(
+            "first_book_open",
+            "opens the book: the map, the crew, the dishes they know",
+            |w| w.journal || w.miles >= 5,
+        )
+        .key(buttons::SHIFT)
+        .marker(|w| Some(Marker::Around(on_screen(w, crate::journal_rect())))),
+        Step::new(
+            "first_book_turn",
+            "{left} and {right} turn the pages; a tap on a name does too",
+            |w| w.miles >= 5 || w.page != crate::BookPage::default(),
+        ),
+    ],
+);
+
 /// Anything above the deck, built or marked out.
 fn upstairs(w: &World) -> bool {
     w.planned_boat().cells.iter().any(|c| c.floor > 0)
@@ -190,7 +230,7 @@ const GOING_UP: Lesson<World> = Lesson::new(
 );
 
 /// Going up comes first: it starts only when the player reaches for it.
-pub const LESSONS: &[Lesson<World>] = &[GOING_UP, FIRST_TRIP, FIRST_STOP];
+pub const LESSONS: &[Lesson<World>] = &[GOING_UP, FIRST_TRIP, FIRST_STOP, FIRST_FARES, FIRST_BOOK];
 
 /// The bar the lesson's line shows in, under the stores row.
 pub const BAR: HintBar = HintBar::new(Rect::new(0.0, 24.0, crate::VIEW_W, 11.0));

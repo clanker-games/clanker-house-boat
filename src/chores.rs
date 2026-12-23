@@ -408,10 +408,12 @@ fn dealt(others: &[Member]) -> Option<&Member> {
 pub fn join_cards(m: &mut Member, others: &[Member], ship: &mut Ship) -> bool {
     let quiet = match m.job {
         Job::Pastime(p) => !matches!(p, Pastime::Cards | Pastime::Chat) && m.path.is_empty(),
-        Job::Wander => true,
+        Job::Wander | Job::Free => true,
         _ => false,
     };
-    if !quiet || !(ship.tick + u64::from(m.id) * 37).is_multiple_of(150) {
+    // Between two jobs they look round once; at something, every so often.
+    let looks = m.job == Job::Free || (ship.tick + u64::from(m.id) * 37).is_multiple_of(150);
+    if !quiet || !looks {
         return false;
     }
     let Some(o) = dealt(others).filter(|_| ship.rng.u32().is_multiple_of(2)) else {
@@ -549,7 +551,8 @@ pub fn take_pastime(m: &mut Member, others: &[Member], ship: &mut Ship) -> bool 
             continue;
         }
         choices.push((p, spots.clone()));
-        if favorite(m) == p {
+        // The afternoon is short, and made for a nap.
+        if favorite(m) == p || p == Pastime::Nap {
             choices.push((p, spots));
         }
     }
