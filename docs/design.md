@@ -114,6 +114,14 @@ After mile 13 the landmarks come round again, spaced wider, with small changes.
 - The cookshop's supper and a box of fireworks come round at every town, so there is always something to spend on: a supper feeds and rests the crew, and the fireworks go up from the deck the next fine night.
 - Tolls keep a use for coins on a long voyage once everything is bought: dues at the lock, the low bridge and the ferry, and a toll on one way round most forks, all priced by the hull so a bigger boat pays more. They never hold the boat: a short purse is waved through.
 
+## Passengers and parcels
+
+- Every town has one to three people on its quay who want a ride and one to three parcels, each for the next town, the one after or the third. Who and what comes from the seed; the world keeps only which were taken.
+- A passenger needs a guest bunk of their own and a parcel a plain crate, so what the player builds is what the boat can carry. A crate under a parcel still holds its goods. The starting boat has one crate, so the first town already has work for it; the crew ask once for a guest bunk after leaving people behind.
+- By day at the quay they come aboard by themselves, as goods are sold by themselves: the player's say is how many bunks and crates there are, and two switches on the FARES page. The helm ties up for a town where someone gets off or on, even with nothing to sell, and by night only to land someone.
+- A ride pays 8 coins and 4 a mile, a parcel 5 and 2.2, half as much for each mile past the eighth. A good trip (a bunk at night, tunes, pastimes, sights, a clean deck, food) adds a tip of up to half. A town missed is only the next one on: the fare is paid with no tip, a parcel pays two thirds.
+- Passengers live aboard as crew do but never work. Each has a trade that helps while they are along: fiddler, cook, angler, carpenter, gardener, doctor, painter, sailor, teacher, merchant. Of the parcels, hens lay an egg a morning and bees help the planters.
+
 ## Fishing
 
 - `{a}` is the rod. Hold it to swing the cast meter, let go to cast: the float lands further the fuller the meter, on the side of the boat with more open water.
@@ -164,3 +172,6 @@ Slots (3). The game saves at each dawn and after each landmark. A save keeps the
 | How many go ashore, and for how long? | Up to three, a load of 4 each a trip, going again till the patch is bare, the good is full, 90 s have gone, or nobody has been free for 12 s. Those low on food, water or rest come back. |
 | Do chores do anything for the boat? (2026-12-21) | Hardly: they are there to watch. A watered planter grows a fortieth of a day further and a nap rests a little; a dirty deck costs nothing but its looks. |
 | When does the helm stop by itself? | Left alone, between 6:00 and 20:00, for a good under 70% of its room (90% for food), not within 15 s of the last stop, not near a landmark or with a steamer by. `shore.auto = false` in tuning.toml turns it off. |
+| Do passengers need the player's yes? (2026-12-23) | No. They come aboard while there is a free guest bunk, as the crew sell by themselves; the player decides by building bunks and crates, or turns either off on the FARES page. |
+| Where do passengers sleep, and parcels ride? | A guest bunk each (4 wood, 1 scrap, 3 cloth), never a crew bed; a parcel on a plain crate, which holds its goods all the same. |
+| What happens to a passenger whose town is missed? | They ride on to the next one and pay the plain fare. Nothing is lost and nobody is cross. |

@@ -67,7 +67,12 @@ fn a_click_on_any_slot_picks_it_and_the_done_button_shuts_the_mode() {
         assert!(w.build.open, "a click on slot {i} shut build mode");
         assert_eq!(w.build.tool, i, "a click on slot {i} did not pick it");
     }
-    assert!(events.is_empty(), "picking built or refused: {events:?}");
+    assert!(
+        !events
+            .iter()
+            .any(|e| matches!(e, Event::Built { .. } | Event::Refused { .. })),
+        "picking built or refused: {events:?}"
+    );
     let mut d = DrawList::default();
     w.draw(&mut d);
     assert!(d.tagged("build_done").next().is_some());

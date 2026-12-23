@@ -20,7 +20,7 @@ pub enum Tool {
 }
 
 /// The bar, in the order of its digit keys: 1 is the hull.
-pub const BAR: [Tool; 18] = [
+pub const BAR: [Tool; 19] = [
     Tool::Hull,
     Tool::Room(Room::Crate),
     Tool::Room(Room::Woodpile),
@@ -38,6 +38,7 @@ pub const BAR: [Tool; 18] = [
     Tool::Room(Room::Sail),
     Tool::Room(Room::Cabin),
     Tool::Room(Room::Lookout),
+    Tool::Room(Room::Bunk),
     Tool::Remove,
 ];
 
@@ -63,6 +64,7 @@ impl Tool {
                 Room::Fishing => Stores::new(2, 1, 0, 0, 0),
                 Room::Planter => Stores::new(3, 0, 0, 1, 2),
                 Room::Bed => Stores::new(3, 0, 3, 0, 0),
+                Room::Bunk => Stores::new(4, 1, 3, 0, 0),
                 Room::Stove => Stores::new(1, 4, 0, 0, 0),
                 Room::Lantern => Stores::new(1, 1, 1, 0, 0),
                 Room::Workbench => Stores::new(4, 2, 0, 0, 0),
@@ -86,11 +88,12 @@ impl Tool {
             Tool::Remove => "takes a room or bare deck away: half its cost back",
             Tool::Room(r) => match r {
                 Room::Deck => "open deck",
-                Room::Crate => "holds more wood, scrap, cloth and food",
+                Room::Crate => "holds more of all, and a parcel for a town",
                 Room::Barrel => "holds water; fills in the rain",
                 Room::Fishing => "a crew member fishes here; one more hook",
                 Room::Planter => "grows food, faster in the sun up top",
                 Room::Bed => "crew sleep here; room for one more crew",
+                Room::Bunk => "room for a passenger, who pays at their town",
                 Room::Stove => "cooks fish into meals, warms the night",
                 Room::Lantern => "light at night; cheers the crew",
                 Room::Workbench => "the crew fix leaks faster",
@@ -132,6 +135,8 @@ pub enum Refusal {
     KeepHull,
     OnlyStairs,
     Landing,
+    /// A parcel for a town stands on this crate, or a passenger has this bunk.
+    Fare,
 }
 
 impl Refusal {
@@ -158,6 +163,7 @@ impl Refusal {
             Refusal::KeepHull => "the boat needs at least 4 cells",
             Refusal::OnlyStairs => "the only way up to the floor above",
             Refusal::Landing => "the top of the stairs: keep it clear to walk on",
+            Refusal::Fare => "kept for a fare aboard: wait till its town",
         }
     }
 }
@@ -664,7 +670,7 @@ fn hull_spot(boat: &Boat, river: &River) -> Option<(i32, i32)> {
 }
 
 /// The build bar along the bottom of the screen, in canvas pixels.
-pub const SLOT_W: f32 = 35.0;
+pub const SLOT_W: f32 = 32.0;
 pub const BAR_Y: f32 = crate::VIEW_H - 26.0;
 
 /// The panel behind the bar and the picked piece's line over it.

@@ -17,7 +17,7 @@ use crate::flotsam::Popup;
 use crate::shore::{Growth, Patch, TREES};
 use crate::stores::{self, Good, Stores};
 use crate::towns::{self, Town};
-use crate::{Event, World};
+use crate::{Event, World, fares};
 
 /// How close the hull's side comes to the water's edge to tie up, px.
 pub const REACH: f32 = 22.0;
@@ -338,10 +338,11 @@ pub fn step(w: &mut World, events: &mut Vec<Event>) {
     if w.moor.is_none() {
         // A town with trading to do: the boat ties up and the crew go in,
         // watched or not, once a town, by day while the stalls are open.
+        // By night only for a passenger or a parcel that is for that town.
         if let Some(t) = town_spot(w)
-            && (6.0..20.0).contains(&w.clock().1)
             && w.purse.docked < t.n + 1
-            && towns::trade_left(w, &t)
+            && (stalls_open(w) && (towns::trade_left(w, &t) || fares::to_take(w, t.n))
+                || fares::to_land(w, t.n))
         {
             tie_up_town(w, t, true, events);
         } else if auto_ok(w)
@@ -450,6 +451,11 @@ fn send_ashore(w: &mut World, m: &Mooring) {
     c.target = goal;
 }
 
+/// Whether the stalls are open and people are about in the towns: by day.
+pub fn stalls_open(w: &World) -> bool {
+    (6.0..20.0).contains(&w.clock().1)
+}
+
 /// A stop at a town's quay goes on: the crew walk in with goods to sell and
 /// out with what they bought, and the boat casts off once nothing is left to
 /// trade and all are aboard.
@@ -461,33 +467,60 @@ fn step_town_stop(w: &mut World, n: u32, events: &mut Vec<Event>) {
         return;
     };
     let ashore = w.crew.iter().filter(|c| c.job == Job::Ashore).count();
-    let left = towns::trade_left(w, &t);
-    if let Some(m) = &mut w.moor
-        && !m.leaving
-        && (m.age >= LONGEST || (m.auto && !left && ashore == 0) || (m.auto && m.idle >= NO_HANDS))
-    {
-        m.leaving = true;
+    let day = stalls_open(w);
+    // A stop the player asked for trades at any hour, as it always has.
+    let open = day || w.moor.is_some_and(|m| !m.auto);
+    let left = (open && towns::trade_left(w, &t))
+        || fares::carrying_left(w, n, day)
+        || (day && fares::to_take(w, n))
+        || fares::on_the_move(w);
+    let moving = fares::on_the_move(w);
+    if let Some(m) = &mut w.moor {
+        if moving {
+            m.idle = 0;
+        }
+        if !m.leaving
+            && (m.age >= LONGEST
+                || (m.auto && !left && ashore == 0)
+                || (m.auto && m.idle >= NO_HANDS))
+        {
+            m.leaving = true;
+        }
     }
     let Some(m) = w.moor else { return };
-    if !m.leaving && left {
-        send_to_town(w, &m, &t);
-    }
     let walk = land_speed(w.tuning.crew.walk);
+    fares::step_stop(w, &m, &t, day, walk, events);
+    if !m.leaving && left {
+        send_to_town(w, &m, &t, open);
+    }
     for i in 0..w.crew.len() {
         if w.crew[i].job == Job::Ashore && w.crew[i].path.is_empty() {
             step_in_town(w, i, &t, walk, events);
         }
     }
-    if w.moor.is_some_and(|m| m.leaving) && w.crew.iter().all(|c| c.job != Job::Ashore) {
+    if w.moor.is_some_and(|m| m.leaving)
+        && w.crew.iter().all(|c| c.job != Job::Ashore)
+        && !fares::on_the_move(w)
+    {
+        if day {
+            fares::left_behind(w, &t);
+        }
         cast_off(w, events);
     }
 }
 
 /// Sends a free hand to the gangway to carry goods into town, up to three at once.
-fn send_to_town(w: &mut World, m: &Mooring, t: &Town) {
+fn send_to_town(w: &mut World, m: &Mooring, t: &Town, open: bool) {
     let going = w.crew.iter().filter(|c| c.job == Job::Ashore).count();
-    // One going to buy is enough; selling takes as many as there are loads.
-    if going >= MOST_ASHORE.min(w.crew.len()) || (towns::to_sell(w, t).is_none() && going > 0) {
+    let day = stalls_open(w);
+    let parcels = fares::carrying_left(w, t.n, day);
+    let trade = open && towns::trade_left(w, t);
+    // One going to buy is enough; selling and parcels take as many as there
+    // are loads.
+    if going >= MOST_ASHORE.min(w.crew.len())
+        || !(parcels || trade)
+        || (!parcels && towns::to_sell(w, t).is_none() && going > 0)
+    {
         return;
     }
     let free = |c: &Member| {
@@ -504,7 +537,12 @@ fn send_to_town(w: &mut World, m: &Mooring, t: &Town) {
         return;
     };
     let from = w.crew[i].cell();
-    let Some(path) = crate::crew::walk_over(&w.boat, from, |s| s == goal) else {
+    // Parcels first: those for this town, then those waiting here.
+    let errand = fares::send(w, i, t.n, goal, day);
+    if errand.is_none() && !trade {
+        return;
+    }
+    let Some(path) = errand.or_else(|| crate::crew::walk_over(&w.boat, from, |s| s == goal)) else {
         return;
     };
     let c = &mut w.crew[i];
@@ -526,13 +564,27 @@ fn step_in_town(w: &mut World, i: usize, t: &Town, speed: f32, events: &mut Vec<
     let Some(mut at) = w.crew[i].land else {
         // At the gangway, aboard: a load to sell taken up from the crates, or
         // nothing to carry and going in to buy; back to the deck if called off.
+        let id = w.crew[i].id;
         if moor.leaving {
             let c = &mut w.crew[i];
             c.job = Job::Free;
             c.trip = Trip::Off;
+            fares::aboard(w, i);
             return;
         }
-        if let Some((g, n)) = towns::to_sell(w, t) {
+        if fares::lift(w, i) {
+            // From its crate with a parcel, and on to the plank.
+            let goal = (0u8, moor.gangway.0, moor.gangway.1);
+            let path = crate::crew::walk_over(&w.boat, w.crew[i].cell(), |s| s == goal);
+            w.crew[i].path = path.unwrap_or_default();
+            w.crew[i].target = goal;
+            if !w.crew[i].path.is_empty() {
+                return;
+            }
+        }
+        if fares::busy(w, id) {
+            // Their hands are full, or will be.
+        } else if let Some((g, n)) = towns::to_sell(w, t) {
             let n = n.min(SELL_LOAD).min(w.stores.get(g));
             *w.stores.get_mut(g) -= n;
             *w.crew[i].carry.get_mut(g) += n;
@@ -547,6 +599,7 @@ fn step_in_town(w: &mut World, i: usize, t: &Town, speed: f32, events: &mut Vec<
         c.trip = Trip::Plank;
         return;
     };
+    let errand = fares::goal(w, w.crew[i].id, t);
     let c = &mut w.crew[i];
     // Called back, or worn out: back to the boat, with whatever is unsold.
     let worn = c.food < 0.15 || c.water < 0.15 || c.rest < 0.1;
@@ -556,7 +609,7 @@ fn step_in_town(w: &mut World, i: usize, t: &Town, speed: f32, events: &mut Vec<
     // The stall of what they carry, or the chandler's door.
     let carried = Good::ALL.into_iter().find(|&g| c.carry.get(g) > 0);
     let selling = matches!(c.trip, Trip::Off | Trip::Plank | Trip::Out | Trip::Work);
-    let goal = towns::market(&w.river, t, carried.filter(|_| selling));
+    let goal = errand.unwrap_or_else(|| towns::market(&w.river, t, carried.filter(|_| selling)));
     match c.trip {
         Trip::Off | Trip::Plank => {
             if walk(&mut at, moor.landing, speed) {
@@ -571,6 +624,21 @@ fn step_in_town(w: &mut World, i: usize, t: &Town, speed: f32, events: &mut Vec<
         }
         Trip::Work => {
             c.work += 1;
+            if c.work >= TRADE / 2 && errand.is_some() {
+                c.work = 0;
+                w.crew[i].land = Some(at);
+                fares::hand_over(w, i, t, at, events);
+                // Hands free and another parcel waiting: they fetch that one.
+                let free = !fares::busy(w, w.crew[i].id);
+                let gangway = (0u8, moor.gangway.0, moor.gangway.1);
+                let more = free
+                    && !moor.leaving
+                    && stalls_open(w)
+                    && !fares::to_land(w, t.n)
+                    && fares::send(w, i, t.n, gangway, true).is_some();
+                w.crew[i].trip = if more { Trip::Out } else { Trip::Back };
+                return;
+            }
             if c.work >= TRADE {
                 c.work = 0;
                 c.trip = Trip::Back;
@@ -603,7 +671,7 @@ fn step_in_town(w: &mut World, i: usize, t: &Town, speed: f32, events: &mut Vec<
 pub const SELL_LOAD: u32 = 5;
 
 /// Moves `at` toward `to` by `speed`, and says whether it got there.
-fn walk(at: &mut Vec2, to: Vec2, speed: f32) -> bool {
+pub fn walk(at: &mut Vec2, to: Vec2, speed: f32) -> bool {
     let d = to - *at;
     let len = d.length();
     if len <= speed {
@@ -738,6 +806,7 @@ fn board(w: &mut World, i: usize, pop_at: Option<Vec2>) {
     if let Some(m) = &mut w.moor {
         m.got += brought;
     }
+    fares::aboard(w, i);
 }
 
 /// Everyone aboard: the plank comes in, the rope off, and the river takes the boat.
@@ -881,9 +950,14 @@ pub fn draw_tool(w: &World, d: &mut DrawList, c: &Member, p: Vec2) {
 /// What a crew member is doing, in words: "in town" for those gone to trade.
 pub fn verb(w: &World, m: &Member) -> &'static str {
     if m.job == Job::Ashore && w.moor.is_some_and(|s| s.town.is_some()) {
-        return "in town";
+        return match w.fares.riders.iter().find(|r| r.m.id == m.id) {
+            Some(r) if r.stage == crate::fares::Stage::Going => "going ashore",
+            Some(_) => "coming aboard",
+            None if w.fares.in_arms(m.id).is_some() => "carrying a parcel",
+            None => "in town",
+        };
     }
-    if crate::chores::opponent(m, &w.crew).is_some() {
+    if crate::chores::opponent(m, w.aboard()).is_some() {
         return "playing cards";
     }
     m.job.verb()

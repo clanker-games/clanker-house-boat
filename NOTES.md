@@ -11,8 +11,12 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+- Passengers and parcels: folk wait on the quays for a ride to a town further down, and parcels wait to be carried there. Build a GUEST BUNK for each passenger; a parcel rides on a crate. They come aboard by themselves while the boat is tied up at a town by day, and pay when you get there.
+- Passengers live aboard: they eat, sleep in their bunk and sit down for the tune, and the better the trip, the bigger the tip. Each has a trade that helps while they are along, such as a carpenter for the building or a doctor for the sleep. Hens lay an egg each morning.
+
 ## Interface
 
+- The book has a FARES page: who and what is aboard, where they are bound, what they pay, and who waits at the next town. Say there if you would rather leave passengers or parcels on the quay. The map flags the towns they are for.
 - The game has its own icon, in its window and on the taskbar.
 
 ## Fixes

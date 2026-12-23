@@ -65,8 +65,7 @@ fn free_rail(w: &World, h: u32) -> Option<(i32, i32)> {
         .into_iter()
         .filter(|&(col, row)| {
             let p = w.boat.cell_rect(col, row).center() - vec2(0.0, crate::boat_draw::lift(f));
-            !w.crew
-                .iter()
+            !w.aboard()
                 .any(|m| m.floor == f && m.world(&w.boat).distance(p) < SHY * 1.5)
         })
         .collect();

@@ -18,6 +18,8 @@ pub mod colors;
 pub mod country_draw;
 pub mod crew;
 pub mod draw;
+pub mod fares;
+pub mod fares_draw;
 pub mod figure_draw;
 pub mod fish;
 pub mod flotsam;
@@ -191,6 +193,16 @@ pub struct LogLine {
 pub enum Event {
     /// A gull settled on the boat, crying once.
     Gull { x: f32, y: f32 },
+    /// A passenger came aboard at a town.
+    Boarded { who: u32 },
+    /// A passenger got off at their town and paid.
+    SetDown { fare: u32, tip: u32 },
+    /// One of the crew took up a parcel on a quay.
+    Loaded { x: f32, y: f32 },
+    /// A hen aboard laid an egg.
+    Egg { x: f32, y: f32 },
+    /// A parcel was handed in at its town and paid for.
+    HandedIn { coins: u32 },
     /// Two of the crew were wed on deck.
     Wedding,
     /// It is the birthday of one of the crew.
@@ -464,6 +476,9 @@ pub struct World {
     /// towns it has got.
     #[serde(default)]
     pub purse: towns::Purse,
+    /// The passengers and parcels aboard, and those set down so far.
+    #[serde(default)]
+    pub fares: fares::Fares,
     /// The pieces marked out to build, in the order they were marked, and the
     /// last plan's number.
     #[serde(default)]
@@ -496,10 +511,18 @@ pub enum BookPage {
     Log,
     Fish,
     Town,
+    /// Who and what is aboard for a town further down, and who waits there.
+    Fares,
 }
 
 impl BookPage {
-    pub const ALL: [BookPage; 4] = [BookPage::Map, BookPage::Log, BookPage::Fish, BookPage::Town];
+    pub const ALL: [BookPage; 5] = [
+        BookPage::Map,
+        BookPage::Log,
+        BookPage::Fish,
+        BookPage::Town,
+        BookPage::Fares,
+    ];
 
     pub fn turn(self, by: i32) -> BookPage {
         let n = BookPage::ALL.len() as i32;
@@ -713,7 +736,8 @@ impl World {
             }
             let p = self.plans.remove(i);
             build::put(&mut self.boat, p.tool, p.floor, p.col, p.row);
-            for m in &mut self.crew {
+            let riders = self.fares.riders.iter_mut().map(|r| &mut r.m);
+            for m in self.crew.iter_mut().chain(riders) {
                 if m.cell() == p.spot() {
                     crew::step_aside(m, &self.boat);
                 }
@@ -876,7 +900,7 @@ impl World {
     }
 
     /// Clears the cell at the cursor on the floor shown, or says why not.
-    fn try_clear(&mut self, col: i32, row: i32, events: &mut Vec<Event>) {
+    pub fn try_clear(&mut self, col: i32, row: i32, events: &mut Vec<Event>) {
         let floor = self.build.floor;
         let caps = stores::caps(&self.boat);
         // A piece marked out there is let go first, the last marked first, and
@@ -893,7 +917,20 @@ impl World {
             events.push(Event::Cleared { floor, col, row });
             return;
         }
-        match build::clear(&mut self.boat, &mut self.stores, &caps, floor, col, row) {
+        let spot = (floor, col, row);
+        let kept = self.fares.keeps(spot)
+            || (self
+                .boat
+                .cell(floor, col, row)
+                .is_some_and(|c| c.room == Room::Bunk)
+                && fares::free_bunks(self) == 0
+                && !self.fares.riders.is_empty());
+        let done = if kept {
+            Err(Refusal::Fare)
+        } else {
+            build::clear(&mut self.boat, &mut self.stores, &caps, floor, col, row)
+        };
+        match done {
             Ok(_) => {
                 events.push(Event::Cleared { floor, col, row });
                 // A crate or barrel taken away holds less: the rest goes overboard.
@@ -960,6 +997,9 @@ impl World {
             return true;
         }
         if self.page == BookPage::Town && towns_draw::shop_input(self, input, pressed, events) {
+            return true;
+        }
+        if self.page == BookPage::Fares && fares_draw::page_input(self, input, pressed) {
             return true;
         }
         if pressed.a || pressed.b || pressed.shift || pressed.mouse_left {
@@ -1252,7 +1292,12 @@ impl World {
     pub fn reach(&self) -> f32 {
         let lookouts = self.boat.count(Room::Lookout).min(2) as f32;
         let ropes = towns::Fitting::reach_share(self.purse.grade(towns::Fitting::Ropes));
-        self.tuning.flotsam.reach * (1.0 + 0.4 * lookouts) * ropes
+        let sailor = if self.fares.aboard(fares::Trade::Sailor) {
+            1.15
+        } else {
+            1.0
+        };
+        self.tuning.flotsam.reach * (1.0 + 0.4 * lookouts) * ropes * sailor
     }
 
     /// Whether the copper on the hull takes a knock without a leak. Rolls
@@ -1447,7 +1492,21 @@ impl World {
     }
 
     pub fn member(&self, id: u32) -> Option<&Member> {
-        self.crew.iter().find(|m| m.id == id)
+        self.aboard().find(|m| m.id == id)
+    }
+
+    /// Everyone living on the boat: the crew, then the passengers.
+    pub fn aboard(&self) -> impl Iterator<Item = &Member> + Clone {
+        self.crew
+            .iter()
+            .chain(self.fares.riders.iter().map(|r| &r.m))
+    }
+
+    /// What helps everyone aboard along just now.
+    pub fn help(&self) -> crew::Help {
+        let mut h = crew::Help::default();
+        fares::help(self, &mut h);
+        h
     }
 
     /// Steps since the last flash of lightning, if one lit the sky in the
@@ -1702,8 +1761,12 @@ impl World {
         self.step_plans(events);
         asks::step(self);
         moor::step(self, events);
+        fares::step(self, events);
         for m in &mut self.crew {
             crew::settle(m, &self.boat);
+        }
+        for r in &mut self.fares.riders {
+            crew::settle(&mut r.m, &self.boat);
         }
         chores::hold_the_dog(self);
         let night = self.night();
@@ -1814,12 +1877,15 @@ impl World {
         let weather = self.weather();
         let t = &self.tuning.day;
         // Planters grow, faster up in the sun.
+        let green = fares::green(self);
+        let step = crew::steps_at(self.tick, green);
         for c in &mut self.boat.cells {
             if c.room == Room::Planter && c.fill < crew::GROWN {
                 let sun = if c.floor > 0 { 2 } else { 1 };
                 let rain = if weather.wet() { 1 } else { 0 };
                 let per = crew::GROWN as f32 / t.grow_steps.max(1) as f32;
-                c.fill = (c.fill + ((sun + rain) as f32 * per).ceil() as u32).min(crew::GROWN);
+                let up = ((sun + rain) as f32 * per).ceil() as u32 * step;
+                c.fill = (c.fill + up).min(crew::GROWN);
             }
         }
         // Rain fills the barrels.
@@ -1879,6 +1945,8 @@ impl World {
         // Better tackle from the shipwright.
         let tackle = towns::Fitting::wait_share(self.purse.grade(towns::Fitting::Tackle));
         crew_t.fish_every = ((crew_t.fish_every as f32 * tackle) as u32).max(1);
+        let help = self.help();
+        crew_t.fish_every = (crew_t.fish_every * 100 / help.fish.max(1)).max(1);
         // In winter the fish lie deep and bite half as often.
         if self.season() == weather::Season::Winter {
             crew_t.fish_every = crew_t.fish_every.saturating_mul(2);
@@ -1890,13 +1958,15 @@ impl World {
         } else {
             plans::ready(&self.boat, &self.river, &self.plans)
         };
-        for i in 0..self.crew.len() {
-            let others: Vec<Member> = self
-                .crew
-                .iter()
-                .filter(|o| o.id != self.crew[i].id)
-                .cloned()
-                .collect();
+        let hands = self.crew.len();
+        let mut stowed: Vec<u32> = Vec::new();
+        for i in 0..hands + self.fares.riders.len() {
+            let me = if i < hands {
+                self.crew[i].id
+            } else {
+                self.fares.riders[i - hands].m.id
+            };
+            let others: Vec<Member> = self.aboard().filter(|o| o.id != me).cloned().collect();
             let mut ship = crew::Ship {
                 boat: &mut self.boat,
                 stores: &mut self.stores,
@@ -1911,11 +1981,16 @@ impl World {
                 carry: self.tuning.build.carry,
                 laden: self.tuning.build.laden_walk,
                 keep: plans::keep(&self.tuning.build),
-                crew: self.crew.len(),
+                crew: hands + self.fares.riders.len(),
                 afternoon,
                 today,
+                help,
             };
-            let m = &mut self.crew[i];
+            let m = if i < hands {
+                &mut self.crew[i]
+            } else {
+                &mut self.fares.riders[i - hands].m
+            };
             let who = m.id;
             let name = m.name();
             match crew::step(m, &others, &mut ship, &crew_t) {
@@ -1975,12 +2050,16 @@ impl World {
                     events.push(Event::Pastime { who, pastime });
                     chores::tell(self, who, Job::Pastime(pastime));
                 }
+                Some(Deed::Stowed) => stowed.push(who),
                 Some(Deed::StruckUp) => {
                     events.push(Event::Tune { who });
                     said.push(format!("{name} gets out the fiddle by the lantern."));
                 }
                 _ => {}
             }
+        }
+        for who in stowed {
+            fares::stowed(self, who);
         }
         // What the crew catch goes in the fish book; a new kind or the biggest
         // yet is worth a line.
@@ -2407,6 +2486,7 @@ impl Game for World {
             angling: None,
             matches_won: 0,
             purse: towns::Purse::default(),
+            fares: fares::Fares::default(),
             plans: Vec::new(),
             plan_ids: 0,
             asks: Vec::new(),
@@ -2488,6 +2568,10 @@ impl Game for World {
             Event::Town { bell: true, .. } => "ship_bell",
             Event::Town { bell: false, .. } => "landmark",
             Event::Sold { .. } | Event::Restocked { .. } => "coins",
+            Event::SetDown { .. } | Event::HandedIn { .. } => "coins",
+            Event::Boarded { .. } => "joined",
+            Event::Loaded { .. } => "delivered",
+            Event::Egg { .. } => "picked",
             Event::Bought => "bought",
             Event::Fireworks => "gift",
             Event::Toll { paid: true } => "coins",
@@ -2535,6 +2619,8 @@ impl Game for World {
             | Event::Landed { x, y, .. }
             | Event::Picked { x, y, .. }
             | Event::Moored { x, y, .. }
+            | Event::Loaded { x, y }
+            | Event::Egg { x, y }
             | Event::Steamer { x, y }
             | Event::Plop { x, y }
             | Event::Bite { x, y }
@@ -2566,8 +2652,7 @@ impl Game for World {
         }
         // A tune by the lantern while the crew are gathered.
         if self
-            .crew
-            .iter()
+            .aboard()
             .any(|m| m.job == crew::Job::Gather && m.path.is_empty())
         {
             voices.play("fiddle").level(0.6);

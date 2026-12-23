@@ -217,6 +217,16 @@ pub fn draw(w: &World, d: &mut DrawList, head: impl Fn(&mut DrawList, Rect)) {
             .tag("map_town", i as u32);
         let passed = w.purse.seen > t.n;
         let name = t.name.to_uppercase();
+        // How many passengers and parcels aboard are for it, on a flag.
+        let bound = w.fares.riders.iter().filter(|r| r.to == t.n).count()
+            + w.fares.loads.iter().filter(|l| l.to == t.n).count();
+        if bound > 0 && !passed {
+            let fy = if t.top { y - 9.0 } else { y + 6.0 };
+            d.rect(Rect::new(x - 5.0, fy - 1.0, 10.0, 10.0), ROOF1)
+                .tag("map_bound", i as u32);
+            d.text(vec2(x - 4.0, fy), bound.min(9).to_string(), WHITE)
+                .tag("map_bound", i as u32);
+        }
         let wants = format!(
             "{} {}",
             t.wants[0].name().to_uppercase(),

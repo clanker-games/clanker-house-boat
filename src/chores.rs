@@ -205,7 +205,9 @@ pub fn due(boat: &Boat, c: &BoatCell, today: &Today, washing: &[Spot]) -> Option
     let since = today.day.saturating_sub(c.tended);
     let open = open_sky(boat, c.spot());
     match c.room {
-        Room::Bed => return (c.dirt > 0 && at(6.0, 13.0)).then_some(Chore::Bed),
+        Room::Bed | Room::Bunk => {
+            return (c.dirt > 0 && at(6.0, 13.0)).then_some(Chore::Bed);
+        }
         Room::Planter => {
             let thirsty = since >= 1
                 && c.fill < GROWN
@@ -264,7 +266,7 @@ fn at_hand(boat: &Boat, chore: Chore, t: Spot, s: Spot) -> bool {
     }
     let on_a_bed = boat
         .cell(s.0, s.1, s.2)
-        .is_some_and(|c| c.room == Room::Bed);
+        .is_some_and(|c| matches!(c.room, Room::Bed | Room::Bunk));
     s.0 == t.0
         && Boat::neighbours(t.1, t.2).contains(&(s.1, s.2))
         && (!on_a_bed || chore == Chore::Bed)
@@ -311,7 +313,7 @@ pub fn take_chore(m: &mut Member, others: &[Member], ship: &mut Ship) -> bool {
 /// Whether what a chore or a pastime is about is still there.
 pub fn still_there(cell: &BoatCell, job: Job) -> bool {
     match job {
-        Job::Chore(Chore::Bed) => cell.room == Room::Bed,
+        Job::Chore(Chore::Bed) => matches!(cell.room, Room::Bed | Room::Bunk),
         Job::Chore(Chore::Water) => cell.room == Room::Planter,
         Job::Chore(Chore::Lantern) => cell.room == Room::Lantern,
         Job::Chore(Chore::Stove) => cell.room == Room::Stove,
@@ -397,9 +399,9 @@ fn dealt(others: &[Member]) -> Option<&Member> {
 }
 
 /// Who `m` is playing cards with: the one sitting beside them at it too.
-pub fn opponent<'a>(m: &Member, all: &'a [Member]) -> Option<&'a Member> {
+pub fn opponent<'a>(m: &Member, all: impl IntoIterator<Item = &'a Member>) -> Option<&'a Member> {
     let cards = Job::Pastime(Pastime::Cards);
-    all.iter().find(|o| {
+    all.into_iter().find(|o| {
         o.id != m.id
             && m.job == cards
             && o.job == cards
@@ -457,7 +459,7 @@ pub fn take_pastime(m: &mut Member, others: &[Member], ship: &mut Ship) -> bool 
                 .iter()
                 .filter(|c| {
                     c.room.walkable()
-                        && c.room != Room::Bed
+                        && !matches!(c.room, Room::Bed | Room::Bunk)
                         && open_sky(boat, c.spot())
                         && !boat.has(c.floor, c.col + 1, c.row)
                         && !taken(others, c.spot())
@@ -573,8 +575,7 @@ pub fn weather_the_deck(w: &mut World) {
 /// The dog stays put for whoever is coming to make a fuss of it.
 pub fn hold_the_dog(w: &mut World) {
     let called = w
-        .crew
-        .iter()
+        .aboard()
         .any(|m| m.job == Job::Pastime(Pastime::Dog) && m.land.is_none());
     if let Some(p) = &mut w.pet
         && called
@@ -602,7 +603,7 @@ pub fn tell(w: &mut World, who: u32, job: Job) {
         Job::Chore(Chore::Sweep) => format!("{name} sweeps the leaves overboard."),
         Job::Chore(Chore::HangOut) => format!("{name} hangs the washing out to dry."),
         Job::Chore(Chore::Nets) => format!("{name} sits down to mend the net."),
-        Job::Pastime(Pastime::Cards) => match opponent(m, &w.crew) {
+        Job::Pastime(Pastime::Cards) => match opponent(m, w.aboard()) {
             Some(o) => format!("{name} sits down to cards with {}.", o.name()),
             None => return,
         },

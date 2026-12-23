@@ -134,5 +134,5 @@ fn the_long_milestones_come_last_and_in_order_of_the_voyage() {
     let at = |n: &str| names.iter().position(|x| *x == n).unwrap();
     assert!(at("A hundred miles down") < at("Two hundred miles down"));
     assert!(at("A whole year afloat") < at("Two whole years afloat"));
-    assert_eq!(names.last(), Some(&"Two whole years afloat"));
+    assert!(at("Two whole years afloat") < at("A passenger seen safely home"));
 }

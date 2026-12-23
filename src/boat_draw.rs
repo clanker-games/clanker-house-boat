@@ -58,6 +58,7 @@ pub fn boat(w: &World, d: &mut DrawList) {
             snowman(w, d, off);
         }
         plans_on_floor(w, d, f, off);
+        crate::fares_draw::on_floor(w, d, f, off);
         crew_on_floor(w, d, f, off);
     }
     // Pieces marked out on a floor the boat does not have yet.
@@ -396,7 +397,7 @@ pub fn lit_windows(w: &World, d: &mut DrawList) {
             && !is(b, c.floor, c.col, c.row + 1)
     }) {
         let at = window_at(b, c);
-        let hidden = w.crew.iter().any(|m| {
+        let hidden = w.aboard().any(|m| {
             let p = m.world(b);
             m.floor + 1 == c.floor && (p.x - at.x - 3.0).abs() < 9.0 && (p.y - at.y).abs() < 10.0
         });
@@ -938,6 +939,7 @@ pub fn room(w: &World, d: &mut DrawList, r: Rect, c: &BoatCell) {
         Room::Stairs => stand("stairs", 0),
         // Neighbors' quilts differ.
         Room::Bed => stand("bed", (c.col * 2 + c.row).rem_euclid(3) as u32),
+        Room::Bunk => stand("bunk", 0),
         Room::Fishing => {
             stand("fishing", 0);
             let t = w.tick as f32 / 60.0;
@@ -1065,7 +1067,15 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
         dog(w, d, pet, off);
     }
     let gathered = |m: &crate::crew::Member| m.job == crate::crew::Job::Gather && m.path.is_empty();
-    let fiddler = w.crew.iter().filter(|m| gathered(m)).map(|m| m.id).min();
+    // A fiddler among the passengers plays before any of the crew does.
+    let fiddler = w
+        .fares
+        .riders
+        .iter()
+        .filter(|r| r.trade == crate::fares::Trade::Fiddler && gathered(&r.m))
+        .map(|r| r.m.id)
+        .min()
+        .or_else(|| w.crew.iter().filter(|m| gathered(m)).map(|m| m.id).min());
     // Cold enough to see your breath: winter mornings and evenings.
     // A steamer close alongside: those on deck wave to it.
     let alongside = w
@@ -1080,7 +1090,8 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
         let (_, hour) = w.clock();
         !(9.0..18.0).contains(&hour)
     };
-    for m in w.crew.iter().filter(|m| m.floor == f) {
+    for m in w.aboard().filter(|m| m.floor == f) {
+        let rider = w.fares.riders.iter().find(|r| r.m.id == m.id);
         // Those listening sway a little to the tune.
         let sway = if gathered(m) && Some(m.id) != fiddler {
             (trig::sin(w.tick as f32 * 0.1 + m.id as f32) * 1.2).round()
@@ -1167,6 +1178,11 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
             d.rect(Rect::new(p.x, p.y - 6.0, 1.0, 1.0), WHITE)
                 .tag("scarf", id);
         }
+        if let Some(r) = rider
+            && !(wet || winter)
+        {
+            crate::fares_draw::wear(d, p, r.trade, id);
+        }
         if wet && !winter {
             // A yellow oilskin hat in the rain: a wide brim, its back flap
             // over the neck, a crown with a crease, and a wet shine on top.
@@ -1225,8 +1241,16 @@ fn crew_on_floor(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
             d.rect(Rect::new(p.x, p.y - 8.0, 1.0, 1.0), WHITE)
                 .tag("party_hat", id);
         }
-        if m.land.is_some() {
+        if m.land.is_some() && rider.is_none() {
             crate::moor::draw_tool(w, d, m, p);
+        }
+        if let Some(r) = rider {
+            crate::fares_draw::luggage(d, r, p);
+        }
+        if let Some(l) = w.fares.in_arms(id)
+            && rider.is_none()
+        {
+            crate::fares_draw::in_arms(w, d, l, p);
         }
         if m.job == crate::crew::Job::Fish && m.path.is_empty() {
             let t = w.tick as f32 / 60.0 + id as f32;

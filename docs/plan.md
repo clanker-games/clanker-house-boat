@@ -220,3 +220,10 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 - The bells without the buzz, beside real ones: "those all still have a little raspy to them left. they are the "deeper / lower" sounding bells that have it", of the made `dawn` and `ship_bell`, old and new. Good: the four real bells, `landmark`, `bought` and a plain tone at 740 Hz. So `dawn.wav` is a tower's bell and `ship_bell.wav` a small bell struck twice, slowed to seven tenths. The made ones had a hum under 450 Hz, 93% of `dawn`; no bell called good has 2% there.
 - Of the game's page with the four recordings in, the umbrella's rain among them: "they all sound good".
 - The four recordings are CC0 and are named in `CREDITS.txt`, which `cargo ship` ships.
+
+### M34. Passengers and parcels
+
+- `src/fares.rs`: offers from the seed at each town, `Rider` (a `Member` marked `guest`, with a trade, a fare and how good the trip has been) and `Load` (a parcel, kept a crate). They ride on the town stops of M31: passengers walk the quay and the plank, the crew carry parcels one at a time over the plank to their crate and back to the chandler's door.
+- A new room, the guest bunk (`Room::Bunk`), a book page, flags on the map, an ask, three milestones, hats and bags, eight parcels drawn in `tools/art/things.txt`.
+- What they do for the boat goes through one place, `World::help` (`crew::Help`), which the next milestones add to.
+- Check: tests/fares.rs (12: something for every quay and never upstream, a whole trip aboard and paid, passengers never working, the ask, both switches, a missed town, what cannot be cleared, every trade, the eggs, the save, the page by tap). `--set start=fares0` is a boat with two bunks just before the first town.

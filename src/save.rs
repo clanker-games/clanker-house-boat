@@ -70,6 +70,9 @@ pub struct Kept {
     pub matches_won: u32,
     #[serde(default)]
     pub purse: crate::towns::Purse,
+    /// The passengers and parcels aboard, and the tallies.
+    #[serde(default)]
+    pub fares: crate::fares::Fares,
     /// The pieces marked out and not yet up.
     #[serde(default)]
     pub plans: Vec<crate::plans::Plan>,
@@ -132,6 +135,7 @@ impl Kept {
                 sell_wait: 0,
                 ..w.purse.clone()
             },
+            fares: w.fares.clone(),
             plans: w.plans.clone(),
             plan_ids: w.plan_ids,
             moor: w.moor,
@@ -171,6 +175,7 @@ impl Kept {
         w.angling = self.angling;
         w.matches_won = self.matches_won;
         w.purse = self.purse;
+        w.fares = self.fares;
         w.plans = self.plans;
         w.plan_ids = self.plan_ids;
         w.moor = self.moor;

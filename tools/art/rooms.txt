@@ -273,6 +273,25 @@ sprite bed 0 0
 .BBBBBBBBBBBBBB.
 ................
 
+# A guest bunk: a bed built in, its curtain drawn back along the top.
+sprite bunk 0 0
+................
+.BBBBBBBBBBBBBB.
+.B87787787787CB.
+.B76676676676CB.
+.BIII34343434CB.
+.BWWI43434343CB.
+.BWWH34343434CB.
+.BWWH43434343CB.
+.BWWH34343434CB.
+.BWWH43434343CB.
+.BIIH22222222CB.
+.BGGG11111111CB.
+.BFFFFFFFFFFFCB.
+.BEEEEooEEEEECB.
+.BBBBBBBBBBBBBB.
+................
+
 # An iron stove: cold with a kettle on, then lit, the fire in two shapes.
 sprite stove 0 0
 ..........xxxx..

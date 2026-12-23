@@ -29,11 +29,10 @@ pub fn marks(w: &World, d: &mut DrawList, f: u8, off: Vec2) {
         let r = b.cell_rect(c.col, c.row);
         let at = |x: f32, y: f32, w: f32, h: f32| Rect::new(r.x + up.x + x, r.y + up.y + y, w, h);
         let id = (c.col * 131 + c.row * 17 + i32::from(f)) as u32;
-        if c.room == Room::Bed {
+        if matches!(c.room, Room::Bed | Room::Bunk) {
             // The blanket thrown back in a heap, till someone makes the bed.
             let abed = w
-                .crew
-                .iter()
+                .aboard()
                 .any(|m| m.job == Job::Sleep && m.path.is_empty() && m.cell() == c.spot());
             if c.dirt > 0 && !abed {
                 d.rect(at(6.0, 3.0, 8.0, 10.0), CLOTH1).tag("unmade", id);
@@ -413,7 +412,7 @@ fn cards(w: &World, d: &mut DrawList, m: &Member, p: Vec2) {
         )
         .tag("cards", id);
     };
-    let Some(o) = opponent(m, &w.crew).filter(|o| o.path.is_empty()) else {
+    let Some(o) = opponent(m, w.aboard()).filter(|o| o.path.is_empty()) else {
         let n = 1 + (m.work / 60) % 8;
         for k in 0..n {
             let (x, y) = ((k % 4) as f32 * 4.0 - 8.0, (k / 4) as f32 * 5.0 + 4.0);

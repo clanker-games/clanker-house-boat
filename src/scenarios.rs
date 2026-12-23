@@ -73,7 +73,7 @@ fn homestead(world: &mut World) {
 /// What a player might mark out on a new voyage before leaving the boat to
 /// itself: more hull, beds, crates and the rest, stairs and a floor over them.
 /// `None` is a floor cell over the deck; the rest go where they fit best.
-const A_PLAYERS_LINE: [Option<Tool>; 36] = {
+const A_PLAYERS_LINE: [Option<Tool>; 39] = {
     use Room::*;
     let h = Some(Tool::Hull);
     [
@@ -95,6 +95,9 @@ const A_PLAYERS_LINE: [Option<Tool>; 36] = {
         Some(Tool::Room(Crate)),
         Some(Tool::Room(Bed)),
         h,
+        h,
+        Some(Tool::Room(Bunk)),
+        Some(Tool::Room(Bunk)),
         h,
         Some(Tool::Room(Planter)),
         Some(Tool::Room(Fishing)),
@@ -204,16 +207,26 @@ pub fn build(world: &mut World, name: &str) {
             world.step_camera_now();
         }
         // The homestead boat a little before the town after landmark number N,
-        // with a few coins to spend: `town0`, `town2` and so on.
-        other if other.starts_with("town") => {
+        // with a few coins to spend: `town0`, `town2` and so on. `fares0` and
+        // the like have two guest bunks and another crate as well.
+        other if other.starts_with("town") || other.starts_with("fares") => {
+            let with_room = other.starts_with("fares");
             world.dog_mile = u32::MAX;
             world.steamer_mile = u32::MAX;
-            let n: u32 = other[4..]
+            let n: u32 = other[if with_room { 5 } else { 4 }..]
                 .parse()
                 .unwrap_or_else(|_| panic!("no scenario named {other}"));
             let town = crate::towns::of(world.river.seed, n)
                 .unwrap_or_else(|| panic!("no town after landmark {n}"));
             homestead(world);
+            if with_room {
+                for col in 12..14 {
+                    put(world, Tool::Hull, 0, col, 3);
+                    put(world, Tool::Hull, 0, col, 4);
+                    put(world, Tool::Room(Room::Bunk), 0, col, 3);
+                }
+                put(world, Tool::Room(Room::Crate), 0, 5, 3);
+            }
             world.idle = world.tuning.camera.idle_helm;
             move_to(world, n + 1);
             let center = world.boat.center();

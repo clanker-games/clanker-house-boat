@@ -44,10 +44,12 @@ pub enum Room {
     ScrapBin,
     Chest,
     Pantry,
+    /// A curtained bunk for a passenger: the crew never sleep in it.
+    Bunk,
 }
 
 impl Room {
-    pub const BUILDABLE: [Room; 16] = [
+    pub const BUILDABLE: [Room; 17] = [
         Room::Crate,
         Room::Woodpile,
         Room::ScrapBin,
@@ -57,6 +59,7 @@ impl Room {
         Room::Fishing,
         Room::Planter,
         Room::Bed,
+        Room::Bunk,
         Room::Stove,
         Room::Workbench,
         Room::Lantern,
@@ -85,6 +88,7 @@ impl Room {
             Room::ScrapBin => "Scrap bin",
             Room::Chest => "Cloth chest",
             Room::Pantry => "Pantry",
+            Room::Bunk => "Guest bunk",
         }
     }
 

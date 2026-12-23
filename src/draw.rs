@@ -75,6 +75,7 @@ pub fn world(w: &World, d: &mut DrawList) {
     crate::wildlife::low(w, d);
     anchor_rope(w, d);
     crate::moor::draw_low(w, d);
+    crate::fares_draw::quays(w, d);
     flotsam(w, d);
     crate::ice::draw(
         &w.ice,
@@ -253,6 +254,9 @@ pub(crate) fn journal(w: &World, d: &mut DrawList) {
         crate::BookPage::Fish => return fish_page(w, d),
         crate::BookPage::Map => return crate::map::draw(w, d, |d, p| book_head(w, d, p)),
         crate::BookPage::Town => return crate::towns_draw::page(w, d, |d, p| book_head(w, d, p)),
+        crate::BookPage::Fares => {
+            return crate::fares_draw::page(w, d, |d, p| book_head(w, d, p));
+        }
         crate::BookPage::Log => {}
     }
     let wide = 420.0;
@@ -273,6 +277,15 @@ pub(crate) fn journal(w: &World, d: &mut DrawList) {
         aboard.push_str(", and Biscuit the dog");
     }
     aboard.push('.');
+    if !w.fares.riders.is_empty() {
+        let guests: Vec<String> = w
+            .fares
+            .riders
+            .iter()
+            .map(|r| format!("{} for {}", r.m.name(), crate::fares::town_name(w, r.to)))
+            .collect();
+        aboard.push_str(&format!(" Riding along: {}.", guests.join(", ")));
+    }
     for part in wrap(&aboard, most) {
         lines.push((part, WHITE));
     }
@@ -386,6 +399,7 @@ fn book_head(w: &World, d: &mut DrawList, panel: Rect) {
             crate::BookPage::Log => "LOG",
             crate::BookPage::Fish => "FISH",
             crate::BookPage::Town => "TOWN",
+            crate::BookPage::Fares => "FARES",
         };
         let on = *page == w.page;
         // An unseen box round the tab, so a tap or click on it turns there.
@@ -407,11 +421,11 @@ fn book_head(w: &World, d: &mut DrawList, panel: Rect) {
             )
             .tag("book_tab", i as u32);
         }
-        x += 8.0 * (name.len() as f32 + 2.0);
+        x += 8.0 * (name.len() as f32 + 1.0) + 4.0;
     }
-    let close = "< > PAGES  {shift} CLOSES";
+    let close = "{shift} CLOSES";
     d.text(
-        vec2(panel.right() - 6.0 - 8.0 * 23.0, panel.y + 4.0),
+        vec2(panel.right() - 6.0 - 8.0 * 12.0, panel.y + 4.0),
         close,
         STONE3,
     )
@@ -494,9 +508,10 @@ pub const BOOK: Color = Color::rgba(26, 28, 44, 246);
 fn crew_panel(w: &World, d: &mut DrawList) {
     d.camera(Vec2::ZERO);
     // Eight rows at most: past that, seven and a line for the rest.
-    let more = w.crew.len().saturating_sub(8);
+    let all = w.aboard().count();
+    let more = all.saturating_sub(8);
     let shown = if more > 0 { 7 } else { 8 };
-    let rows: Vec<_> = w.crew.iter().take(shown).collect();
+    let rows: Vec<_> = w.aboard().take(shown).collect();
     let lines = rows.len() + usize::from(more > 0);
     let wide = 212.0;
     let tall = 13.0 + 11.0 * lines as f32;
@@ -523,10 +538,14 @@ fn crew_panel(w: &World, d: &mut DrawList) {
         d.rect(Rect::new(left + 4.0, y + 2.0, 4.0, 4.0), dot)
             .tag("crew", 1 + k as u32);
         let line = format!("{} {}", m.name(), crate::moor::verb(w, m));
-        d.text(vec2(left + 12.0, y), line, WHITE)
-            .tag("crew", 1 + k as u32);
+        d.text(
+            vec2(left + 12.0, y),
+            line,
+            if m.guest { SAND3 } else { WHITE },
+        )
+        .tag("crew", 1 + k as u32);
     }
-    let rest = w.crew.len() - rows.len();
+    let rest = all - rows.len();
     if rest > 0 {
         let y = top + 13.0 + 11.0 * rows.len() as f32;
         d.text(vec2(left + 12.0, y), format!("and {rest} more"), STONE3)
@@ -2023,8 +2042,7 @@ fn snow(d: &mut DrawList, t: f32, storm: bool) {
 /// few pixels of where they are drawn.
 pub fn crew_under(w: &World, at: Vec2) -> Option<&crate::crew::Member> {
     let shown = w.shown_floor();
-    w.crew
-        .iter()
+    w.aboard()
         .filter(|m| m.floor <= shown)
         .map(|m| (m, (m.world(&w.boat) - at).length()))
         .filter(|(_, d)| *d <= 6.0)
@@ -2059,7 +2077,11 @@ fn crew_card(w: &World, d: &mut DrawList) {
         }
     });
     let mut extra: Vec<(String, Color)> = Vec::new();
-    if m.joined > 0 {
+    if let Some(r) = w.fares.riders.iter().find(|r| r.m.id == m.id) {
+        let to = crate::fares::town_name(w, r.to);
+        extra.push((r.trade.a().to_uppercase(), SAND1));
+        extra.push((format!("BOUND FOR {}", to.to_uppercase()), STONE3));
+    } else if m.joined > 0 {
         let days = w.clock().0.saturating_sub(m.joined);
         let line = match days {
             0 => "JOINED TODAY".to_string(),

@@ -43,6 +43,8 @@ pub enum Why {
     Deck,
     /// Evenings with no lantern to gather round.
     Dark,
+    /// People were left on a quay for want of a guest bunk.
+    Guest,
 }
 
 /// One ask, open until met or past.
@@ -78,6 +80,9 @@ impl Ask {
             Why::Food => format!("{name} asks for another planter: the food runs low."),
             Why::Deck => format!("{name} asks for more hull: there is hardly room to stand."),
             Why::Dark => format!("{name} asks for a lantern for the evenings."),
+            Why::Guest => {
+                format!("{name} asks for a guest bunk: folk on the quays pay for a ride.")
+            }
         }
     }
 
@@ -91,6 +96,7 @@ impl Ask {
             Why::Food => "finds the food low",
             Why::Deck => "has hardly room to stand",
             Why::Dark => "wants light of an evening",
+            Why::Guest => "saw folk left on the quay",
         };
         format!("ASKS: {name} {what}")
     }
@@ -117,6 +123,13 @@ fn holds(w: &World, why: Why) -> bool {
                 < 2
         }
         Why::Dark => b.count(Room::Lantern) == 0 && crew >= 2,
+        // One bunk opens the trade; how many there are is the player's.
+        Why::Guest => {
+            b.count(Room::Bunk) == 0
+                && !w.fares.no_riders
+                && w.fares.left_at > 0
+                && w.tick < w.fares.left_tick + 60 * 150
+        }
     }
 }
 
@@ -138,6 +151,7 @@ fn wanted(w: &World) -> Option<(Why, Tool)> {
     if w.evening() && crew >= 2 {
         out.push((Why::Dark, Tool::Room(Room::Lantern)));
     }
+    out.push((Why::Guest, Tool::Room(Room::Bunk)));
     out.into_iter().find(|&(why, tool)| {
         holds(w, why)
             && !w.asks.iter().any(|a| a.tool == tool)

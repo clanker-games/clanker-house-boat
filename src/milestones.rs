@@ -31,6 +31,9 @@ pub const ALL: &[Milestone] = &[
     ("A wedding on deck", |w| w.wedding.is_some()),
     ("Two hundred miles down", |w| w.miles >= 200),
     ("Two whole years afloat", |w| w.clock().0 > 32),
+    ("A passenger seen safely home", |w| w.fares.carried >= 1),
+    ("Ten parcels delivered", |w| w.fares.delivered >= 10),
+    ("Twenty-five passengers", |w| w.fares.carried >= 25),
 ];
 
 /// The milestones reached, as bits of `ALL`.
