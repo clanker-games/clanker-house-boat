@@ -823,7 +823,7 @@ pub fn step_stop(
         };
         match m.trip {
             Trip::Back => {
-                if crate::moor::walk(&mut at, moor.landing, speed) {
+                if crate::moor::walk_ashore(&w.river, &mut at, moor.landing, speed) {
                     m.trip = Trip::Up;
                 }
                 m.land = Some(at);

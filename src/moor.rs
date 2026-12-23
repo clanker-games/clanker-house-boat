@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use crate::boat::{Boat, CELL, Room};
 use crate::crew::{Job, Member, Trip};
 use crate::flotsam::Popup;
+use crate::river::River;
 use crate::shore::{Growth, Patch, TREES};
 use crate::stores::{self, Good, Stores};
 use crate::towns::{self, Town};
@@ -670,7 +671,7 @@ fn step_in_town(w: &mut World, i: usize, t: &Town, speed: f32, events: &mut Vec<
             }
         }
         Trip::Out => {
-            if walk(&mut at, goal, speed) {
+            if walk_ashore(&w.river, &mut at, goal, speed) {
                 c.trip = Trip::Work;
                 c.work = 0;
             }
@@ -705,7 +706,7 @@ fn step_in_town(w: &mut World, i: usize, t: &Town, speed: f32, events: &mut Vec<
             }
         }
         Trip::Back => {
-            if walk(&mut at, moor.landing, speed) {
+            if walk_ashore(&w.river, &mut at, moor.landing, speed) {
                 c.trip = Trip::Up;
             }
         }
@@ -735,6 +736,31 @@ pub fn walk(at: &mut Vec2, to: Vec2, speed: f32) -> bool {
         *at += d * (speed / len);
         false
     }
+}
+
+/// How far from the water's edge folk walk along a bank, px.
+const DRY: f32 = 5.0;
+
+/// Moves `at` toward `to` over land, as `walk` does, and keeps to the bank
+/// where the river bends in between, but for the last few steps.
+pub fn walk_ashore(river: &River, at: &mut Vec2, to: Vec2, speed: f32) -> bool {
+    if walk(at, to, speed) {
+        return true;
+    }
+    if at.distance(to) < DRY + 3.0 || river.dry_distance(at.x, at.y) >= DRY {
+        return false;
+    }
+    let mid = river.center(at.x);
+    let side = if at.y < mid { -1.0 } else { 1.0 };
+    let (island, half) = (river.island_half(at.x), river.half_width(at.x));
+    // An island's bank or the river's own, whichever they are nearer.
+    let dry = if (at.y - mid).abs() * 2.0 < island + half && island > DRY {
+        mid + side * (island - DRY)
+    } else {
+        mid + side * (half + DRY)
+    };
+    at.y += (dry - at.y).clamp(-2.5 * speed, 2.5 * speed);
+    false
 }
 
 /// One step of someone on the way ashore, on the bank or on the way back.
@@ -775,7 +801,7 @@ fn step_ashore(w: &mut World, i: usize, speed: f32, events: &mut Vec<Event>) {
             }
         }
         Trip::Out => {
-            if walk(&mut at, moor.work_spot(c.id), speed) {
+            if walk_ashore(&w.river, &mut at, moor.work_spot(c.id), speed) {
                 c.trip = Trip::Work;
                 c.work = 0;
             }
@@ -809,7 +835,7 @@ fn step_ashore(w: &mut World, i: usize, speed: f32, events: &mut Vec<Event>) {
             }
         }
         Trip::Back => {
-            if walk(&mut at, moor.landing, speed) {
+            if walk_ashore(&w.river, &mut at, moor.landing, speed) {
                 c.trip = Trip::Up;
             }
         }

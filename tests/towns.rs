@@ -489,3 +489,43 @@ fn a_town_come_to_by_night_is_waited_for_when_the_last_was_missed() {
     assert!((6.0..20.0).contains(&w.clock().1), "left {:?}", w.clock());
     assert!(events.iter().any(|e| matches!(e, Event::Sold { .. })));
 }
+
+#[test]
+fn folk_ashore_keep_to_the_bank_where_the_river_bends() {
+    use house_boat::crew::Trip;
+    let (mut steps, mut wet) = (0u32, 0u32);
+    for seed in 1..=6 {
+        for town in ["town2", "fares4", "fares8", "fares10"] {
+            let mut t = Tuning {
+                start: town.into(),
+                ..Tuning::default()
+            };
+            t.day.weather = "clear".into();
+            let mut w = World::new(seed, t);
+            let mut events = Vec::new();
+            for _ in 0..5000 {
+                w.step(&Input::NONE, &mut events);
+                if w.moor.is_none() {
+                    continue;
+                }
+                let folk = w.crew.iter().chain(w.fares.riders.iter().map(|r| &r.m));
+                for m in folk {
+                    // On the bank, off the plank.
+                    let (Some(at), Trip::Out | Trip::Back) = (m.land, m.trip) else {
+                        continue;
+                    };
+                    steps += 1;
+                    let dry = w.river.dry_distance(at.x, at.y);
+                    assert!(
+                        dry > -9.0,
+                        "seed {seed} {town}: {} is {dry} from the bank at {at:?}",
+                        m.name()
+                    );
+                    wet += u32::from(dry < 0.0);
+                }
+            }
+        }
+    }
+    assert!(steps > 10_000, "only {steps} steps ashore");
+    assert!(wet * 50 < steps, "{wet} of {steps} steps in the water");
+}
