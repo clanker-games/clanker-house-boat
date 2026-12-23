@@ -165,7 +165,8 @@ pub fn new_knack(crew: &[Member], h: u32) -> Skill {
 
 /// How much `m` gets done at `s`, in hundredths of what a beginner does.
 pub fn pace(m: &Member, s: Skill) -> u32 {
-    100 + QUICKER * u32::from(m.skills.level(s))
+    let glad = if m.glad > 0 { crate::wishes::SPRING } else { 0 };
+    100 + QUICKER * u32::from(m.skills.level(s)) + glad
 }
 
 /// What more a friend at their side gives, in hundredths.

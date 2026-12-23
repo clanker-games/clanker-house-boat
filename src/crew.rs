@@ -166,6 +166,13 @@ pub struct Member {
     /// What they take to by nature; `None` in a save from before it was kept.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub knack: Option<Skill>,
+    /// Steps left of being glad that a wish came true.
+    #[serde(default, skip_serializing_if = "none_left")]
+    pub glad: u32,
+}
+
+fn none_left(n: &u32) -> bool {
+    *n == 0
 }
 
 fn is_false(b: &bool) -> bool {
@@ -1376,6 +1383,7 @@ pub fn new_member(id: u32, name: u8, look: u32, boat: &Boat) -> Member {
         fed: None,
         pot: 0,
         knack: None,
+        glad: 0,
     }
 }
 

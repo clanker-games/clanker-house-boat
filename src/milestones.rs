@@ -51,6 +51,8 @@ pub const ALL: &[Milestone] = &[
     ("A cat aboard", |w| {
         w.cat.as_ref().is_some_and(|c| c.land.is_none())
     }),
+    ("A wish come true", |w| w.wishes.granted >= 1),
+    ("Ten wishes come true", |w| w.wishes.granted >= 10),
     ("A letter from an old passenger", |w| w.friends.came >= 1),
     ("An old passenger back aboard", |w| w.friends.back >= 1),
     ("A passenger who stayed for good", |w| w.friends.stayed >= 1),

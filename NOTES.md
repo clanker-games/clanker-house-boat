@@ -22,6 +22,7 @@ v0.3, dated today, and commits nothing. -->
 - Old passengers: after a good trip they write, and a letter from them waits at a town further down, now and then with something in it. It is read out by the lantern that evening. Later they turn up on a quay again, and one who comes back to a boat with a bed free may ask to stay, as one of the crew.
 - A cat: one walks up the plank at a town and stays. It sleeps on beds, crates and people's feet, sits by whoever is fishing in the hope of the smallest one, joins them at the lantern, and creeps up on the gull.
 - Four new pieces, built from plans that the towns' shipwrights sell: a HEN COOP, whose two hens scratch about the deck and lay every morning; a BOOKSHELF to read by and learn from; a BATH to soak in, best beside a stove; and a FLOWER BOX, which makes the days lighter, with butterflies. The build bar shows them with a question mark until you have the plans, and says which town sells them next.
+- Wishes: each of the crew would love something, one thing at a time: a bed away from the noise, a bath, a bowl of a dish nobody has cooked yet, a pike on their own line, a friend. It shows in a thought over them now and then, on their card and on the CREW page. When it comes true they are glad for three days and work a little quicker. Nobody minds waiting.
 
 ## Interface
 

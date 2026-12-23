@@ -161,9 +161,9 @@ fn talk(w: &World, d: &mut DrawList, m: &Member, o: &Member) {
 
 pub const WIDE: f32 = 440.0;
 /// The height of each of the crew on the page.
-const ROW: f32 = 28.0;
+const ROW: f32 = 38.0;
 /// The most the page shows at once; up and down for the rest.
-const SHOWN: usize = 8;
+const SHOWN: usize = 7;
 /// Where the skills start, and how wide each column is.
 const LEFT: f32 = 100.0;
 const COL: f32 = 48.0;
@@ -261,6 +261,13 @@ pub fn page(w: &World, d: &mut DrawList, head: impl Fn(&mut DrawList, Rect)) {
             d.text(vec2(x, y + 12.0), names.join(" "), STONE3)
                 .tag("crew_friends", id);
         }
+        let (line, color) = match w.wishes.of(m.id) {
+            Some(wish) => (format!("would love {}", wish.words(w)), BLOOM1),
+            None if m.glad > 0 => ("glad: a wish came true".to_string(), FIRE2),
+            None => (String::new(), STONE3),
+        };
+        d.text(vec2(p.x + 22.0, y + 23.0), line, color)
+            .tag("crew_wish", id);
     }
     let foot = if w.crew.len() > SHOWN {
         "THE LINE IS WHAT THEY TAKE TO.  UP AND DOWN FOR MORE"

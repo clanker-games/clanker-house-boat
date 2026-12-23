@@ -56,6 +56,7 @@ pub mod traffic;
 pub mod weather;
 pub mod wedding;
 pub mod wildlife;
+pub mod wishes;
 
 use landmarks::Landmark;
 
@@ -318,6 +319,10 @@ pub enum Event {
     },
     /// One of the crew came back from a town with a letter, or read one out.
     Post {
+        who: u32,
+    },
+    /// A wish of one of the crew has come true.
+    Wished {
         who: u32,
     },
     /// The cat has come aboard.
@@ -596,6 +601,9 @@ pub struct World {
     /// Old passengers, and their letters.
     #[serde(default)]
     pub friends: friends::Friends,
+    /// What each of the crew would love.
+    #[serde(default)]
+    pub wishes: wishes::Wishes,
     /// The larder, the recipes and the pot on the stove.
     #[serde(default)]
     pub kitchen: cooking::Kitchen,
@@ -1977,6 +1985,7 @@ impl World {
         }
         friends::step(self, events);
         growth::step(self, events);
+        wishes::step(self, events);
         cooking::step(self);
         pairs::step(self, events);
         wedding::step(self, events);
@@ -2308,6 +2317,7 @@ impl World {
         for (who, name, let_go) in fished {
             let (kind, lb, line) = fish::crew_catch(self, who, &name);
             cat::caught(self, who);
+            wishes::caught(self, who, kind, events);
             if let Some(mut line) = line {
                 if let_go {
                     line.push_str(" It went back: the larder is full.");
@@ -2720,6 +2730,7 @@ impl Game for World {
             landed_sound: 0,
             growth: growth::Growth::default(),
             friends: friends::Friends::default(),
+            wishes: wishes::Wishes::default(),
             kitchen: cooking::Kitchen::default(),
             pairs: None,
             wedding: None,
@@ -2861,7 +2872,7 @@ impl Game for World {
             | Event::Read { .. }
             | Event::Tune { .. } => return None,
             Event::Post { .. } => "picked",
-            Event::Cat { .. } => "joined",
+            Event::Cat { .. } | Event::Wished { .. } => "joined",
         })
     }
 

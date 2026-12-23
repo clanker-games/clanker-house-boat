@@ -105,6 +105,7 @@ pub fn world(w: &World, d: &mut DrawList) {
     weather(w, d);
     // The crew's asks over the dark and the rain, so they are seen.
     crate::growth_draw::over(w, d);
+    crate::wishes::draw(w, d);
     crate::friends::draw(w, d);
     crate::asks::draw(w, d);
     d.camera(cam);
@@ -1945,8 +1946,17 @@ pub fn build_bar(w: &World, d: &mut DrawList) {
                 "waits in line: the crew fetch what it lacks".to_string(),
                 FIRE1,
             ),
-            None => crate::pairs_draw::line(w, &planned)
-                .unwrap_or_else(|| (tool.about(f).to_string(), STONE3)),
+            None => {
+                let wished = w.wishes.open.iter().find(
+                    |o| matches!((o.wish, tool), (crate::wishes::Wish::Piece(a), Tool::Room(b)) if a == b),
+                );
+                let who = wished.and_then(|o| w.member(o.who));
+                match who.filter(|_| !crate::pairs_draw::makes(w, &planned)) {
+                    Some(m) => (format!("{} would love one aboard", m.name()), BLOOM1),
+                    None => crate::pairs_draw::line(w, &planned)
+                        .unwrap_or_else(|| (tool.about(f).to_string(), STONE3)),
+                }
+            }
         },
     };
     d.text(vec2(x + 4.0, y), line, color).tag("hud", 10);
@@ -2173,6 +2183,15 @@ fn crew_card(w: &World, d: &mut DrawList) {
         && let Some((o, _)) = friends.first()
     {
         extra.push((format!("FRIENDS WITH {}", o.name().to_uppercase()), STONE3));
+    }
+    if let Some(wish) = w.wishes.of(m.id) {
+        extra.push((
+            format!("WOULD LOVE {}", wish.words(w).to_uppercase()),
+            BLOOM1,
+        ));
+    }
+    if m.glad > 0 {
+        extra.push(("GLAD: A WISH CAME TRUE".to_string(), FIRE2));
     }
     if crate::birthday::today(w, m) {
         extra.push(("BIRTHDAY TODAY".to_string(), FIRE1));

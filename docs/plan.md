@@ -271,3 +271,10 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 - `src/comforts.rs`: four pieces whose plans a town's shipwright sells (`Ware::Plans`, a ninth row on the TOWN page, 60 to 140 coins; all four within any four towns). The hen coop has two eggs by half past six, which one of the crew fetches (`Chore::Eggs`), and two hens about the deck. The bookshelf draws whoever reads, who gets better at what they take to. The bath is a pastime that rests (`Pastime::Bath`). Up to three flower boxes make everyone tire 5% more slowly each and please passengers. Three more pairs: a bath by a stove, a shelf by a lantern, a planter by flowers.
 - The build bar has 24 narrower slots; a piece with no plans yet is dimmed with a question mark, and its line names the next town that has them.
 - Check: tests/comforts.rs (7); idle runs of 1.5 hours from `start=comforts`: a bath or two a day, eggs most mornings, fish and tunes as before.
+
+### M42. Wishes
+
+- `src/wishes.rs`: once a day, at eight, one of the crew who has none makes a wish (`Wish`, ten kinds: a quiet bed, a night upstairs, a piece the boat lacks, a fish, a dish, a friend, a skill, company, fireworks, paint), drawn from what the boat has not got. It gives way to another after nine days. One that comes true makes them glad for three days (`Member::glad`, a tenth quicker) and they rest two days before the next.
+- Shown in a thought over them, on their card, on the CREW page (rows of 38 pixels, seven at a time) and in the build bar's line for a piece somebody would love.
+- An idle boat sees two or three come true in three hours; the rest are for the player.
+- Check: tests/wishes.rs (6).
