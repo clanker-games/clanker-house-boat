@@ -660,6 +660,7 @@ fn step_in_town(w: &mut World, i: usize, t: &Town, speed: f32, events: &mut Vec<
             if walk(&mut at, deck, speed) {
                 c.land = Some(at);
                 board(w, i, Some(moor.landing));
+                crate::friends::post(w, i, t, events);
                 return;
             }
         }
@@ -959,6 +960,15 @@ pub fn verb(w: &World, m: &Member) -> &'static str {
             Some(_) => "coming aboard",
             None if w.fares.in_arms(m.id).is_some() => "carrying a parcel",
             None => "in town",
+        };
+    }
+    if let Some((who, _)) = w.friends.reader
+        && m.job == Job::Gather
+    {
+        return if who == m.id {
+            "reading a letter"
+        } else {
+            "hearing a letter"
         };
     }
     if crate::chores::opponent(m, w.aboard()).is_some() {

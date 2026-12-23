@@ -141,6 +141,7 @@ After mile 13 the landmarks come round again, spaced wider, with small changes.
 - By day at the quay they come aboard by themselves, as goods are sold by themselves: the player's say is how many bunks and crates there are, and two switches on the FARES page. The helm ties up for a town where someone gets off or on, even with nothing to sell, and by night only to land someone.
 - A ride pays 8 coins and 4 a mile, a parcel 5 and 2.2, half as much for each mile past the eighth. A good trip (a bunk at night, tunes, pastimes, sights, a clean deck, food) adds a tip of up to half. A town missed is only the next one on: the fare is paid with no tip, a parcel pays two thirds.
 - Passengers live aboard as crew do but never work. Each has a trade that helps while they are along: fiddler, cook, angler, carpenter, gardener, doctor, painter, sailor, teacher, merchant. Of the parcels, hens lay an egg a morning and bees help the planters.
+- One who had a good trip writes. The letter waits at a town further down, now and then with a gift, and is read out by the lantern. Later they come for another ride, and one who came back may stay for good, if a crew bed stands free.
 
 ## Fishing
 
@@ -199,5 +200,6 @@ Slots (3). The game saves at each dawn and after each landmark. A save keeps the
 | Who does what? | The best at it, mostly: the others leave it to them while they are free, and do it anyway when they are not. The player is not asked to assign work. |
 | Does the player cook? (2026-12-23) | No, the crew do, as they do all upkeep. The player builds stoves and tables, buys recipes, and may ask for a dish. |
 | Can cooking go wrong or run the food out? | No. A potful takes no more food than eating plain, nothing burns, and leftovers go back in the larder. |
+| May a passenger join the crew? (2026-12-23) | Yes, one who came back a second time and liked it, if the player has built a bed that stands free, and never past eight aboard. The crew do not grow without a bed, as before. |
 | Must pairs share an edge? (2026-12-23) | No, a corner will do: pieces that cannot be walked over would wall in the deck otherwise. |
 | Does a noisy bed cost anything? | No. It rests as beds always have; a quiet one rests better. |

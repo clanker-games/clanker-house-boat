@@ -19,6 +19,7 @@ v0.3, dated today, and commits nothing. -->
 - Twelve dishes, three known from the start. Towns sell recipes, a cook who rides along shows the crew one, and a crew member who gets good at the stove works out a few of their own.
 - A new piece, the TABLE: the crew eat round it.
 - Rooms that work together: nine pairs of pieces do more side by side than apart. A stove beside a table cooks for two more, a planter beside a barrel grows faster, a guest bunk beside a lantern earns bigger tips, and a bed well away from the noise rests whoever sleeps in it better.
+- Old passengers: after a good trip they write, and a letter from them waits at a town further down, now and then with something in it. It is read out by the lantern that evening. Later they turn up on a quay again, and one who comes back to a boat with a bed free may ask to stay, as one of the crew.
 
 ## Interface
 

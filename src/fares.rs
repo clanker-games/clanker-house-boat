@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::boat::Room;
 use crate::crew::{self, Job, Member, Spot, Trip};
+use crate::friends;
 use crate::moor::Mooring;
 use crate::river::{MILE, hash};
 use crate::stores::Good;
@@ -24,6 +25,9 @@ use crate::{Event, World};
 
 /// The ids of passengers start here, clear of the crew's.
 pub const FIRST_ID: u32 = 100_000;
+
+/// The names of the crew who came as passengers start here.
+pub const FROM_GUESTS: u8 = 100;
 
 /// What passengers are called.
 pub const GUESTS: [&str; 24] = [
@@ -428,10 +432,12 @@ pub fn free_crates(w: &World) -> Vec<Spot> {
 
 /// What still waits at town `n`.
 pub fn waiting(w: &World, n: u32) -> Vec<Offer> {
-    offers(w.river.seed, n)
+    let mut left: Vec<Offer> = offers(w.river.seed, n)
         .into_iter()
         .filter(|o| !w.fares.taken.contains(&o.id))
-        .collect()
+        .collect();
+    friends::on_quay(w, n, &mut left);
+    left
 }
 
 fn next_rider(w: &World, n: u32) -> Option<Offer> {
@@ -676,6 +682,15 @@ pub fn step_stop(
         if r.stage != Stage::Aboard || r.to > t.n {
             continue;
         }
+        if friends::stays(w, k) {
+            let r = &w.fares.riders[k];
+            let (fare, at) = (r.fare, r.m.world(&w.boat));
+            paid(w, fare, at);
+            friends::stay(w, k, t.name, events);
+            // The rest have their turn on the next step.
+            break;
+        }
+        let r = &w.fares.riders[k];
         let path = crew::walk_over(&w.boat, r.m.cell(), |s| s == plank).unwrap_or_default();
         let r = &mut w.fares.riders[k];
         r.stage = Stage::Going;
@@ -692,6 +707,8 @@ pub fn step_stop(
         && let What::Rider { trade, name, look } = o.what
     {
         take(w, o.id);
+        let old = w.friends.knows(name, look);
+        friends::boards(w, name, look);
         let mut m = crew::new_member(FIRST_ID + o.id, name, look, &w.boat);
         m.guest = true;
         m.joined = w.clock().0;
@@ -705,7 +722,8 @@ pub fn step_stop(
             to: o.to,
             fare: o.pays,
             stage: Stage::Coming,
-            joy: 0.3,
+            // They know what to look forward to.
+            joy: if old { 0.5 } else { 0.3 },
             late: false,
             m,
         });
@@ -739,13 +757,22 @@ pub fn step_stop(
                     m.trip = Trip::Off;
                     r.stage = Stage::Aboard;
                     let (who, name) = (r.m.id, r.m.name());
+                    let (num, look) = (r.m.name, r.m.look);
                     let (trade, to, fare) = (r.trade, r.to, r.fare);
                     let to = town_name(w, to);
                     events.push(Event::Boarded { who });
-                    w.say(format!(
-                        "{name}, {}, comes aboard for {to}: {fare} coins there.",
-                        trade.a()
-                    ));
+                    if w.friends.knows(num, look) {
+                        w.friends.back += 1;
+                        w.say(format!(
+                            "{name} the {} is back! For {to} this time: {fare} coins there.",
+                            trade.name()
+                        ));
+                    } else {
+                        w.say(format!(
+                            "{name}, {}, comes aboard for {to}: {fare} coins there.",
+                            trade.a()
+                        ));
+                    }
                 } else {
                     m.land = Some(at);
                 }
@@ -766,6 +793,7 @@ pub fn step_stop(
         paid(w, r.fare + tip, at);
         events.push(Event::SetDown { fare: r.fare, tip });
         w.say(thanks(&r, t.name, tip));
+        friends::set_down(w, &r, t);
         let side = if r.m.look.is_multiple_of(2) {
             -1.0
         } else {

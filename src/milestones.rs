@@ -48,6 +48,9 @@ pub const ALL: &[Milestone] = &[
     ("Six kinds of rooms that work together", |w| {
         w.pairs.is_some_and(|k| k.count_ones() >= 6)
     }),
+    ("A letter from an old passenger", |w| w.friends.came >= 1),
+    ("An old passenger back aboard", |w| w.friends.back >= 1),
+    ("A passenger who stayed for good", |w| w.friends.stayed >= 1),
 ];
 
 /// The milestones reached, as bits of `ALL`.

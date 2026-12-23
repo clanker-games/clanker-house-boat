@@ -26,6 +26,7 @@ pub mod figure_draw;
 pub mod fish;
 pub mod flotsam;
 pub mod forks;
+pub mod friends;
 pub mod growth;
 pub mod growth_draw;
 pub mod gull;
@@ -198,19 +199,38 @@ pub struct LogLine {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Event {
     /// A gull settled on the boat, crying once.
-    Gull { x: f32, y: f32 },
+    Gull {
+        x: f32,
+        y: f32,
+    },
     /// A passenger came aboard at a town.
-    Boarded { who: u32 },
+    Boarded {
+        who: u32,
+    },
     /// A passenger got off at their town and paid.
-    SetDown { fare: u32, tip: u32 },
+    SetDown {
+        fare: u32,
+        tip: u32,
+    },
     /// One of the crew took up a parcel on a quay.
-    Loaded { x: f32, y: f32 },
+    Loaded {
+        x: f32,
+        y: f32,
+    },
     /// Two rooms work together that did not before.
-    Paired { x: f32, y: f32 },
+    Paired {
+        x: f32,
+        y: f32,
+    },
     /// A potful is ready.
-    Cooked { who: u32, dish: cooking::Dish },
+    Cooked {
+        who: u32,
+        dish: cooking::Dish,
+    },
     /// The crew learned to make a dish.
-    Recipe { dish: cooking::Dish },
+    Recipe {
+        dish: cooking::Dish,
+    },
     /// One of the crew got better at something.
     Grew {
         who: u32,
@@ -218,60 +238,114 @@ pub enum Event {
         level: u8,
     },
     /// Two of the crew became friends, or close friends.
-    Friends { a: u32, b: u32 },
+    Friends {
+        a: u32,
+        b: u32,
+    },
     /// A hen aboard laid an egg.
-    Egg { x: f32, y: f32 },
+    Egg {
+        x: f32,
+        y: f32,
+    },
     /// A parcel was handed in at its town and paid for.
-    HandedIn { coins: u32 },
+    HandedIn {
+        coins: u32,
+    },
     /// Two of the crew were wed on deck.
     Wedding,
     /// It is the birthday of one of the crew.
     Birthday,
     /// The voyage reached milestone `n` of `milestones::ALL`.
-    Milestone { n: u32 },
+    Milestone {
+        n: u32,
+    },
     /// The boat reached landmark number `n`.
-    Landmark { n: u32, kind: landmarks::Landmark },
+    Landmark {
+        n: u32,
+        kind: landmarks::Landmark,
+    },
     /// The crew traded at the market.
-    Traded { gave: Good, got: Good },
+    Traded {
+        gave: Good,
+        got: Good,
+    },
     /// The lock filled and its gates opened.
-    LockOpened { n: u32 },
+    LockOpened {
+        n: u32,
+    },
     /// The lighthouse keeper's gift came aboard.
     Gift,
     /// Something found halfway down a way round an island came aboard.
-    Found { way: forks::Way },
+    Found {
+        way: forks::Way,
+    },
     /// The market's angling match ended, won or not.
-    MatchOver { won: bool },
+    MatchOver {
+        won: bool,
+    },
     /// The boat came alongside a town's quay; the bell rings if it has one.
-    Town { n: u32, bell: bool },
+    Town {
+        n: u32,
+        bell: bool,
+    },
     /// The crew sold goods at a town's quay for coins, or bought what ran low.
-    Sold { coins: u32 },
+    Sold {
+        coins: u32,
+    },
     /// A look for the boat was bought, or a paint put back on; or a fitting,
     /// a supper or fireworks.
     Bought,
     /// A box of fireworks went up from the deck.
     Fireworks,
     /// A keeper took a toll, or waved the boat through without one.
-    Toll { paid: bool },
+    Toll {
+        paid: bool,
+    },
     /// The crew bought `n` of a good at a quay because it ran low.
-    Restocked { good: Good, n: u32 },
+    Restocked {
+        good: Good,
+        n: u32,
+    },
     /// Thunder after a flash of lightning.
-    Thunder { near: bool },
+    Thunder {
+        near: bool,
+    },
     /// Someone struck up a tune of an evening.
-    Tune { who: u32 },
+    Tune {
+        who: u32,
+    },
+    /// One of the crew came back from a town with a letter, or read one out.
+    Post {
+        who: u32,
+    },
+    Read {
+        who: u32,
+    },
     /// A dog came aboard.
     Dog,
     /// The anchor went down, or came up.
-    Anchor { down: bool },
+    Anchor {
+        down: bool,
+    },
     /// Everyone turned in at anchor and slept till dawn.
     Slept,
     /// The rope ferry crossed and the boat went on.
-    FerryCrossed { n: u32 },
+    FerryCrossed {
+        n: u32,
+    },
     /// The lantern festival cheered the crew.
     Festival,
     /// A paddle steamer overtook the boat and sounded its whistle.
-    Steamer { x: f32, y: f32 },
+    Steamer {
+        x: f32,
+        y: f32,
+    },
     /// The boat tied up at the bank (`tied`), or cast off again.
-    Moored { tied: bool, x: f32, y: f32 },
+    Moored {
+        tied: bool,
+        x: f32,
+        y: f32,
+    },
     /// Ashore, the crew picked a handful of berries, chopped a log or cut an
     /// armful of reeds.
     Picked {
@@ -280,7 +354,10 @@ pub enum Event {
         y: f32,
     },
     /// An ice floe ground along the hull and a cell sprang a leak.
-    Iced { x: f32, y: f32 },
+    Iced {
+        x: f32,
+        y: f32,
+    },
     /// The hull hit a bank or a rock and a cell sprang a leak.
     Knocked {
         col: i32,
@@ -290,9 +367,13 @@ pub enum Event {
         y: f32,
     },
     /// The boat passed a mile.
-    Mile { mile: u32 },
+    Mile {
+        mile: u32,
+    },
     /// A hook was thrown at a floating thing.
-    Hooked { item: u32 },
+    Hooked {
+        item: u32,
+    },
     /// A floating thing came aboard.
     Landed {
         kind: Kind,
@@ -308,15 +389,26 @@ pub enum Event {
         quiet: bool,
     },
     /// A crew member caught a fish.
-    Fish { who: u32 },
+    Fish {
+        who: u32,
+    },
     /// The rod was cast.
     Cast,
     /// The float landed on the water.
-    Plop { x: f32, y: f32 },
+    Plop {
+        x: f32,
+        y: f32,
+    },
     /// A fish took the float under: strike now.
-    Bite { x: f32, y: f32 },
+    Bite {
+        x: f32,
+        y: f32,
+    },
     /// The hooked fish made a run.
-    Run { x: f32, y: f32 },
+    Run {
+        x: f32,
+        y: f32,
+    },
     /// The line snapped.
     Snapped,
     /// Something was reeled in, or a crew member's catch made the book.
@@ -327,19 +419,38 @@ pub enum Event {
         by_rod: bool,
     },
     /// A crew member fixed a point of leak.
-    Repaired { who: u32 },
+    Repaired {
+        who: u32,
+    },
     /// A crew member picked a planter.
-    Harvested { who: u32 },
+    Harvested {
+        who: u32,
+    },
     /// A crew member finished a chore; for boards, each one.
-    Chore { who: u32, chore: chores::Chore },
+    Chore {
+        who: u32,
+        chore: chores::Chore,
+    },
     /// A stroke of the mop, or of the broom.
-    Rubbed { mop: bool, x: f32, y: f32 },
+    Rubbed {
+        mop: bool,
+        x: f32,
+        y: f32,
+    },
     /// A crew member began a pastime.
-    Pastime { who: u32, pastime: chores::Pastime },
+    Pastime {
+        who: u32,
+        pastime: chores::Pastime,
+    },
     /// A new crew member came aboard.
-    Joined { who: u32 },
+    Joined {
+        who: u32,
+    },
     /// A new day began, with its weather.
-    Dawn { day: u32, weather: Weather },
+    Dawn {
+        day: u32,
+        weather: Weather,
+    },
     /// A piece was built, by the player or by the crew's own plan.
     Built {
         tool: Tool,
@@ -357,13 +468,25 @@ pub enum Event {
         by_crew: bool,
     },
     /// A crew member set down goods at a piece marked out.
-    Delivered { x: f32, y: f32 },
+    Delivered {
+        x: f32,
+        y: f32,
+    },
     /// A hammer blow on a piece going up.
-    Hammered { x: f32, y: f32 },
+    Hammered {
+        x: f32,
+        y: f32,
+    },
     /// A build was refused.
-    Refused { reason: Refusal },
+    Refused {
+        reason: Refusal,
+    },
     /// A room was cleared back to deck.
-    Cleared { floor: u8, col: i32, row: i32 },
+    Cleared {
+        floor: u8,
+        col: i32,
+        row: i32,
+    },
 }
 
 /// The whole state of the game.
@@ -460,6 +583,9 @@ pub struct World {
     /// How the crew get on with each other, and what they have just learned.
     #[serde(default)]
     pub growth: growth::Growth,
+    /// Old passengers, and their letters.
+    #[serde(default)]
+    pub friends: friends::Friends,
     /// The larder, the recipes and the pot on the stove.
     #[serde(default)]
     pub kitchen: cooking::Kitchen,
@@ -1057,8 +1183,9 @@ impl World {
             }
         }
         if self.page == BookPage::Log {
-            // Up and down page through the notes found in bottles.
-            let found = (self.notes as usize).min(flotsam::NOTES.len()) as u32;
+            // Up and down page through the letters and the notes found in
+            // bottles.
+            let found = draw::to_read(self) as u32;
             if pressed.down {
                 self.journal_skip = (self.journal_skip + 1).min(found.saturating_sub(1));
             }
@@ -1833,6 +1960,7 @@ impl World {
             self.miles = mile;
             events.push(Event::Mile { mile });
         }
+        friends::step(self, events);
         growth::step(self, events);
         cooking::step(self);
         pairs::step(self, events);
@@ -2560,6 +2688,7 @@ impl Game for World {
             milestones: None,
             landed_sound: 0,
             growth: growth::Growth::default(),
+            friends: friends::Friends::default(),
             kitchen: cooking::Kitchen::default(),
             pairs: None,
             wedding: None,
@@ -2698,7 +2827,9 @@ impl Game for World {
             | Event::Harvested { .. }
             | Event::Chore { .. }
             | Event::Pastime { .. }
+            | Event::Read { .. }
             | Event::Tune { .. } => return None,
+            Event::Post { .. } => "picked",
         })
     }
 

@@ -110,7 +110,8 @@ impl Job {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Member {
     pub id: u32,
-    /// An index into `NAMES`.
+    /// An index into `NAMES`, or from `fares::FROM_GUESTS` on into the
+    /// passengers' names.
     pub name: u8,
     /// Picks the colors of their hair and shirt.
     pub look: u32,
@@ -175,6 +176,11 @@ impl Member {
     pub fn name(&self) -> &'static str {
         if self.guest {
             return crate::fares::GUESTS[self.name as usize % crate::fares::GUESTS.len()];
+        }
+        // Someone who came for a ride and stayed keeps their own name.
+        if self.name >= crate::fares::FROM_GUESTS {
+            let k = (self.name - crate::fares::FROM_GUESTS) as usize;
+            return crate::fares::GUESTS[k % crate::fares::GUESTS.len()];
         }
         NAMES[self.name as usize % NAMES.len()]
     }

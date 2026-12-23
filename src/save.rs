@@ -76,6 +76,8 @@ pub struct Kept {
     #[serde(default)]
     pub growth: crate::growth::Growth,
     #[serde(default)]
+    pub friends: crate::friends::Friends,
+    #[serde(default)]
     pub kitchen: crate::cooking::Kitchen,
     #[serde(default)]
     pub pairs: Option<u32>,
@@ -143,6 +145,7 @@ impl Kept {
             },
             fares: w.fares.clone(),
             growth: w.growth.clone(),
+            friends: w.friends.clone(),
             kitchen: w.kitchen.clone(),
             pairs: w.pairs,
             plans: w.plans.clone(),
@@ -186,6 +189,7 @@ impl Kept {
         w.purse = self.purse;
         w.fares = self.fares;
         w.growth = self.growth;
+        w.friends = self.friends;
         w.kitchen = self.kitchen;
         w.pairs = self.pairs;
         w.plans = self.plans;

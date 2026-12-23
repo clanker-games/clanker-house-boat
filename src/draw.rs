@@ -105,6 +105,7 @@ pub fn world(w: &World, d: &mut DrawList) {
     weather(w, d);
     // The crew's asks over the dark and the rain, so they are seen.
     crate::growth_draw::over(w, d);
+    crate::friends::draw(w, d);
     crate::asks::draw(w, d);
     d.camera(cam);
     hooks(w, d);
@@ -244,6 +245,11 @@ pub fn log(w: &World, d: &mut DrawList) {
     }
 }
 
+/// How many letters and notes from bottles the log has to page through.
+pub(crate) fn to_read(w: &World) -> usize {
+    w.friends.letters.len() + (w.notes as usize).min(crate::flotsam::NOTES.len())
+}
+
 /// The voyage log: how far, who is aboard, what has been passed, and the
 /// notes found in bottles, latest first.
 pub(crate) fn journal(w: &World, d: &mut DrawList) {
@@ -326,8 +332,13 @@ pub(crate) fn journal(w: &World, d: &mut DrawList) {
         ),
         FIELD3,
     ));
+    // The last few of a long list, so there is room for the letters.
+    let few = 8;
+    let more = reached.len().saturating_sub(few);
     let mut told = if reached.is_empty() {
         "None yet.".to_string()
+    } else if more > 0 {
+        format!("{}, and {more} before them.", reached[more..].join(", "))
     } else {
         format!("{}.", reached.join(", "))
     };
@@ -338,10 +349,12 @@ pub(crate) fn journal(w: &World, d: &mut DrawList) {
         lines.push((part, WHITE));
     }
     lines.push((String::new(), WHITE));
-    let found = (w.notes as usize).min(crate::flotsam::NOTES.len());
+    let bottles = (w.notes as usize).min(crate::flotsam::NOTES.len());
+    let letters = w.friends.letters.len();
+    let found = to_read(w);
     lines.push((
         format!(
-            "NOTES FROM BOTTLES  {found} OF {}",
+            "LETTERS  {letters}   NOTES FROM BOTTLES  {bottles} OF {}",
             crate::flotsam::NOTES.len()
         ),
         FIELD3,
@@ -355,13 +368,26 @@ pub(crate) fn journal(w: &World, d: &mut DrawList) {
     let room = 24usize;
     let skip = (w.journal_skip as usize).min(found.saturating_sub(1));
     let mut shown = 0;
-    for note in crate::flotsam::NOTES[..found].iter().rev().skip(skip) {
-        let parts = wrap(note, most);
+    // Letters first, the newest on top, and then the notes.
+    let mail = w.friends.letters.iter().rev().map(|l| {
+        let from = l.from();
+        let line = format!(
+            "{from} the {}, day {}: \"{}\"",
+            l.trade.name(),
+            l.day,
+            l.text
+        );
+        (line, WHITE)
+    });
+    let notes = crate::flotsam::NOTES[..bottles].iter().rev();
+    let notes = notes.map(|n| (n.to_string(), SAND1));
+    for (text, color) in mail.chain(notes).skip(skip) {
+        let parts = wrap(&text, most);
         if lines.len() + parts.len() > room {
             break;
         }
         for part in parts {
-            lines.push((part, SAND1));
+            lines.push((part, color));
         }
         shown += 1;
     }
@@ -494,7 +520,7 @@ fn fish_page(w: &World, d: &mut DrawList) {
 }
 
 /// Splits a line into pieces of at most `most` characters, at spaces.
-fn wrap(text: &str, most: usize) -> Vec<String> {
+pub(crate) fn wrap(text: &str, most: usize) -> Vec<String> {
     let mut out = Vec::new();
     let mut now = String::new();
     for word in text.split(' ') {
@@ -1528,6 +1554,7 @@ pub fn hud(w: &World, d: &mut DrawList) {
         build_bar(w, d);
     }
     log(w, d);
+    crate::friends::sheet(w, d);
     if !w.watching() {
         crate::fish::hud(w, d);
     }

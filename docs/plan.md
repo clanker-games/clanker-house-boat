@@ -252,3 +252,10 @@ Each milestone ends with `cargo test` and `cargo lint` passing, a screenshot in 
 - Rows of the FARES and COOK pages are taller, for a thumb; two lessons (the guest bunk, the book); a crew from an old save gets its bents; what a dish does is told the first three times; the first level takes a little longer; a lone card player is joined more often and an afternoon nap is likelier.
 - `check_invariants` also holds the passengers to their bunks, the parcels to their crates and the larder to the stores.
 - Check: 180 fuzz runs from a fares start, a late boat and a quay with none broken; saves of main and of three hours in load and go on; tests/lessons.rs, tests/growth.rs.
+
+### M39. Old passengers
+
+- `src/friends.rs`: a passenger set down after a good trip is remembered (`Friend`, at most 14). A letter from them waits one or two towns further on; the first of the crew back from there brings it, half the time with a gift of their trade; it is read out at the lantern that evening, on a sheet of paper over the log, and kept on the LOG page. Three to six towns on they wait on a quay again, in place of the first offer there. One who comes back, had a fine trip and finds a crew bed free at their own town stays, with the skill of their trade.
+- The LOG page names the last eight milestones, so there is room for the letters.
+- A three-hour idle run with the line marked out: 11 letters and 6 to 8 old passengers back.
+- Check: tests/friends.rs (6).
