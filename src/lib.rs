@@ -37,6 +37,7 @@ pub mod landmarks;
 pub mod landmarks_draw;
 pub mod lessons;
 pub mod map;
+pub mod menu;
 pub mod midwinter;
 pub mod milestones;
 pub mod moor;
@@ -2819,6 +2820,7 @@ impl World {
 impl Game for World {
     const NAME: &'static str = "house_boat";
     const TITLE: &'static str = "House Boat";
+    const MENU: MenuLook = menu::LOOK;
     const ICON: Option<&'static [u8]> = Some(include_bytes!("../icon.png"));
     const CANVAS_SIZE: (u32, u32) = (640, 360);
     const POINTER: bool = true;
@@ -2976,6 +2978,10 @@ impl Game for World {
     fn draw(&self, d: &mut DrawList) {
         draw::world(self, d);
         draw::hud(self, d);
+    }
+
+    fn draw_menu(&self, _seat: u32, menu: &MenuView, d: &mut DrawList) {
+        menu::draw(self, menu, d);
     }
 
     fn sound(event: &Event) -> Option<&'static str> {

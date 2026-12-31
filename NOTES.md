@@ -13,6 +13,8 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+- The menu is the houseboat cut open: a floor for each row, with the lamp lit on the one you are on. The log beside it has the mile, the day, the crew, the wood and the food.
+
 ## Fixes
 
 # v0.7 · 2026-12-31

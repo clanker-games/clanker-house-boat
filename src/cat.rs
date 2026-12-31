@@ -407,7 +407,7 @@ pub fn beside(w: &World, s: Spot) -> bool {
 }
 
 /// The frames of its sprite.
-const SITS: u32 = 0;
+pub const SITS: u32 = 0;
 const WALKS: u32 = 1;
 const CURLS: u32 = 3;
 const CREEPS: u32 = 4;
